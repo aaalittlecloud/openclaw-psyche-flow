@@ -61,8 +61,7 @@ function probabilityOf(v: unknown): number {
 /**
  * Habituation spontaneous-recovery factor in [0,1]: 1 − e^(−Δt/τ).
  * Right after a hit (Δt=0) the response is fully suppressed (0); as Δt→∞ it
- * returns to 1. τ = cooldownDays (0 → no habituation, factor 1). This replaces
- * the old hard "cooldown window = absolute no-fire" gate with the smooth
+ * returns to 1. τ = cooldownDays (0 → no habituation, factor 1): the smooth
  * recovery curve reported for habituated responses (Thompson & Spencer 1966).
  * Pure and total: any non-finite input degrades safely.
  */
@@ -212,7 +211,7 @@ export function ensureEventIds(raw: unknown): Array<Record<string, unknown>> {
  * (default '0 9 * * *', invalid or >100 chars fall back to '* * * * *'), probability decides
  * "whether it happens" (0..1, default 0.5); cooldownDays 0..30, durationMinutes 1..1440 (default 1440, one day);
  * invalid/absent exclusiveGroup → ''.
- * Lenient handling (for disk load / migration):
+ * Lenient handling for stored records:
  * ① members of the same non-empty group whose cron differs from the group head are dropped (order preserved);
  * ② a group probability sum >1 (tolerance 1e-9) is rescaled proportionally to 1.
  * The hard rejection on interactive save is done by validateEventGroups.
@@ -464,8 +463,7 @@ export function rollEvents(state: AgentState, config: RandomEventsConfigLike, no
    *   h_eff = h · (1 − e^(−Δt/τ)),  τ = cooldownDays.
    * This is habituation spontaneous recovery (Thompson & Spencer 1966): right
    * after a firing the response is suppressed, then recovers smoothly toward the
-   * baseline hazard. cooldownDays=0 disables habituation (factor 1). The hard
-   * "no fire inside the window" gate this replaces was not a biological law.
+   * baseline hazard. cooldownDays=0 disables habituation (factor 1).
    */
   const effectiveHazard = (ev: RandomEvent): number => {
     const lastHit = rec.hits[ev.id];

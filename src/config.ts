@@ -1,12 +1,10 @@
 /**
  * Host config resolution.
  *
- * ALL model parameters now live in one CoreConfig produced by the scientific
- * core. The host keeps only its own concerns (whitelist, timezone, schedule,
- * events, rendering switches, idempotency). Legacy stored field names
- * (persona/affectCfg/sleepinessCfg/irritationCfg) are RENAMED at this boundary
- * into the core names (personality/affect/sleep/friction); no old mathematics is
- * retained anywhere. Every value is sanitized by the core's own sanitizers.
+ * All model parameters live in one `CoreConfig` produced by the scientific core.
+ * The host owns only host concerns: whitelist, timezone, schedule, events,
+ * rendering switches and idempotency. Stored field names are normalized to the
+ * core's names here; every model value is sanitized by the core itself.
  */
 import {
   coreConfigFor, mergeCoreConfig,
@@ -17,6 +15,10 @@ import {
 } from './schedule.js';
 import { sanitizeEvents, ensureEventIds, type RandomEvent } from './events.js';
 import { deepFreeze, num } from './utils.js';
+import { resolveOutputRates } from './output-rates.js';
+import type { OutputRateSet } from './types.js';
+
+export { DEFAULT_OUTPUT_RATES } from './output-rates.js';
 
 export const MAX_WHITELIST = 10;
 
@@ -35,12 +37,14 @@ function systemTimezone(): string {
 
 export const DEFAULTS = deepFreeze({
   allSessions: false,
-  voiceOutput: false,
-  stickersOutput: false,
+  trustHostSender: true,
   whitelist: [] as string[],
   injectionMode: 'standard' as InjectionMode,
-  refreshMinutes: 5,
   initialSleepiness: 0,
+  /** Unset by default: age is an optional individual trait, not a required field. */
+  age: null as number | null,
+  voiceOutput: false,
+  stickersOutput: false,
   randomEventsEnabled: true,
   randomEvents: [
     {
@@ -64,21 +68,27 @@ export const DEFAULTS = deepFreeze({
 
 export interface ResolvedConfig {
   allSessions: boolean;
-  voiceOutput: boolean;
-  stickersOutput: boolean;
+  /** Trust a host-validated external_user senderId as an admission identity. */
+  trustHostSender: boolean;
   whitelist: string[];
   timezone: string;
   injectionMode: InjectionMode;
-  refreshMinutes: number;
   initialSleepiness: number;
+  /** Optional individual trait (whole years, 1..120); null = unknown. Design prior. */
+  age: number | null;
+  /** Capability switches: whether the model MAY use voice / stickers. No frequency meaning. */
+  voiceOutput: boolean;
+  stickersOutput: boolean;
   scheduleItems: ScheduleItem[];
   randomEventsEnabled: boolean;
   randomEvents: RandomEvent[];
   /** The ONE scientific configuration object; no parallel model fields. */
   core: CoreConfig;
+  /** Host-side output metering rates, resolved from `sleep.fatigueRates` / `friction.rates`. */
+  outputRates: OutputRateSet;
 }
 
-/** Rename legacy host field names into the core's names at the boundary. */
+/** Normalize stored host field names into the core's names at the boundary. */
 function coreInput(raw: Record<string, unknown>): Record<string, unknown> {
   return {
     personality: raw.personality ?? raw.persona,
@@ -87,6 +97,15 @@ function coreInput(raw: Record<string, unknown>): Record<string, unknown> {
     sleep: raw.sleep ?? raw.sleepinessCfg,
     friction: raw.friction ?? raw.irritationCfg,
   };
+}
+
+/** Parse an optional age in whole years 1..120; invalid or absent -> null (unknown). */
+function parseAge(v: unknown): number | null {
+  if (v === null || v === undefined || v === '') return null;
+  const n = Number(v);
+  if (!Number.isFinite(n)) return null;
+  const rounded = Math.round(n);
+  return rounded >= 1 && rounded <= 120 ? rounded : null;
 }
 
 export function resolveConfig(raw: unknown): ResolvedConfig {
@@ -104,25 +123,26 @@ export function resolveConfig(raw: unknown): ResolvedConfig {
     : sanitizeEvents(DEFAULTS.randomEvents);
   return {
     allSessions: typeof r.allSessions === 'boolean' ? r.allSessions : DEFAULTS.allSessions,
-    voiceOutput: typeof r.voiceOutput === 'boolean' ? r.voiceOutput : DEFAULTS.voiceOutput,
-    stickersOutput: typeof r.stickersOutput === 'boolean' ? r.stickersOutput : DEFAULTS.stickersOutput,
+    trustHostSender: typeof r.trustHostSender === 'boolean' ? r.trustHostSender : DEFAULTS.trustHostSender,
     whitelist,
     timezone: isValidTimezone(r.timezone) ? String(r.timezone).trim() : systemTimezone(),
     injectionMode: parseInjectionMode(r.injectionMode),
-    refreshMinutes: Math.round(num(r.refreshMinutes, DEFAULTS.refreshMinutes, 1, 60)),
     initialSleepiness: Math.round(num(r.initialSleepiness, DEFAULTS.initialSleepiness, 0, 100)),
+    age: parseAge(r.age),
+    voiceOutput: typeof r.voiceOutput === 'boolean' ? r.voiceOutput : DEFAULTS.voiceOutput,
+    stickersOutput: typeof r.stickersOutput === 'boolean' ? r.stickersOutput : DEFAULTS.stickersOutput,
     scheduleItems: sanitizeScheduleItems(r.scheduleItems),
     randomEventsEnabled: typeof r.randomEventsEnabled === 'boolean' ? r.randomEventsEnabled : DEFAULTS.randomEventsEnabled,
     randomEvents,
     core,
+    outputRates: resolveOutputRates(r),
   };
 }
 
 /**
  * Merge per-agent overrides over global config → effective config for one agent.
- * Only keys the agent ACTUALLY set are merged. Spreading global.core into the
- * override (an earlier bug) re-applied the old derived model fields on top of
- * a newly chosen personality, so Big Five changed but dynamics/affect stayed put.
+ * Only keys the agent actually set are merged; a new `personality` re-derives
+ * dynamics/affect/friction from the new profile unless explicitly overridden.
  */
 export function resolveForAgent(global: ResolvedConfig, overrides: unknown): ResolvedConfig {
   const o = (overrides && typeof overrides === 'object' && !Array.isArray(overrides))
@@ -145,17 +165,22 @@ export function resolveForAgent(global: ResolvedConfig, overrides: unknown): Res
     ...global,
     core,
     timezone: typeof o.timezone === 'string' && isValidTimezone(o.timezone) ? o.timezone : global.timezone,
-    refreshMinutes: o.refreshMinutes !== undefined ? Math.round(num(o.refreshMinutes, global.refreshMinutes, 1, 60)) : global.refreshMinutes,
     randomEventsEnabled: typeof o.randomEventsEnabled === 'boolean' ? o.randomEventsEnabled : global.randomEventsEnabled,
     randomEvents: Array.isArray(o.randomEvents) ? sanitizeEvents(ensureEventIds(o.randomEvents)) : global.randomEvents,
-    voiceOutput: typeof o.voiceOutput === 'boolean' ? o.voiceOutput : global.voiceOutput,
-    stickersOutput: typeof o.stickersOutput === 'boolean' ? o.stickersOutput : global.stickersOutput,
     // Global-only fields stay global regardless of overrides.
     allSessions: global.allSessions,
+    trustHostSender: global.trustHostSender,
     whitelist: global.whitelist,
     injectionMode: global.injectionMode,
     initialSleepiness: global.initialSleepiness,
+    age: o.age !== undefined ? parseAge(o.age) : global.age,
+    voiceOutput: typeof o.voiceOutput === 'boolean' ? o.voiceOutput : global.voiceOutput,
+    stickersOutput: typeof o.stickersOutput === 'boolean' ? o.stickersOutput : global.stickersOutput,
     scheduleItems: global.scheduleItems,
+    // Resolve rate overrides on top of global rates so partial patches keep siblings.
+    outputRates: o.sleep !== undefined || o.friction !== undefined
+      ? resolveOutputRates(o, global.outputRates)
+      : global.outputRates,
   };
 }
 

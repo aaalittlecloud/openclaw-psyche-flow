@@ -13,7 +13,8 @@
       "psyche_config_query",
       "psyche_state_reset",
       "psyche_feel",
-      "psyche_relation"
+      "psyche_relation",
+      "psyche_regulation"
     ]
   },
   "activation": {
@@ -27,13 +28,9 @@
         "type": "boolean",
         "description": "Inject into every agent; overrides the whitelist."
       },
-      "voiceOutput": {
+      "trustHostSender": {
         "type": "boolean",
-        "description": "Per-agent hint: how many of the next 6 messages should carry voice (0..6), from mood and sleepiness. A hint, not a command."
-      },
-      "stickersOutput": {
-        "type": "boolean",
-        "description": "Per-agent hint: how many of the next 6 messages should carry a sticker (0..6), from mood only. Voice and sticker tendencies are complementary, so both quotas fit in the 6 messages. A hint, not a command."
+        "description": "Default true: a host-validated external_user senderId is admitted without duplicating the host allowlist in this plugin's whitelist. Set false to require the plugin whitelist only."
       },
       "whitelist": {
         "type": "array",
@@ -51,19 +48,29 @@
         "default": "standard",
         "description": "Global prompt tier: lean (bare rules, 1200-char ceiling) / standard (balanced wording, 2400) / max (full interpretation guidance, 6000)."
       },
-      "refreshMinutes": {
+      "age": {
         "type": "integer",
         "minimum": 1,
-        "maximum": 60,
-        "description": "Time-label rounding granularity in minutes."
+        "maximum": 120,
+        "description": "Optional individual trait in whole years. Research links age to emoji/sticker use patterns; used as a design prior in expression guidance, never a measured constant. Unset = unknown."
+      },
+      "voiceOutput": {
+        "type": "boolean",
+        "default": false,
+        "description": "Capability switch: whether the agent MAY use voice messages. No frequency or emotional prediction."
+      },
+      "stickersOutput": {
+        "type": "boolean",
+        "default": false,
+        "description": "Capability switch: whether the agent MAY use stickers/emoji. No frequency or emotional prediction."
       },
       "personality": {
-        "description": "Big Five personality: a named profile or a five-dimension vector. Replaces the old four-humour persona.",
+        "description": "Big Five personality: a named profile or a five-dimension vector.",
         "oneOf": [
           {
             "type": "string",
-            "enum": ["balanced", "resilient", "reactive", "steady", "sensitive"],
-            "default": "balanced"
+            "enum": ["moderate", "balanced", "resilient", "reactive", "steady", "sensitive"],
+            "default": "moderate"
           },
           { "$ref": "#/definitions/bigFive" }
         ]
@@ -94,7 +101,8 @@
           "slowRatio": { "type": "number", "minimum": 1, "maximum": 20, "description": "Slow half-life multiplier on the emotion half-life (>1)." },
           "gain": { "type": "number", "minimum": 0.1, "maximum": 4, "description": "Logit shift per fully damped impulse." },
           "dampK": { "type": "number", "minimum": 0.5, "maximum": 6, "description": "tanh damping coefficient for impulses." },
-          "driftPerHour": { "type": "number", "minimum": 0, "maximum": 10, "description": "Linear mood-decline slope per quiet hour (Jangraw 2023)." },
+          "driftPerHour": { "type": "number", "minimum": 0, "maximum": 10, "description": "Linear mood-decline slope per WAKEFUL quiet hour (Jangraw 2023). Does not apply during sleep." },
+          "sleepRecoveryHalfLifeHours": { "type": "number", "minimum": 0.02, "maximum": 720, "description": "Half-life in hours of mood recovery toward neutral DURING SLEEP. Direction is literature-supported; the value is an engineering calibration." },
           "moodRecovery": { "type": "number", "minimum": 0, "maximum": 2, "description": "Signed valence drive's pull on mood drift." },
           "driftGain": { "type": "number", "minimum": 0, "maximum": 4, "description": "Read-out gain of mood drift on valence (separate from impulse gain)." }
         }
@@ -102,15 +110,15 @@
       "sleep": {
         "type": "object",
         "additionalProperties": false,
-        "description": "Two-process sleep model: homeostatic time constants, circadian alerting, and output fatigue rates.",
+        "description": "Two-process sleep model: homeostatic time constants, circadian alerting and host-side output metering.",
         "properties": {
           "ceiling": { "type": "number", "minimum": 1, "maximum": 1000, "description": "Homeostatic upper asymptote S-infinity (default 100)." },
           "floor": { "type": "number", "minimum": 0, "maximum": 1000, "description": "Homeostatic lower asymptote S0 (default 0)." },
           "tauWake": { "type": "number", "minimum": 0.1, "maximum": 720, "description": "Awake time constant in hours (Daan 1984: 18.2)." },
           "tauSleep": { "type": "number", "minimum": 0.1, "maximum": 720, "description": "Sleep time constant in hours (Daan 1984: 4.2)." },
           "circadianAmplitude": { "type": "number", "minimum": 0, "maximum": 50, "description": "Circadian alerting amplitude in pressure points (default 8)." },
-          "alertPeakHour": { "type": "number", "minimum": 0, "maximum": 23.999, "description": "Local hour of circadian ALERTING peak; sleepiness troughs 12h later (default 17)." },
-          "fatigueRates": { "$ref": "#/definitions/fatigueRates" }
+          "alertPeakHour": { "type": "number", "minimum": 0, "maximum": 23.999, "description": "Local hour of circadian ALERTING peak; sleepiness PEAKS 12 h later (default 17 → about 05:00)." },
+          "fatigueRates": { "$ref": "#/definitions/fatigueRates", "description": "Host-side output metering; converted to abstract doses before entering the core." }
         }
       },
       "friction": {
@@ -182,9 +190,7 @@
             "end": { "type": "string" },
             "note": { "type": "string" },
             "kind": { "type": "string", "enum": ["sleep", "rest", "work", "exercise", "meal", "social", "light", "screen"], "description": "Observable activity type; sleep selects Process-S recovery, awake kinds modulate tauWake, and meal/social/exercise/light act as entraining cues." },
-            "intensity": { "type": "number", "minimum": 0, "maximum": 1, "description": "Cue strength / mental load 0..1 (default 1)." },
-            "voiceGain": { "type": "number", "minimum": 0, "maximum": 2, "description": "Voice tendency multiplier while active (0..2, default 1), rendering-only." },
-            "stickerGain": { "type": "number", "minimum": 0, "maximum": 2, "description": "Sticker tendency multiplier while active (0..2, default 1), rendering-only." }
+            "intensity": { "type": "number", "minimum": 0, "maximum": 1, "description": "Cue strength / mental load 0..1 (default 1)." }
           },
           "required": ["title", "start", "end", "kind"],
           "oneOf": [
@@ -211,7 +217,7 @@
       "fatigueRates": {
         "type": "object",
         "additionalProperties": false,
-        "description": "Dose per output unit.",
+        "description": "Host-side dose per output unit; converted to abstract sleep/friction doses before the scientific core sees them.",
         "properties": {
           "textPerChar": { "type": "number", "minimum": 0, "maximum": 10 },
           "voicePerChar": { "type": "number", "minimum": 0, "maximum": 10 },

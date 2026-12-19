@@ -2,13 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   FLOW_OPEN_TAG, FLOW_CLOSE_TAG, DATA_OPEN_TAG, DATA_CLOSE_TAG,
-  buildInjection, energyIndex, moodLine, frictionLine, roundTime,
+  buildInjection, energyIndex, moodLine, frictionLine,
 } from '../src/injection.ts';
 import {
   BEHAVIOR, DATA_GUARDS, ENERGY_LINES, relationBehavior,
 } from '../src/messages.ts';
 
-// moodLine now consumes the core's intensity vector directly — no logits, no re-derivation.
+// moodLine consumes the core's intensity vector directly.
 const calmIntensities = {};
 const withJoy = (level) => ({ joy: level });
 
@@ -19,15 +19,24 @@ test('energyIndex maps 0..100 to 10 tiers', () => {
   assert.equal(ENERGY_LINES.length, 10);
 });
 
-test('moodLine shows top emotions, hides calm percentage when none active', () => {
+test('moodLine shows top emotions in qualitative bands, never fake precision', () => {
   assert.match(moodLine(calmIntensities), /calm/);
   const l = withJoy(0.9);
-  assert.match(moodLine(l), /Joy/);
+  assert.match(moodLine(l), /Joy strong/);
   assert.doesNotMatch(moodLine(l), /Calm/);
+  assert.doesNotMatch(moodLine(l), /%/, 'no percentage is shown');
 });
 
 test('moodLine ignores emotions below the display floor', () => {
   assert.match(moodLine({ joy: 0.1 }), /calm/);
+});
+
+test('moodLine bands are monotone and never emit percentages', () => {
+  assert.match(moodLine({ joy: 0.3 }), /Joy faint/);
+  assert.match(moodLine({ joy: 0.5 }), /Joy moderate/);
+  assert.match(moodLine({ joy: 0.7 }), /Joy marked/);
+  assert.match(moodLine({ joy: 0.85 }), /Joy strong/);
+  assert.doesNotMatch(moodLine({ sadness: 0.77 }), /%/);
 });
 
 test('frictionLine: silent below threshold, escalating words', () => {
@@ -36,9 +45,6 @@ test('frictionLine: silent below threshold, escalating words', () => {
   assert.match(frictionLine(70), /strong/);
 });
 
-test('roundTime buckets down', () => {
-  assert.equal(roundTime(12 * 3600e3 + 7 * 60e3, 5), 12 * 3600e3 + 5 * 60e3);
-});
 
 test('buildInjection nests <data> inside <psyche-flow>, guard before data', () => {
   const out = buildInjection({

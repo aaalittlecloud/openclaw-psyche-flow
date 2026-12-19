@@ -17,8 +17,7 @@
  *    opposites are 180° apart. A delta on emotion i spreads to emotion j by
  *    cos(θ_i − θ_j): adjacent emotions co-occur (+0.71), opposites suppress (−1).
  *    This cos kernel is a SMOOTH HEURISTIC derived from wheel distance, NOT a
- *    measured co-occurrence matrix; it replaces the old four hard-coded κ pairs
- *    and reproduces "bittersweet" without a special case.
+ *    measured co-occurrence matrix; bittersweet states need no special case.
  *
  * No host imports. All functions total.
  */

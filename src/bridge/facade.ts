@@ -15,6 +15,7 @@
 import { clamp, step, type CoreState, type CoreConfig, type CoreOutput, type CoreEvent } from '../core/index.js';
 import { adapt, type AdaptContext } from './adapter.js';
 import type { ActivityPlan } from './activity.js';
+import type { OutputRateSet } from '../types.js';
 import type { BridgeRuntimeState, BridgeOutput, PsycheInput } from './types.js';
 
 export interface AdvanceInput {
@@ -39,6 +40,8 @@ export interface AdvanceInput {
   cueOnset?: boolean;
   /** Stable slot identity for the once-per-day cue ledger (e.g. schedule item id). */
   cueKey?: string | null;
+  /** Host-side output metering rates; converted to abstract doses by the adapter. */
+  outputRates?: Readonly<OutputRateSet>;
 }
 
 export interface AdvanceResult {
@@ -83,15 +86,15 @@ export function advance(input: AdvanceInput): AdvanceResult {
     cueFired = true;
   }
 
-  const ctx: AdaptContext = { now, localHour: input.localHour };
+  const ctx: AdaptContext = { now, localHour: input.localHour, outputRates: input.outputRates };
   const adapted = adapt(inputs, input.runtime, ctx);
   if (cueFired && cueKey) adapted.runtime.cueAt[cueKey] = now;
 
   // Everything that changes a RATE is applied on a CONFIG COPY: the PRC shifts
   // the alerting peak, and an awake activity modulates tauWake (use-dependent
-  // synaptic homeostasis). The core's single drift law still owns S — awake S
-  // approaches the ceiling, asleep S the floor. No additive dose, no double
-  // counting, and no way for an awake slot to make S fall.
+  // synaptic homeostasis). The core's single drift law owns S: awake S
+  // approaches the ceiling, asleep S the floor. No additive dose and no way
+  // for an awake slot to make S fall.
   const tauFactor = plan && plan.sleepMode === null ? plan.tauWakeFactor : 1;
   const needCopy = adapted.runtime.phaseOffset !== 0 || tauFactor !== 1;
   const cfg: CoreConfig = !needCopy ? input.config : {
@@ -107,7 +110,7 @@ export function advance(input: AdvanceInput): AdvanceResult {
 
   const events: CoreEvent[] = [...adapted.events, { kind: 'localHour' as const, hour: input.localHour }];
   // A same-step sleepRelief would double-count recovery already owned by tauSleep.
-  // Suppress negative homeostatic pulses while asleep; positive pressure still applies.
+  // Suppress negative homeostatic pulses while asleep; positive pressure applies.
   const asleep = events.some((e) => e.kind === 'sleepTarget' && e.mode === 'asleep');
   const effective = asleep ? events.filter((e) => e.kind !== 'sleepRelief') : events;
   const coreOut: CoreOutput = step(input.core, now, cfg, effective);

@@ -2,9 +2,9 @@
  * Model tools (pure JSON Schema + async execute, never throw).
  *
  * Identity comes from the host's trusted toolContext, never from model params.
- * EVERY state write goes through the bridge facade's single advance() under the
- * per-agent lock — a tool can no longer mutate core state directly. The
- * "modification" tools submit PsycheInput to the facade like any other source.
+ * Every state write goes through `applyTurn()` and the facade's single `advance()`
+ * under the per-agent lock. Modification tools submit `PsycheInput` like any
+ * other source; they never write core state directly.
  */
 import crypto from 'node:crypto';
 import { applySchedule, formatScheduleText, validateEntry } from './schedule.js';
@@ -17,11 +17,10 @@ import { validateConfigPatch } from './config-patch.js';
 import { INJECTION_LIMITS, resolveConfig, resolveForAgent, type ResolvedConfig } from './config.js';
 import { defaultAgentState } from './state.js';
 import {
-  advance, emptyBridgeRuntime, cleanDeltas,
-  sanitizePartnerId, isRelationalModel, isRelationalEvent,
+  cleanDeltas, emptyBridgeRuntime, sanitizePartnerId, isRelationalModel, isRelationalEvent,
 } from './bridge/index.js';
 import type { PsycheInput } from './bridge/index.js';
-import { stepContext } from './step-context.js';
+import { applyTurn } from './turn.js';
 import { ACTIVITY_KINDS } from './bridge/activity.js';
 import { TOOL_DESCRIPTIONS } from './messages.js';
 import type { AgentState, AgentOverrides } from './types.js';
@@ -142,8 +141,6 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
                 description: 'Required on add: the observable activity — sleep, rest, work, exercise, meal, social, light or screen.',
               },
               intensity: { type: 'number', minimum: 0, maximum: 1, description: 'Cue strength / mental load, 0..1 (default 1).' },
-              voiceGain: { type: 'number', minimum: 0, maximum: 2 },
-              stickerGain: { type: 'number', minimum: 0, maximum: 2 },
             },
             // On add: title/start/end/kind plus exactly one of weekday/date.
             // On update/remove: id only is enough; keep this out of the top-level required.
@@ -365,7 +362,7 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
         const scope = params.scope === 'global' ? 'global' : 'agent';
 
         if (scope === 'global') {
-          const agentOnly = ['voiceOutput', 'stickersOutput'];
+          const agentOnly = ['age', 'voiceOutput', 'stickersOutput'];
           const skipped = agentOnly.filter((k) => { const has = k in filtered; if (has) delete filtered[k]; return has; });
           const updated = Object.keys(filtered);
           if (updated.length > 0) {
@@ -391,14 +388,14 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
           const o: AgentOverrides = { ...st.overrides };
           if ('personality' in filtered) o.personality = filtered.personality;
           if ('timezone' in filtered) o.timezone = String(filtered.timezone).trim();
-          if ('refreshMinutes' in filtered) o.refreshMinutes = Math.round(Number(filtered.refreshMinutes));
+          if ('age' in filtered) o.age = filtered.age === null ? undefined : Math.round(Number(filtered.age));
+          if ('voiceOutput' in filtered) o.voiceOutput = Boolean(filtered.voiceOutput);
+          if ('stickersOutput' in filtered) o.stickersOutput = Boolean(filtered.stickersOutput);
           if ('randomEventsEnabled' in filtered) o.randomEventsEnabled = Boolean(filtered.randomEventsEnabled);
           if ('randomEvents' in filtered) o.randomEvents = filtered.randomEvents as RandomEvent[];
           for (const key of ['dynamics', 'affect', 'sleep', 'friction'] as const) {
             if (key in filtered) (o as Record<string, unknown>)[key] = filtered[key];
           }
-          if ('voiceOutput' in filtered) o.voiceOutput = Boolean(filtered.voiceOutput);
-          if ('stickersOutput' in filtered) o.stickersOutput = Boolean(filtered.stickersOutput);
           st.overrides = o;
           const ignoredNote = ignored.length > 0 ? `; ignored unknown keys: ${ignored.join(', ')}` : '';
           return ok(`Updated this agent's settings: ${Object.keys(filtered).join(', ')}${ignoredNote}`);
@@ -421,13 +418,15 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
         const cfg = resolveForAgent(getConfig(), agent.state.overrides);
         const core = cfg.core;
         const lines = [
-          `Timezone: ${cfg.timezone}; refresh ${cfg.refreshMinutes} min.`,
+          `Timezone: ${cfg.timezone}`,
           profileLine(core.personality),
           `Emotion model: Plutchik 8 independent intensities (${EMOTION_IDS.join(', ')}); each ∈(0,1), coexistence allowed; wheel coupling κ=${core.affect.coupling.toFixed(2)}.`,
-          `Affect dynamics: coupling=${core.affect.coupling.toFixed(2)} · fast weight=${core.affect.fastWeight.toFixed(2)} · fast/slow ratio=${core.affect.fastRatio.toFixed(2)}/${core.affect.slowRatio.toFixed(1)} · gain=${core.affect.gain.toFixed(2)} · damp k=${core.affect.dampK.toFixed(2)} · drift/h=${core.affect.driftPerHour.toFixed(3)} · mood recovery=${core.affect.moodRecovery.toFixed(2)} · drift gain=${core.affect.driftGain.toFixed(2)}.`,
+          `Affect dynamics: coupling=${core.affect.coupling.toFixed(2)} · fast weight=${core.affect.fastWeight.toFixed(2)} · fast/slow ratio=${core.affect.fastRatio.toFixed(2)}/${core.affect.slowRatio.toFixed(1)} · gain=${core.affect.gain.toFixed(2)} · damp k=${core.affect.dampK.toFixed(2)} · waking drift/h=${core.affect.driftPerHour.toFixed(3)} · sleep recovery half-life=${core.affect.sleepRecoveryHalfLifeHours.toFixed(2)}h · mood recovery=${core.affect.moodRecovery.toFixed(2)} · drift gain=${core.affect.driftGain.toFixed(2)}.`,
           `Emotion baselines/half-lives: ${EMOTION_IDS.map((id) => `${id} b=${core.dynamics[id].baseline.toFixed(3)} h=${core.dynamics[id].halfLifeHours}h`).join('; ')}`,
-          `Sleep (two-process): tauWake=${core.sleep.tauWake}h · tauSleep=${core.sleep.tauSleep}h · S∈[${core.sleep.floor},${core.sleep.ceiling}] · circadian ±${core.sleep.circadianAmplitude} · alert peak ${core.sleep.alertPeakHour.toFixed(2)}h · fatigue text ${core.sleep.fatigueRates.textPerChar}/char, voice ${core.sleep.fatigueRates.voicePerChar}/char`,
-          `Friction: half-life ${core.friction.halfLifeHours}h · saturation ${core.friction.saturationScale} · text ${core.friction.rates.textPerChar}/char, voice ${core.friction.rates.voicePerChar}/char`,
+          `Sleep (two-process): tauWake=${core.sleep.tauWake}h · tauSleep=${core.sleep.tauSleep}h · S∈[${core.sleep.floor},${core.sleep.ceiling}] · circadian ±${core.sleep.circadianAmplitude} · alert peak ${core.sleep.alertPeakHour.toFixed(2)}h`,
+          `Friction: half-life ${core.friction.halfLifeHours}h · saturation ${core.friction.saturationScale}`,
+          `Output metering (host): fatigue text ${cfg.outputRates.sleep.textPerChar}/char, voice ${cfg.outputRates.sleep.voicePerChar}/char · friction text ${cfg.outputRates.friction.textPerChar}/char, voice ${cfg.outputRates.friction.voicePerChar}/char`,
+          `Age: ${cfg.age === null ? 'unset' : cfg.age + ' years'}`,
           `Random events: ${cfg.randomEventsEnabled ? 'on' : 'off'}, ${cfg.randomEvents.length} total`,
           `Voice output: ${cfg.voiceOutput ? 'on' : 'off'}; sticker output: ${cfg.stickersOutput ? 'on' : 'off'}`,
           `Injection mode: ${cfg.injectionMode} (${INJECTION_LIMITS[cfg.injectionMode]} chars)`,
@@ -496,24 +495,18 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
         return store.withAgentLock(agentId, async () => {
           const st = await store.get(agentId);
           const now = Date.now();
-          const cfg = resolveForAgent(getConfig(), st.overrides);
-          const { localHour, plan, cueOnset, cueKey } = stepContext(cfg, now, st.scheduleItems);
-          const result = advance({
-            core: st.core, runtime: st.bridge ?? emptyBridgeRuntime(),
-            config: cfg.core,
-            inputs: [{ kind: 'affectDelta', at: now, deltas, source: 'self' }],
-            now, localHour, plan, cueOnset, cueKey,
-          });
-          st.core = result.core;
-          st.bridge = result.runtime;
-          // Report only what was actually applied. show the delta directions rather
-          // than re-reading a display threshold (which could say "no change" after
-          // reporting three accepted deltas) or leaking the raw-vs-applied key count.
+          const outcome = applyTurn(st, getConfig(), now, [
+            { kind: 'affectDelta', at: now, deltas, source: 'self' },
+          ]);
+          st.core = outcome.state.core;
+          st.bridge = outcome.state.bridge;
+          // Report the submitted delta directions; display thresholds are not a
+          // reliable record of what was applied.
           const applied = Object.entries(deltas)
             .map(([id, value]) => `${EMOTION_NAMES[id as keyof typeof EMOTION_NAMES]} ${value > 0 ? '+' : ''}${value}`)
             .join(', ');
           await store.set(agentId, st);
-          return ok(`Recorded your inner state: ${result.output.core.applied} emotion(s) changed (${applied}).`);
+          return ok(`Recorded your inner state: ${outcome.output.core.applied} emotion(s) changed (${applied}).`);
         });
       } catch (error) {
         return fail(`Could not record inner state: ${errText(error)}`);
@@ -591,14 +584,9 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
         return store.withAgentLock(agentId, async () => {
           const st = await store.get(agentId);
           const now = Date.now();
-          const cfg = resolveForAgent(getConfig(), st.overrides);
-          const { localHour, plan, cueOnset, cueKey } = stepContext(cfg, now, st.scheduleItems);
-          const result = advance({
-            core: st.core, runtime: st.bridge ?? emptyBridgeRuntime(),
-            config: cfg.core, inputs: [input], now, localHour, plan, cueOnset, cueKey,
-          });
-          st.core = result.core;
-          st.bridge = result.runtime;
+          const outcome = applyTurn(st, getConfig(), now, [input]);
+          st.core = outcome.state.core;
+          st.bridge = outcome.state.bridge;
           await store.set(agentId, st);
           const summary = action === 'define' ? `Defined partner ${partnerId}.`
             : action === 'event' ? `Recorded ${String(params.event)} from ${partnerId}.`
@@ -612,5 +600,49 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
     },
   };
 
-  return [scheduleSet, scheduleQuery, eventSet, eventQuery, configSet, configQuery, stateReset, feel, relation];
+  /* ---------------------------- psyche_regulation */
+  const regulation: AnyTool = {
+    name: 'psyche_regulation',
+    description: TOOL_DESCRIPTIONS.regulation,
+    parameters: {
+      type: 'object',
+      properties: {
+        strategy: { type: 'string', enum: ['reappraisal', 'suppression'] },
+        strength: { type: 'number', minimum: 0, maximum: 1, description: 'Reappraisal attenuation 0..1; ignored for suppression.' },
+      },
+      required: ['strategy'],
+      additionalProperties: false,
+    },
+    async execute(_id, params) {
+      try {
+        const agentId = authorizedAgentId();
+        if (!agentId) return fail(NOT_WHITELISTED);
+        const strategy = String(params.strategy ?? '');
+        if (strategy !== 'reappraisal' && strategy !== 'suppression') {
+          return fail('strategy must be reappraisal or suppression');
+        }
+        const strength = strategy === 'reappraisal'
+          ? Math.max(0, Math.min(1, Number(params.strength ?? 0.5)))
+          : undefined;
+        const input: PsycheInput = strength === undefined
+          ? { kind: 'regulation', strategy }
+          : { kind: 'regulation', strategy, strength };
+        return store.withAgentLock(agentId, async () => {
+          const st = await store.get(agentId);
+          const now = Date.now();
+          const outcome = applyTurn(st, getConfig(), now, [input]);
+          st.core = outcome.state.core;
+          st.bridge = outcome.state.bridge;
+          await store.set(agentId, st);
+          return ok(strategy === 'reappraisal'
+            ? `Recorded reappraisal (strength ${strength}). Same-turn affect impulses were gated; an already-formed negative response was eased.`
+            : 'Recorded expression suppression. Your inner intensity is unchanged.');
+        });
+      } catch (error) {
+        return fail(`Could not record regulation: ${errText(error)}`);
+      }
+    },
+  };
+
+  return [scheduleSet, scheduleQuery, eventSet, eventQuery, configSet, configQuery, stateReset, feel, relation, regulation];
 }

@@ -3,8 +3,7 @@
  *
  * The host expresses personality as a named Big-Five profile or a raw five-vector,
  * plus optional per-system overrides. The core receives ONLY a complete CoreConfig.
- * Field names here match the core (personality / dynamics / affect / sleep /
- * friction); the old affectCfg / sleepinessCfg / irritationCfg names are gone.
+ * Field names match the core: personality / dynamics / affect / sleep / friction.
  */
 import { coreConfigFor, mergeCoreConfig, type CoreConfig } from '../core/index.js';
 
@@ -32,9 +31,4 @@ export function toCoreConfig(input: ModelConfigInput, base?: CoreConfig): CoreCo
     sleep: input.sleep,
     friction: input.friction,
   });
-}
-
-/** Whether a raw value is one of the core's recognized profiles or a Big-Five vector. */
-export function isModelConfigInput(raw: unknown): raw is ModelConfigInput {
-  return !!raw && typeof raw === 'object' && !Array.isArray(raw);
 }

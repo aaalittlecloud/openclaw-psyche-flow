@@ -6,7 +6,7 @@ import { resolveConfig } from '../src/config.ts';
 import { defaultAgentState } from '../src/state.ts';
 import { logit, EMOTION_IDS } from '../src/core/index.ts';
 
-// Mutate the core logit directly for a reset test (no old model helpers).
+// Set a known core logit directly for the reset test.
 const applyJoy = (logits) => ({ ...logits, joy: logit(0.9) });
 
 function memoryBackend(initial = new Map()) {

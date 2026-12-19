@@ -192,6 +192,20 @@ test('mood drift: declines linearly with rest, recovered by stimulation, bounded
   assert.ok(forever.state.drift >= -1 && forever.state.drift <= 0, 'drift bounded in [-1,0]');
 });
 
+test('mood drift recovers during sleep instead of continuing the waking decline', () => {
+  const t0 = 0;
+  const H = 3_600_000;
+  const cfg2 = coreConfigFor('balanced');
+  const low = { ...initialState(cfg2, t0), drift: -0.9 };
+  const asleep = step(low, t0 + 8 * H, cfg2, [{ kind: 'sleepTarget', mode: 'asleep' }]);
+  const awake = step(low, t0 + 8 * H, cfg2, [{ kind: 'sleepTarget', mode: 'awake' }]);
+  assert.ok(asleep.state.drift > low.drift, 'sleep pulls mood back toward neutral');
+  assert.ok(asleep.state.drift < 0, 'recovery never overshoots into positive mood');
+  assert.equal(awake.state.drift, -1, 'waking rest still hits the linear floor');
+  const half = step(low, t0 + cfg2.affect.sleepRecoveryHalfLifeHours * H, cfg2, [{ kind: 'sleepTarget', mode: 'asleep' }]);
+  assert.ok(Math.abs(half.state.drift - (-0.45)) < 1e-9, 'exponential half-life is exact');
+});
+
 test('half-life ORDER matches Scherer/Wallbott 1994 and Verduyn 2009', () => {
   const h = cfg.dynamics;
   const order = ['surprise', 'fear', 'disgust', 'anger', 'joy', 'anticipation', 'trust', 'sadness'];
@@ -266,7 +280,7 @@ test('profile trajectories are distinguishable by Big-Five coordinates', () => {
 test('determinism, bounds and fuzz: no NaN, no out-of-range under random events', () => {
   let seed = 12345;
   const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
-  const kinds = ['affect', 'affectSet', 'sleepDose', 'frictionDose', 'outputs', 'localHour'];
+  const kinds = ['affect', 'affectSet', 'sleepDose', 'outputs', 'localHour'];
   for (let run = 0; run < 40; run += 1) {
     const c = coreConfigFor(EMOTION_IDS[run % 8] === 'joy' ? 'balanced' : EMOTION_IDS[run % 2] === 'trust' ? 'resilient' : 'sensitive');
     let s = initialState(c, 0);
@@ -278,7 +292,6 @@ test('determinism, bounds and fuzz: no NaN, no out-of-range under random events'
       if (kind === 'affect') ev = { kind, emotion: EMOTION_IDS[Math.floor(rnd() * 8)], magnitude: rnd() * 2 - 1 };
       else if (kind === 'affectSet') ev = { kind, deltas: { joy: rnd() * 2 - 1, fear: rnd() * 2 - 1 } };
       else if (kind === 'sleepDose') ev = { kind, points: rnd() * 40 - 10 };
-      else if (kind === 'frictionDose') ev = { kind, points: rnd() * 40 - 10 };
       else if (kind === 'outputs') ev = { kind, counts: { textLength: rnd() * 2000, voiceChars: rnd() * 1000, stickerCount: rnd() * 10, mediaCount: rnd() * 5 } };
       else ev = { kind, hour: rnd() * 24 };
       const out = step(s, t, c, [ev]);
@@ -367,7 +380,7 @@ test('mood congruence: positive lifts, negative depresses, relief lifts mood', (
     step(mid, 0.44 * H, cfg, [{ kind: 'affect', emotion, magnitude }]).state.drift - mid.drift;
   assert.ok(apply('joy', 1) > 0, 'joy lifts mood');
   assert.ok(apply('trust', 1) > 0, 'trust lifts mood');
-  assert.ok(apply('sadness', 1) < 0, 'sadness DEPRESSES mood (old |g| bug lifted it)');
+  assert.ok(apply('sadness', 1) < 0, 'sadness DEPRESSES mood');
   assert.ok(apply('fear', 1) < 0, 'fear depresses mood');
   assert.ok(apply('sadness', -1) > 0, 'relieving sadness lifts mood');
   assert.ok(apply('joy', -1) < 0, 'losing joy depresses mood');
@@ -399,15 +412,20 @@ test('moodRecovery is configurable: zero disables mood-congruent drive', () => {
   }
 });
 
-test('mergeCoreConfig deep-merges nested rate records without wiping siblings', () => {
+test('core config holds no host output metering fields', () => {
+  assert.equal(cfg.sleep.fatigueRates, undefined, 'no fatigueRates in core sleep config');
+  assert.equal(cfg.friction.rates, undefined, 'no rates in core friction config');
   const m = mergeCoreConfig(cfg, {
-    friction: { rates: { textPerChar: 0.09 } },
-    sleep: { fatigueRates: { mediaPerItem: 2 } },
+    friction: { halfLifeHours: 2 },
+    sleep: { tauWake: 10 },
   });
-  assert.equal(m.friction.rates.textPerChar, 0.09, 'overridden field applied');
-  assert.equal(m.friction.rates.voicePerChar, cfg.friction.rates.voicePerChar, 'sibling preserved');
-  assert.equal(m.sleep.fatigueRates.mediaPerItem, 2, 'overridden sleep field applied');
-  assert.equal(m.sleep.fatigueRates.textPerChar, cfg.sleep.fatigueRates.textPerChar, 'sleep sibling preserved');
+  assert.equal(m.friction.halfLifeHours, 2);
+  assert.equal(m.friction.saturationScale, cfg.friction.saturationScale, 'sibling preserved');
+  assert.equal(m.sleep.tauWake, 10);
+  assert.equal(m.sleep.ceiling, cfg.sleep.ceiling, 'sleep sibling preserved');
+  // Host rate keys are ignored by the core sanitizer.
+  const withHostRates = mergeCoreConfig(cfg, { sleep: { fatigueRates: { textPerChar: 9 } } });
+  assert.equal(withHostRates.sleep.fatigueRates, undefined);
   const p = mergeCoreConfig(cfg, { personality: { neuroticism: 1 } });
   assert.equal(p.personality.neuroticism, 1);
   assert.equal(p.personality.extraversion, cfg.personality.extraversion);

@@ -1,21 +1,19 @@
 /**
  * Validation for `psyche_config_set` patches.
  *
- * Model fields now carry the CORE's names (personality / dynamics / affect /
- * sleep / friction). Old names (persona/affectCfg/sleepinessCfg/irritationCfg,
- * plus the direct state writes sleepiness/irritation) are REJECTED — direct
- * state writes are gone; state changes go only through psyche_feel / events.
- * Deep numeric validation of the model groups is delegated to the core's own
- * sanitizers at resolve time; here we enforce shapes and ranges of the patch.
+ * Model fields use the core's names: personality / dynamics / affect / sleep /
+ * friction. Direct state writes are not patch keys; mood changes go through
+ * `psyche_feel` and cron events. Deep numeric validation is delegated to the
+ * core's sanitizers at resolve time; here we enforce patch shape and ranges.
  */
 import { EMOTION_IDS, normalizeBigFive } from './core/index.js';
 import { ensureEventIds, sanitizeEvents, validateEventEntry, validateEventGroups } from './events.js';
 import { isValidTimezone } from './schedule.js';
 
 const ALLOWED_KEYS = [
-  'personality', 'timezone', 'refreshMinutes', 'randomEventsEnabled', 'randomEvents',
+  'personality', 'timezone', 'randomEventsEnabled', 'randomEvents',
   'dynamics', 'affect', 'sleep', 'friction', 'initialSleepiness',
-  'voiceOutput', 'stickersOutput',
+  'age', 'voiceOutput', 'stickersOutput',
 ] as const;
 
 export interface ConfigPatchValidation {
@@ -49,7 +47,8 @@ export function validateConfigPatch(raw: unknown, maxEntries = 50): ConfigPatchV
     typeof value === 'boolean' ? null : invalid(key, value, 'a boolean');
 
   for (const [key, [lo, hi]] of Object.entries({
-    refreshMinutes: [1, 60], initialSleepiness: [0, 100],
+    initialSleepiness: [0, 100],
+    age: [1, 120],
   })) {
     if (!(key in filtered)) continue;
     const err = numberField(key, filtered[key], lo, hi);

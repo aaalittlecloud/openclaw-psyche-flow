@@ -9,7 +9,7 @@ const root = resolve(here, '..');
 const manifest = JSON.parse(readFileSync(resolve(root, 'openclaw.plugin.json'), 'utf8'));
 const pkg = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'));
 
-test('manifest declares the nine model tools', () => {
+test('manifest declares the ten model tools', () => {
   assert.deepEqual(manifest.contracts.tools, [
     'psyche_schedule_set',
     'psyche_schedule_query',
@@ -20,6 +20,7 @@ test('manifest declares the nine model tools', () => {
     'psyche_state_reset',
     'psyche_feel',
     'psyche_relation',
+    'psyche_regulation',
   ]);
 });
 
@@ -30,8 +31,8 @@ test('config schema uses the current model fields only', () => {
   }
   // Big Five profiles, not the four humours.
   const profile = props.personality.oneOf[0];
-  assert.deepEqual(profile.enum, ['balanced', 'resilient', 'reactive', 'steady', 'sensitive']);
-  assert.equal(profile.default, 'balanced');
+  assert.deepEqual(profile.enum, ['moderate', 'balanced', 'resilient', 'reactive', 'steady', 'sensitive']);
+  assert.equal(profile.default, 'moderate');
   assert.ok(props.personality.oneOf[1].$ref, 'personality also accepts a Big Five vector');
   for (const gone of ['persona', 'affectCfg', 'sleepinessCfg', 'irritationCfg', 'emotions', 'disgustCfg']) {
     assert.equal(props[gone], undefined, `${gone} must be removed`);

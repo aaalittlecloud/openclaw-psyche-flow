@@ -11,3 +11,4 @@ export * from './state-map.js';
 export * from './config-map.js';
 export * from './adapter.js';
 export * from './facade.js';
+export * from './replay.js';

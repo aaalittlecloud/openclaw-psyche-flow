@@ -50,6 +50,14 @@ export interface AffectConfig {
   /** Jangraw 2023 linear mood slope, normalized scale units per hour (≥0). */
   driftPerHour: number;
   /**
+   * Half-life in hours of mood-drift recovery toward neutral DURING SLEEP.
+   * Direction is literature-anchored (sleep recalibrates affective reactivity:
+   * Walker & van der Helm 2009; sleep deprivation amplifies it: Yoo 2007);
+   * the magnitude is 🔴 engineering. Distinct from driftPerHour, which applies
+   * only to WAKEFUL quiet rest (Jangraw 2023) and must not run during sleep.
+   */
+  sleepRecoveryHalfLifeHours: number;
+  /**
    * Mood-congruent drive: Σ g(u)·valence(emotion). Positive emotions lift mood,
    * negative emotions lower it, and relieving a negative emotion lifts it.
    * Clamps drift into [−1,0] via the same rate. Engineering coefficient.
@@ -83,15 +91,6 @@ export interface SleepConfig {
   circadianAmplitude: number;
   /** Local clock hour at which circadian ALERTING peaks; sleepiness peaks 12h later. */
   alertPeakHour: number;
-  /** Fatigue dose per output unit (chars / items). Engineering rates. */
-  fatigueRates: FatigueRates;
-}
-
-export interface FatigueRates {
-  textPerChar: number;
-  voicePerChar: number;
-  stickerPerItem: number;
-  mediaPerItem: number;
 }
 
 /**
@@ -101,21 +100,12 @@ export interface FatigueRates {
 export interface FrictionConfig {
   /** Half-life in hours of friction decay. */
   halfLifeHours: number;
-  /** Accrual dose per output unit; kept separate from sleep fatigue. */
-  rates: FatigueRates;
   /** Saturation scale in points; larger = slower approach to 100. */
   saturationScale: number;
 }
 
-export interface OutputCounts {
-  textLength: number;
-  voiceChars: number;
-  stickerCount: number;
-  mediaCount: number;
-}
-
 /** Named Big-Five profiles are conveniences for simulation, not personality types. */
-export type ProfileId = 'balanced' | 'resilient' | 'reactive' | 'steady' | 'sensitive';
+export type ProfileId = 'moderate' | 'balanced' | 'resilient' | 'reactive' | 'steady' | 'sensitive';
 
 /** A complete core configuration. Every field is a number or a plain record. */
 export interface CoreConfig {
@@ -129,8 +119,8 @@ export interface CoreConfig {
 
 /**
  * Persisted dynamic state. Two phases per emotion: total logit `l` and the slow
- * deviation `s`; the fast deviation is derived as l − β − s. Storing (l, s) keeps
- * the serializer compatible with earlier records while making the math primitive.
+ * deviation `s`; the fast deviation is derived as l − β − s. The pair (l, s)
+ * is the persisted primitive for the exact relaxation semigroup.
  */
 export interface CoreState {
   /** Total logit per emotion in canonical order. */
@@ -156,14 +146,22 @@ export interface CoreState {
 /** The ONLY input channel to the core. All host concepts map to one of these. */
 export type CoreEvent =
   /**
-   * Antecedent attenuation gate (Gross 1998/2002: cognitive reappraisal is
-   * antecedent-focused — it changes the response BEFORE the emotion is
-   * generated). Scales every affect impulse in THIS step by (1 − strength),
-   * before damping. strength ∈ [0,1]; 0 = no change, 1 = full suppression.
-   * It never writes state directly, so without a same-step affect pulse it
-   * has no effect — a reappraisal with nothing to reappraise changes nothing.
+   * Antecedent attenuation (Gross 1998/2002): reappraisal changes a response
+   * before it is encoded. Scales this step's affect impulses by (1 − strength)
+   * before damping. Without a same-step impulse the bridge emits
+   * `affectRecovery` instead.
    */
   | { kind: 'reappraisal'; strength: number }
+  /**
+   * One-shot contraction of elevated UNPLEASANT emotions toward their own
+   * baseline; pleasant emotions are left untouched. The core is deliberately
+   * agnostic about the cause: the bridge maps two distinct literature-anchored
+   * pathways here — cognitive reappraisal (Gross 1998/2002; Ochsner 2002) and
+   * functional social support as stress buffering (Cohen & Wills 1985).
+   * `strength` ∈ [0,1] is a survival keep-factor; multiple events compose.
+   * The host never writes logits directly — it only requests this geometry.
+   */
+  | { kind: 'affectRecovery'; strength: number }
   /** A damped emotional impulse on one emotion, magnitude in [-1,1]. */
   | { kind: 'affect'; emotion: EmotionId; magnitude: number }
   /** A set damped at once; the core damps each independently and couples them. */
@@ -174,10 +172,13 @@ export type CoreEvent =
   | { kind: 'sleepDose'; points: number }
   /** A one-shot recovery dose toward the floor; the signed twin of sleepDose. */
   | { kind: 'sleepRelief'; points: number }
-  /** A completed turn's output counts → fatigue + friction doses. */
-  | { kind: 'outputs'; counts: OutputCounts }
-  /** A one-shot friction dose (event-driven). */
-  | { kind: 'frictionDose'; points: number }
+  /**
+   * A completed turn's output cost, expressed purely as abstract doses. The
+   * core has no idea whether the cost came from text, voice, stickers or
+   * media — those are host-side counts converted by the adapter before this point.
+   * Kept as ONE event so sleep and friction accrue from the same turn atomically.
+   */
+  | { kind: 'outputDose'; sleep: number; friction: number }
   /** The local clock hour for the circadian term at this step. */
   | { kind: 'localHour'; hour: number };
 

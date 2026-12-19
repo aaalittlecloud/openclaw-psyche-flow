@@ -12,10 +12,9 @@
  * persisted). Intensities come from CoreOutput — never re-derived from logits.
  */
 import { authorizeTool, type AgentContextLike } from './whitelist.js';
-import { INJECTION_LIMITS, resolveForAgent, type ResolvedConfig } from './config.js';
+import { INJECTION_LIMITS, type ResolvedConfig } from './config.js';
 import { resetCore } from './state.js';
-import { advance, emptyBridgeRuntime } from './bridge/index.js';
-import { stepContext } from './step-context.js';
+import { applyTurn, turnContext } from './turn.js';
 import { EMOTION_IDS as EMOTION_ID_ARRAY } from './core/index.js';
 import { formatItem, formatScheduleText, upcoming, type CurrentActivity } from './schedule.js';
 import { energyLine, moodPhrase } from './injection.js';
@@ -55,16 +54,13 @@ interface Snapshot {
 
 /** Pure read snapshot: facade advances time for the view only; nothing persisted. */
 function snapshot(state: AgentState, config: ResolvedConfig, now: number): Snapshot {
-  const cfg = resolveForAgent(config, state.overrides);
-  const { localHour, activity: act, plan, cueOnset, cueKey } = stepContext(cfg, now, state.scheduleItems);
-  const r = advance({
-    core: state.core, runtime: state.bridge ?? emptyBridgeRuntime(),
-    config: cfg.core, inputs: [], now, localHour, plan, cueOnset, cueKey,
-  });
-  const out = r.output.core;
+  const ctx = turnContext(state, config, now);
+  const outcome = applyTurn(state, config, now, []);
+  const out = outcome.output.core;
   return {
-    cfg, intensities: out.intensities, logits: out.state.logits, slow: out.state.slow,
-    sleepiness: r.output.displaySleepiness, S: out.state.S, friction: out.state.friction, act,
+    cfg: ctx.cfg, intensities: out.intensities, logits: out.state.logits, slow: out.state.slow,
+    sleepiness: outcome.output.displaySleepiness, S: out.state.S, friction: out.state.friction,
+    act: ctx.activity,
   };
 }
 const whitelistLabel = (c: ResolvedConfig): string =>
@@ -118,7 +114,6 @@ function renderVerbose(state: AgentState, config: ResolvedConfig, now: number): 
     '',
     'Activity:',
     `  now: ${s.act.kind === 'item' ? formatItem(s.act.item) : 'free time now'}`,
-    `  slot gains: ${s.act.kind === 'item' ? `voice=${s.act.item.voiceGain ?? 1} · sticker=${s.act.item.stickerGain ?? 1}` : 'none'}`,
     '',
     `Active effects (${effects.length}):`,
     ...effectLines,
@@ -127,7 +122,7 @@ function renderVerbose(state: AgentState, config: ResolvedConfig, now: number): 
     ...eventLines,
     '',
     `Config (resolved):`,
-    `  timezone: ${s.cfg.timezone} · injection: ${config.injectionMode} (${INJECTION_LIMITS[config.injectionMode]} chars) · refreshMinutes: ${s.cfg.refreshMinutes} · voice: ${s.cfg.voiceOutput ? 'on' : 'off'} · stickers: ${s.cfg.stickersOutput ? 'on' : 'off'}`,
+    `  timezone: ${s.cfg.timezone} · injection: ${config.injectionMode} (${INJECTION_LIMITS[config.injectionMode]} chars) · age: ${s.cfg.age === null ? 'unset' : s.cfg.age} · voice: ${s.cfg.voiceOutput ? 'on' : 'off'} · stickers: ${s.cfg.stickersOutput ? 'on' : 'off'}`,
     `  agent overrides: ${overrideKeys.length > 0 ? overrideKeys.join(', ') : 'none'}`,
     '',
     `Schedule: ${config.scheduleItems.length} global + ${state.scheduleItems.length} agent`,
@@ -177,8 +172,10 @@ export function createPsycheCommand(deps: CommandDeps) {
       }
       if (sub === 'schedule') {
         const state = await deps.store.get(agentId);
-        const resolved = resolveForAgent(cfg, state.overrides);
-        return { text: formatScheduleText([...cfg.scheduleItems, ...state.scheduleItems], 'today', now, resolved.timezone) };
+        return { text: formatScheduleText(
+          [...cfg.scheduleItems, ...state.scheduleItems], 'today', now,
+          turnContext(state, cfg, now).cfg.timezone,
+        ) };
       }
       if (sub === 'verbose') return { text: renderVerbose(await deps.store.get(agentId), cfg, now) };
       if (sub === 'help') return { text: HELP };

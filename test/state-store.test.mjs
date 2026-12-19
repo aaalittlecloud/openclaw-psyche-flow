@@ -43,8 +43,8 @@ test('get uses template defaults supplied by the callback', async () => {
 
 function resolveConfigWithSleepiness(v) {
   return {
-    allSessions: false, voiceOutput: false, stickersOutput: false, whitelist: [],
-    timezone: 'UTC', injectionMode: 'standard', refreshMinutes: 5,
+    allSessions: false, whitelist: [],
+    timezone: 'UTC', injectionMode: 'standard',
     dynamics: {}, sleepinessCfg: {}, irritationCfg: {}, initialSleepiness: v,
     scheduleItems: [], randomEventsEnabled: false, randomEvents: [],
   };

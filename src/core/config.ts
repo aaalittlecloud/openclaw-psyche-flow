@@ -17,7 +17,7 @@
 import { clamp, num, asRecord } from './math.js';
 import { AFFECT_POSITIONS, EMOTION_IDS, type EmotionId } from './geometry.js';
 import type {
-  AffectConfig, BigFive, CoreConfig, DynamicsMap, EmotionDynamics, FatigueRates,
+  AffectConfig, BigFive, CoreConfig, DynamicsMap, EmotionDynamics,
   FrictionConfig, ProfileId, SleepConfig,
 } from './types.js';
 
@@ -25,15 +25,21 @@ import type {
 export const DRIFT_SLOPE_PER_HOUR = 0.138 / (7.3 / 60);
 
 export const PROFILE_IDS: readonly ProfileId[] = [
-  'balanced', 'resilient', 'reactive', 'steady', 'sensitive',
+  'moderate', 'balanced', 'resilient', 'reactive', 'steady', 'sensitive',
 ];
 
 const ZERO_BIG_FIVE: Readonly<BigFive> = Object.freeze({
   openness: 0, conscientiousness: 0, extraversion: 0, agreeableness: 0, neuroticism: 0,
 });
 
-/** Convenient Big-Five coordinate sets for simulation; not personality "types". */
+/**
+ * Convenient Big-Five coordinate sets for simulation; not personality "types".
+ * `moderate` is the DEFAULT: a nonzero, mildly warm and stable vector so a fresh
+ * agent reads as initialized rather than as a broken zero vector. `balanced` is
+ * retained as the explicit neutral (all-zero) option.
+ */
 const PROFILES: Readonly<Record<ProfileId, Readonly<BigFive>>> = Object.freeze({
+  moderate: { openness: 0.20, conscientiousness: 0.30, extraversion: 0.15, agreeableness: 0.25, neuroticism: -0.15 },
   balanced: ZERO_BIG_FIVE,
   resilient: { openness: 0.3, conscientiousness: 0.7, extraversion: 0.5, agreeableness: 0.4, neuroticism: -0.8 },
   reactive: { openness: 0.2, conscientiousness: -0.4, extraversion: 0.3, agreeableness: -0.3, neuroticism: 0.9 },
@@ -49,17 +55,16 @@ export const DEFAULT_AFFECT: Readonly<AffectConfig> = Object.freeze({
   gain: 1.2,
   dampK: 2.5,
   driftPerHour: DRIFT_SLOPE_PER_HOUR,
+  /**
+   * Sleep recovers affective reactivity overnight (Walker & van der Helm 2009;
+   * Yoo 2007). 🔴 half-life is engineering; sleep uses recovery, waking rest
+   * uses linear decline.
+   */
+  sleepRecoveryHalfLifeHours: 2.5,
   /** Mood-congruent recovery rate on signed valence drive; the only path back from −1. */
   moodRecovery: 0.18,
   /** Read-out gain of drift on valence, independent of impulse gain. */
   driftGain: 1.2,
-});
-
-const DEFAULT_FATIGUE: Readonly<FatigueRates> = Object.freeze({
-  textPerChar: 0.02,
-  voicePerChar: 0.02,
-  stickerPerItem: 0.01,
-  mediaPerItem: 0.5,
 });
 
 const DEFAULT_SLEEP: Readonly<SleepConfig> = Object.freeze({
@@ -68,15 +73,13 @@ const DEFAULT_SLEEP: Readonly<SleepConfig> = Object.freeze({
   tauWake: 18.2,
   tauSleep: 4.2,
   circadianAmplitude: 8,
-  /** 17:00 alerting peak → sleepiness trough ≈ 05:00, matching the human 4–6am dip. */
+  /** 17:00 alerting peak → sleepiness MAXIMUM ≈ 05:00 (the human 4–6am low point). */
   alertPeakHour: 17,
-  fatigueRates: DEFAULT_FATIGUE,
 });
 
 const DEFAULT_FRICTION: Readonly<FrictionConfig> = Object.freeze({
   halfLifeHours: 4.5,
   saturationScale: 100,
-  rates: { textPerChar: 0.05, voicePerChar: 0.05, stickerPerItem: 0.02, mediaPerItem: 1 },
 });
 
 /**
@@ -96,6 +99,9 @@ const BASE_BASELINES: Readonly<Record<EmotionId, number>> = Object.freeze({
 
 /** Resolve a profile name, a partial Big-Five vector, or anything → a full vector. */
 export function personalityOf(raw: unknown): BigFive {
+  if (raw === undefined || raw === null || raw === '') {
+    return { ...PROFILES.moderate };
+  }
   if (typeof raw === 'string' && PROFILE_IDS.includes(raw as ProfileId)) {
     return { ...PROFILES[raw as ProfileId] };
   }
@@ -183,20 +189,8 @@ export function mergeCoreConfig(base: CoreConfig, overrides: unknown): CoreConfi
   for (const id of EMOTION_IDS) {
     dynamics[id] = sanitizeDynamicsEntry({ ...seed.dynamics[id], ...asRecord(dynRaw[id]) });
   }
-  // Nested rate records must merge field-by-field; a shallow spread would wipe
-  // sibling rates when the caller overrides just one of them.
-  const sleepRaw = asRecord(o.sleep);
-  const frictionRaw = asRecord(o.friction);
-  const sleep = sanitizeSleep({
-    ...seed.sleep,
-    ...sleepRaw,
-    fatigueRates: { ...seed.sleep.fatigueRates, ...asRecord(sleepRaw.fatigueRates) },
-  });
-  const friction = sanitizeFriction({
-    ...seed.friction,
-    ...frictionRaw,
-    rates: { ...seed.friction.rates, ...asRecord(frictionRaw.rates) },
-  });
+  const sleep = sanitizeSleep({ ...seed.sleep, ...asRecord(o.sleep) });
+  const friction = sanitizeFriction({ ...seed.friction, ...asRecord(o.friction) });
   return {
     personality,
     dynamics,
@@ -225,18 +219,9 @@ export function sanitizeAffect(raw: unknown): AffectConfig {
     gain: num(r.gain, d.gain, 0.1, 4),
     dampK: num(r.dampK, d.dampK, 0.5, 6),
     driftPerHour: num(r.driftPerHour, d.driftPerHour, 0, 10),
+    sleepRecoveryHalfLifeHours: num(r.sleepRecoveryHalfLifeHours, d.sleepRecoveryHalfLifeHours, 0.02, 720),
     moodRecovery: num(r.moodRecovery, d.moodRecovery, 0, 2),
     driftGain: num(r.driftGain, d.driftGain, 0, 4),
-  };
-}
-
-function sanitizeRates(raw: unknown, fallback: FatigueRates): FatigueRates {
-  const r = asRecord(raw);
-  return {
-    textPerChar: num(r.textPerChar, fallback.textPerChar, 0, 10),
-    voicePerChar: num(r.voicePerChar, fallback.voicePerChar, 0, 10),
-    stickerPerItem: num(r.stickerPerItem, fallback.stickerPerItem, 0, 100),
-    mediaPerItem: num(r.mediaPerItem, fallback.mediaPerItem, 0, 100),
   };
 }
 
@@ -252,7 +237,6 @@ export function sanitizeSleep(raw: unknown): SleepConfig {
     tauSleep: num(r.tauSleep, d.tauSleep, 0.1, 720),
     circadianAmplitude: num(r.circadianAmplitude, d.circadianAmplitude, 0, 50),
     alertPeakHour: clamp(num(r.alertPeakHour, d.alertPeakHour, 0, 23.999), 0, 23.999),
-    fatigueRates: sanitizeRates(r.fatigueRates, d.fatigueRates),
   };
 }
 
@@ -262,7 +246,6 @@ export function sanitizeFriction(raw: unknown): FrictionConfig {
   return {
     halfLifeHours: num(r.halfLifeHours, d.halfLifeHours, 0.02, 720),
     saturationScale: num(r.saturationScale, d.saturationScale, 1, 1000),
-    rates: sanitizeRates(r.rates, d.rates),
   };
 }
 

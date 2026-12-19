@@ -21,9 +21,8 @@ test('templateFromConfig writes a v3 template with all model fields', () => {
 });
 
 test('sanitizeTemplateState falls back to defaults for invalid fields', () => {
-  const t = sanitizeTemplateState({ version: 3, timezone: 'not-a-zone', refreshMinutes: 999 });
+  const t = sanitizeTemplateState({ version: 3, timezone: 'not-a-zone' });
   assert.ok(t.timezone);
-  assert.ok(t.refreshMinutes >= 1 && t.refreshMinutes <= 60);
   assert.equal(t.version, 3);
   assert.equal(sanitizeTemplateState(null), null);
 });

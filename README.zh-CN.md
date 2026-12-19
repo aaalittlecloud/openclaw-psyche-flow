@@ -7,10 +7,9 @@
 宿主层不存在第二套数学。
 
 > [!NOTE]
-> 版本：2.0.0，状态结构 v4。情绪是 Russell 效价–唤醒几何上的八个独立 Plutchik 强度（sigmoid，各在 (0,1)，可共存），
-> 采用双相衰减与平滑的轮环耦合核。困倦采用 Borbély/Daan 双过程模型。心境漂移按 Jangraw 等人 2023 年的研究取线性。
-> 人格采用 Big Five，而非四体液。所有模型状态变化都经过唯一的 `advance()` 门面，每轮只执行一次内核 `step()`。
-> 0.5.x 引擎仍作为轻量替代保留（`openclaw-psyche-flow@0.5.9`）；0.5.8 及更早版本已弃用。
+> 版本：3.1.0；状态结构 v4。情绪是 Russell 效价–唤醒几何上的八个独立 Plutchik 强度（sigmoid，各在 (0,1)，可共存），
+> 采用双相衰减与平滑的轮环耦合核。困倦采用 Borbély/Daan 双过程模型。心境漂移在清醒静息时线性下降（Jangraw 等 2023），
+> 睡眠时向中性指数恢复。人格采用 Big Five。所有状态变化都经过唯一的 `advance()` 门面，每轮只执行一次内核 `step()`。
 
 ---
 
@@ -27,7 +26,7 @@
 | 系统 | 状态 | 科学依据 |
 | --- | --- | --- |
 | 情绪 | 八种独立强度：joy、trust、fear、surprise、sadness、disgust、anger、anticipation | Plutchik 轮环 + Russell 情绪环（Barrett & Russell 1998）；正负情感可共存（Watson & Tellegen 1985）。无 softmax、不要求和为 1、无 `calm` 余数。 |
-| 困倦 | 稳态压力 `S`（floor..ceiling）加昼夜觉醒项 `C`；显示为 `clamp(S − C + masking, floor, ceiling)` | Daan、Beersma 与 Borbély 1984：τw=18.2 h，τs=4.2 h。过程 C 默认 17:00 达峰，因此困倦在约 05:00 最低。 |
+| 困倦 | 稳态压力 `S`（floor..ceiling）加昼夜觉醒项 `C`；显示为 `clamp(S − C + masking, floor, ceiling)` | Daan、Beersma 与 Borbély 1984：τw=18.2 h，τs=4.2 h。过程 C 默认 17:00 达峰，因此困倦在约 05:00 达到**最高点**（人类 4–6 点的清醒低谷）。 |
 | 烦躁 | 0..100 的独立标量 | 工程累积器，用于表达输出成本压力。它从不写入情绪分布——`disgust` 重新是纯粹的情绪。 |
 
 - 智能体通过模型工具维护自己的状态；插件不会修改你的配置。
@@ -45,7 +44,7 @@
 | 非白名单智能体会受影响吗？ | **不会。** 失败即关闭：既不注入，也不暴露工具。 |
 | 模型能自我提权吗？ | **不能。** 白名单只存在于 `openclaw.json`。 |
 | 模型能改共享设置吗？ | 可以通过 `scope=global` 改全局日程与新智能体默认值。白名单是唯一门槛。 |
-| 模型能直接写核心状态吗？ | **不能。** 直接状态写入已移除。`psyche_feel` 与命中的 cron 事件提交情绪增量；输出计数经 `output` 输入回流。 |
+| 模型能直接写核心状态吗？ | **不能。** `psyche_feel` 与命中的 cron 事件提交情绪增量；输出计数经 `output` 输入回流。 |
 | 它会写文件或改我的配置吗？ | **不会。** 状态存放在宿主的键值存储中。 |
 | 重复的 `agent_end` 会重复计费吗？ | **不会。** runId 原子认领并持久化，去重可跨进程重启。 |
 
@@ -63,13 +62,6 @@ openclaw plugins enable psyche-flow
 openclaw plugins inspect psyche-flow --runtime --json   # loaded 表示成功
 ```
 
-> [!IMPORTANT]
-> 0.5.8 及更早版本已**弃用**。如需轻量版 0.5.x 引擎，请显式指定 `@0.5.9` 安装冻结的 legacy 版本：
->
-> ```bash
-> openclaw plugins install npm:openclaw-psyche-flow@0.5.9 --accept-capabilities
-> ```
-
 ### 3.2 从源码安装
 
 > [!WARNING]
@@ -79,14 +71,14 @@ openclaw plugins inspect psyche-flow --runtime --json   # loaded 表示成功
 ```bash
 npm install
 npm run build
-npm pack                       # → openclaw-psyche-flow-2.0.0.tgz
+npm pack                       # → openclaw-psyche-flow-3.1.0.tgz
 
-openclaw plugins install npm-pack:./openclaw-psyche-flow-2.0.0.tgz --force --accept-capabilities
+openclaw plugins install npm-pack:./openclaw-psyche-flow-3.1.0.tgz --force --accept-capabilities
 openclaw plugins enable psyche-flow
 openclaw plugins inspect psyche-flow --runtime --json
 ```
 
-预期：`status=loaded`、`imported=true`，钩子 `before_prompt_build` 与 `agent_end`，以及九个工具。
+预期：`status=loaded`、`imported=true`，钩子 `before_prompt_build` 与 `agent_end`，以及十个工具。
 
 卸载：`openclaw plugins uninstall psyche-flow --force`
 
@@ -148,11 +140,12 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 | 工具 | 用途 |
 | --- | --- |
 | `psyche_feel` | 上报真实的情绪变化。`deltas` 最多三个变化的情绪，取值 −1..1。它经门面提交 `affectDelta`；轮环耦合会缓释对立情绪并抬升邻近情绪。没有 `calm`、困倦或烦躁键。 |
-| `psyche_schedule_set` / `psyche_schedule_query` | 维护与查询日程（每周或单次）。新增时必须给 `title/start/end/kind` 以及 `weekday/date` 二选一；可选 `intensity`（0..1）；更新/删除只需 `id`。`scope=global` 写入共享主日程。`kind` 是**可观察的活动类型**（`sleep`/`rest`/`work`/`exercise`/`meal`/`social`/`light`/`screen`），不是让模型编造的生理速率：`sleep` 显式切换到睡眠模式；清醒时所有活动都按 τw 累积压力，费力的工作/运动缩短 τw、安静休息延长 τw（`intensity` 缩放），**清醒期压力只会上升、不会下降**；`meal`/`social`/`exercise`/`light` 在开始时还作为昼夜授时线索。`voiceGain`/`stickerGain` 只影响渲染。 |
+| `psyche_schedule_set` / `psyche_schedule_query` | 维护与查询日程（每周或单次）。新增时必须给 `title/start/end/kind` 以及 `weekday/date` 二选一；可选 `intensity`（0..1）；更新/删除只需 `id`。`scope=global` 写入共享主日程。`kind` 是**可观察的活动类型**（`sleep`/`rest`/`work`/`exercise`/`meal`/`social`/`light`/`screen`），不是让模型编造的生理速率：`sleep` 显式切换到睡眠模式；清醒时所有活动都按 τw 累积压力，费力的工作/运动缩短 τw、安静休息延长 τw（`intensity` 缩放），**清醒期压力只会上升、不会下降**；`meal`/`social`/`exercise`/`light` 在开始时还作为昼夜授时线索 |
 | `psyche_event_set` / `psyche_event_query` | 维护与查询定时任务。`emotionDelta` 最多三个 Plutchik id，转成 `affectDelta`；`sleepinessDelta` 是有符号稳态剂量——正值加压、负值缓解。查询会显示 `cooldownDays` 与 `exclusiveGroup`。cron 顺序为 `分 时 日 月 周`（周 1-7，1=周一，与日互斥）。 |
 | `psyche_config_set` / `psyche_config_query` | 修改与查看安全配置。`scope=global` 写入共享的新智能体默认值。未知字段、非有限数字与直接状态写入会被拒绝；模型数值的声明范围由内核净化器处理。`config_query` 显示生效的 Big Five、CoreConfig 与费率。 |
 | `psyche_state_reset` | 重置全部动态状态或单个子系统：情绪、困倦、烦躁、日程、事件、配置。 |
 | `psyche_relation` | 声明/查询/移除会话对象，并上报关系事件。`define` 提供 `partnerId` 与可选 `label`、`model`、`anxiety`、`avoidance`；`event` 提供 `partnerId` 与 `support` / `presence` / `conflict` / `rejection` / `disclosure` / `affection`；`select` 切换当前对象，`query` 列出，`remove` 遗忘。关系只改变表达风格与合法内核脉冲，不做文本推断。详见 §8.2.1。 |
+| `psyche_regulation` | 上报本轮使用的情绪调节策略。`strategy=reappraisal` 附带 `strength`（0..1）在冲动进入内核前门控本轮情绪（先行关注）；单独调用时缓和已形成的负性反应；`strategy=suppression` 只改表达、不碰内核状态（反应关注）。 |
 
 工具唯一无法修改的是白名单。
 
@@ -165,21 +158,21 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 | 字段 | 默认值 | 含义 |
 | --- | --- | --- |
 | `whitelist` | `[]` | 获得状态的智能体 id（最多 10 个） |
+| `trustHostSender` | `true` | 信任宿主已校验的 `external_user` senderId：无需在插件白名单重复登记宿主 allowlist 里的 sender；`false` 则只认插件白名单。 |
 | `allSessions` | `false` | `true` = 所有智能体，忽略白名单 |
 | `timezone` | 系统时区 | 日程、cron、PRC 小时与时间标签使用的 IANA 时区 |
 | `injectionMode` | `standard` | 提示词档位：`lean`（1200 字符）/ `standard`（2400）/ `max`（6000）。仅全局。 |
-| `refreshMinutes` | `5` | 显示时间标签的取整桶（仅显示） |
 | `initialSleepiness` | `0` | 新智能体的初始稳态 `S`；`state_reset` 会恢复此值 |
+| `age` | 未设置 | 可选个体特征（整岁 1..120）；作为表达模态建议的设计先验，非实测常数 |
+| `voiceOutput` | `false` | 能力开关：是否允许使用语音。不含任何频率或情绪预测 |
+| `stickersOutput` | `false` | 能力开关：是否允许使用表情/贴纸。不含任何频率或情绪预测 |
 | `randomEventsEnabled` | `true` | 定时任务总开关 |
-| `voiceOutput` / `stickersOutput` | `false` | 启用每 6 条消息的发送倾向提示 |
 
 ### 7.2 科学内核字段
 
-旧名 `persona`、`affectCfg`、`sleepinessCfg` 与 `irritationCfg` 在宿主边界被重命名，且不再是合法的配置补丁键。
-
 | 字段 | 默认值 | 含义 |
 | --- | --- | --- |
-| `personality` | `balanced` | Big Five 档案名，或含全部五维的 −1..1 对象（完整名称或短键 `O/C/E/A/N`）。`balanced` 是全零中性基准；换档案/向量会重新推导情绪基线、affect 动力学与摩擦参数。 |
+| `personality` | `moderate` | Big Five 档案名，或含全部五维的 −1..1 对象（完整名称或短键 `O/C/E/A/N`）。默认 `moderate` 是非零温和档案；`balanced` 是全零中性基准（显式指定）。换档案/向量会重新推导情绪基线、affect 动力学与摩擦参数。 |
 | `dynamics.<情绪>.baseline` | 见下 | (0,1) 内的静息强度；各情绪独立，不归一化 |
 | `dynamics.<情绪>.halfLifeHours` | 见下 | 慢半衰期；同时缩放快慢两相 |
 | `affect.coupling` | `0.6` | 轮环核 `cos(θᵢ−θⱼ)` 的非对角缩放；0 = 独立，1 = 完整轮环 |
@@ -187,17 +180,18 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 | `affect.fastRatio` / `slowRatio` | `0.18` / `3.5` | 直接半衰期倍数；快相 < 1 < 慢相 |
 | `affect.gain` | `1.2` | 每个完全阻尼脉冲的 logit 偏移；**不**控制心境投影 |
 | `affect.dampK` | `2.5` | `tanh` 阻尼系数 |
-| `affect.driftPerHour` | ≈`1.134` | 安静状态下每小时的线性心境下降斜率（Jangraw 2023） |
+| `affect.driftPerHour` | ≈`1.134` | **清醒**安静状态下每小时的线性心境下降斜率（Jangraw 2023）；睡眠时不适用 |
+| `affect.sleepRecoveryHalfLifeHours` | `2.5` | 睡眠时心境向中性恢复的半衰期；方向有文献支持，数值为🔴工程标定 |
 | `affect.moodRecovery` | `0.18` | 有符号效价驱动对心境漂移的拉回强度 |
 | `affect.driftGain` | `1.2` | 心境漂移投影到效价的读出增益，独立于 `gain` |
 | `sleep.ceiling` / `floor` | `100` / `0` | 稳态渐近值 |
 | `sleep.tauWake` / `tauSleep` | `18.2` / `4.2` | Daan/Beersma/Borbély 时间常数（小时） |
 | `sleep.circadianAmplitude` | `8` | 觉醒振幅（点数） |
-| `sleep.alertPeakHour` | `17` | 昼夜**觉醒**峰值的本地小时；困倦在 12 小时后最低 |
-| `sleep.fatigueRates.*` | 文字/语音 `0.02`，表情 `0.01`，媒体 `0.5` | 每单位输出加入 `S` 的点数 |
+| `sleep.alertPeakHour` | `17` | 昼夜**觉醒**峰值的本地小时；困倦在 12 小时后达到**最高**（≈05:00） |
 | `friction.halfLifeHours` | `4.5` | 烦躁衰减半衰期 |
 | `friction.saturationScale` | `100` | 饱和尺度（点） |
-| `friction.rates.*` | 文字/语音 `0.05`，表情 `0.02`，媒体 `1` | 每单位输出的烦躁点数 |
+
+**宿主侧输出计量**（不属于 `CoreConfig`）：`sleep.fatigueRates.*`（文字 `0.02`、语音 `0.035`、表情 `0.01`、媒体 `0.5`）与 `friction.rates.*`（文字 `0.05`、语音 `0.08`、表情 `0.02`、媒体 `1`）解析到 `ResolvedConfig.outputRates`。`src/output-rates.ts` 把宿主输出计数换算为抽象的 `sleep`/`friction` 剂量，内核只通过 `outputDose` 事件看到剂量。语音权重高于文字（🔴工程标定）。
 
 默认基线：joy .14 · trust .16 · fear .10 · surprise .12 · sadness .10 · disgust .09 · anger .09 · anticipation .13。
 
@@ -206,12 +200,13 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 
 ### 7.3 人格
 
-`personality` 是一组参数预设，不是新的状态维度，也不是人格“类型”。可给档案名或含全部五维的 Big Five 对象（完整名称或短键 `O/C/E/A/N`）；缺维度会被拒绝。设置后会重新推导情绪基线、affect 动力学与摩擦参数，同一补丁中的显式分组字段会覆盖这些推导值。`balanced` 是全零中性基准，查询显示全零属正常。
+`personality` 是一组参数预设，不是新的状态维度，也不是人格“类型”。可给档案名或含全部五维的 Big Five 对象（完整名称或短键 `O/C/E/A/N`）；缺维度会被拒绝。设置后会重新推导情绪基线、affect 动力学与摩擦参数，同一补丁中的显式分组字段会覆盖这些推导值。默认 `moderate` 是非零温和档案，查询显示具体数值属正常；`balanced` 是全零中性基准，仅在显式指定时出现。
 切换时不会改动当前 logit、慢相、`S` 或烦躁值——已有状态只是改为向新基线松弛。
 
 | 档案 | O | C | E | A | N | 特征 |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| `balanced` | 0 | 0 | 0 | 0 | 0 | 中性参考 |
+| `moderate`（默认） | 0.20 | 0.30 | 0.15 | 0.25 | −0.15 | 非零温和基线 |
+| `balanced` | 0 | 0 | 0 | 0 | 0 | 中性参考（显式） |
 | `resilient` | .3 | .7 | .5 | .4 | −.8 | 正向、不易失稳 |
 | `reactive` | .2 | −.4 | .3 | −.3 | .9 | 负性反应强 |
 | `steady` | −.2 | .8 | .1 | .6 | −.4 | 稳定、低波动 |
@@ -248,9 +243,9 @@ psyche_config_set({ "scope": "agent", "patch": { "affect": { "gain": 1.5 } } })
 | 情绪几何 + 双相衰减 | `src/core/**` | Plutchik/Russell；Verduyn 2009 起落 | 半衰期、耦合、增益 |
 | 双过程睡眠 | `src/core/**` | Daan/Beersma/Borbély 1984（τw=18.2h, τs=4.2h） | 振幅、时钟 |
 | 线性 mood drift | `src/core/**` | Jangraw 等 2023 | 斜率外推到小时 |
-| EMA vs 峰终编码 | `src/bridge/**` | Stone & Shiffman 1994；Kahneman 2000（仅 peak/end 编码） | 回顾降权；把回顾注入当下是工程近似 |
+| EMA 自评 | `src/bridge/**` | Stone & Shiffman 1994（事件 contingent 自评） | 离散增量，无损路径 |
 | 重复报告去重 | `src/bridge/**` | 无（I/O 卫生规则，非情绪习惯化） | ρ、2h 窗口 |
-| 评价重评（先行门控） | `src/core/**` | Gross 1998/2002（先行关注策略） | 衰减强度 0..1 |
+| 评价重评（先行门控 + 事后恢复） | `src/core/**`、`src/bridge/adapter.ts` | Gross 1998/2002（先行关注）；Ochsner 等 2002（对已形成反应的重评） | 衰减强度 0..1、事后恢复比例 |
 | PRC + masking | `src/bridge/**` | Khalsa 2003；Aschoff 1960；Mrosovsky & Hattar 2003 | 幅度、授时权重；nadir 随相位移动 |
 | 离散时间危险率 | `src/events.ts` | 离散生存分析（Jenkins 2005；Cox 1972） | `probability`←h 映射 |
 | 习惯化自发恢复 | `src/events.ts` | Thompson & Spencer 1966 | τ = `cooldownDays` |
@@ -260,9 +255,10 @@ psyche_config_set({ "scope": "agent", "patch": { "affect": { "gain": 1.5 } } })
 | 关系类型四模型 | `src/bridge/relation.ts` | Fiske 1992（跨文化与实验支持） | 标签→模型映射 |
 | 依恋双维度 | `src/bridge/relation.ts` | Brennan/Clark/Shaver 1998（ECR 因子分析）；Bartholomew & Horowitz 1991（关系特异性） | 0..1 归一化、焦虑增益 |
 | 自我披露与亲密 | `src/bridge/relation.ts` | Altman & Taylor 1973；Collins & Miller 1994（元分析：双向强化） | 亲密度增量、隐式衰减 |
-| 社会支持双通道 | `src/bridge/relation.ts` | Cohen & Wills 1985（功能性=交互项，结构性=主效应） | 缓冲上限、主效应幅度 |
+| 社会支持双通道 | `src/bridge/relation.ts`、`src/bridge/adapter.ts` | Cohen & Wills 1985（功能性=交互项，结构性=主效应） | 缓冲上限、半衰期、主效应幅度 |
 | 社会排斥与威胁 | `src/bridge/relation.ts` | Eisenberger 等 2003（相关，虚拟游戏） | 脉冲幅度、增益 |
 | 表达抑制 / 包容语言 | `src/messages.ts` | Gross & John 2003；Butler 等 2003；Fitzsimons & Kay 2004；Karan 等 2019 | 阈值、措辞强度 |
+| 文字/语音/表情模态倾向 | `src/modality.ts` | Cheng 中西跨文化 CMC；Coyle & Carmichael 2019；Telematics & Informatics 2023（N=444）；An 等 2018（微信 6821 条）；Zhou 等 2017（CHI）；MTI 2020 | 仅方向性定性建议；**无系数、无频率、无概率** |
 
 阅读规则：
 
@@ -277,26 +273,29 @@ psyche_config_set({ "scope": "agent", "patch": { "affect": { "gain": 1.5 } } })
 ### 8.1 每轮唯一一次状态转移
 
 ```
-宿主轮次 → PsycheInput[] → adapt() → 一次 core.step() → 冻结的 BridgeOutput → 渲染
+宿主轮次 → applyTurn()〔配置 + 日程上下文 + 可选事件 roll〕
+        → PsycheInput[] → adapt() → 一次 core.step() → 冻结的 BridgeOutput → 渲染
 ```
 
-`advance()` 是宿主唯一可调用的状态转移。它把当前日程槽位的 `ActivityPlan` 翻译为合法输入（睡眠模式、开始时的授时线索），
-执行四个门控、把重评作为先行门控传入内核、在配置**副本**上平移昼夜峰值并按清醒活动调节 τwake、
+`src/turn.ts` 是宿主侧唯一的编排点。它解析每 agent 配置、计算日程上下文、按需 roll cron 事件（仅 prompt-build；
+工具与只读视图绝不消耗事件机会）、把触发事件翻译为输入，再调用 facade。`advance()` 是内核唯一可调用的状态转移：
+执行四个门控、把同轮重评作为先行门控（单独上报则作为恢复请求）传入内核、在配置**副本**上平移昼夜峰值并按清醒活动调节 τwake、
 抑制睡眠段的双重恢复、只跑一次 `step()`，加入仅用于显示的 masking，然后冻结快照。
-`before_prompt_build`、`agent_end`、`/psyche` 与工具都使用它；钩子不直接调用 `step()`。
+两个钩子、全部工具与 `/psyche` 都走 `applyTurn()`；调用方不直接写内核状态或事件账簿。持久化策略由调用方决定
+（`set()` 或 `commit()`），不与状态数学混在一起。钩子不直接调用 `step()`。
+
+为便于验证，`src/bridge/replay.ts` 的 `replay()` 把一串轮次送进同一个 `advance()`，返回冻结的逐轮轨迹。它纯净且确定性（不读时钟、无随机），因此"给定睡眠模式 S 单调、drift/摩擦有界、向基线松弛、相同输入必得相同轨迹"这类规律都可以机器检验。对一个内在状态没有真值的模型，这是唯一能谈的科学验证：**内部一致性**。它不验证与真人体验的对应关系。
 
 ### 8.2 输入契约（`PsycheInput`）
 
 | 类型 | 载荷 | 科学角色 |
 | --- | --- | --- |
-| `affectDelta` | 离散 Plutchik 增量 + `source` | `psyche_feel` 与 cron 增量的无损路径，绕过 Russell 投影。 |
-| `affect` | 瞬时 `valence`、`arousal`、可选 `labels` | 事件取样式 EMA（Stone & Shiffman 1994）。坐标为主，标签只限制投影范围。 |
-| `retrospective` | `peak`、`end`、`window`、`valence` | 峰终定律（Kahneman 2000）只支撑按 `(peak+end)/2` 编码、丢掉时长；把该回顾值作弱化冲击注入当下是工程近似。 |
+| `affectDelta` | 离散 Plutchik 增量 + `source` | `psyche_feel` 与 cron 增量的无损路径；自评是情感研究的标准方法（Stone & Shiffman 1994）。 |
 | `zeitgeber` | `light` / `exercise` / `meal` / `social`，强度 | 仅含能夹带节律的线索；相位与 masking（警觉）是两条独立通道。 |
 | `sleepState` | `asleep` / `awake` | 睡眠-觉醒行为状态（节律的产物，不是授时因子），选择过程 S 的模式。 |
-| `dose` | 有符号 `sleep`（正值加压、负值向基线缓解）/ 非负 `friction` 点数 | 一次性稳态或烦躁输入；睡眠段的负向缓解被抑制，避免与 τs 双重计算。 |
+| `dose` | 有符号 `sleep`（正值加压、负值向基线缓解） | 一次性稳态输入；睡眠段的负向缓解被抑制，避免与 τs 双重计算。摩擦由 `output` 回流独立负责。 |
 | `output` | `runId`、文字/语音/表情/媒体计数 | 输出回流的唯一状态闭合通道，不携带任何语义内容。 |
-| `regulation` | `reappraisal` / `suppression`、`strength` | `reappraisal` 是先行门控，衰减本轮冲动（进内核）；`suppression` 是反应聚焦，只改表达。 |
+| `regulation` | `reappraisal` / `suppression`、`strength` | `reappraisal` 门控本轮冲动（进内核），单独上报则缓和已形成的负性反应；`suppression` 是反应聚焦，只改表达。 |
 | `relationDefine` | `partnerId`、`label`、`model`、ECR `anxiety` / `avoidance` | 声明或更新一个对象的关系状态；只写桥接层，不直接产生内核脉冲。 |
 | `relationEvent` | `partnerId`、六类事件、可选 `intensity` | 上报真实发生的关系事件；翻译为合法内核脉冲或缓冲因子。 |
 | `relationSelect` / `relationRemove` | `partnerId` | 切换当前对象 / 遗忘一个对象及其历史。 |
@@ -306,7 +305,7 @@ psyche_config_set({ "scope": "agent", "patch": { "affect": { "gain": 1.5 } } })
 
 `adapt()` 中的四个门控：
 
-1. **事件归一** —— 区分瞬时报告与回顾报告；后者只取峰终均值，注入为弱化冲击是工程近似。
+1. **事件归一** —— 清洗离散 Plutchik 增量（限幅 −1..1、最多 3 项）；只接受显式自评，不做文本推断。
 2. **重复报告去重**（非情绪习惯化）—— 2 小时内重复上报同一情绪按 `ρ^(n−1)` 折扣，ρ=0.6；一轮上报多种情绪则免减。
    这是 I/O 卫生规则，不对人的情绪习惯化方向作任何声称。系数是工程标定。
 3. **时间双通道** —— zeitgeber 通过 PRC 移动昼夜相位，交叉点是**内源**核心体温最低点：它随累计相位一起移动（初值约 05:00），
@@ -315,7 +314,7 @@ psyche_config_set({ "scope": "agent", "patch": { "affect": { "gain": 1.5 } } })
    睡眠/觉醒是独立的 `sleepState` 输入，选择过程 S 的模式，不参与相位或 masking。清醒活动通过配置副本调节 τwake，
    不注入第二个剂量，因此 `S` 始终只有一个漂移方程，清醒期只升不降。
 4. **关系** —— 按对象维护 Fiske 关系模型与 ECR 双维度；关系事件翻译成普通情绪脉冲，
-   `support` 只对本轮负性脉冲做乘性缓冲，回避只改表达。关系状态绝不写入内核。
+   `support` 会提升一个带半衰期的可用性状态，对本轮及后续轮次的负性脉冲做乘性缓冲，并温和缓和已形成的压力；不产生情绪抬升。回避只改表达。关系状态绝不写入内核。
 
 #### 8.2.1 关系建模（设计先验，不是 AI 情感实证）
 
@@ -325,7 +324,7 @@ psyche_config_set({ "scope": "agent", "patch": { "affect": { "gain": 1.5 } } })
 
 | 事件 | 建模路径 | 是否进内核 |
 | --- | --- | --- |
-| `support` | 功能性支持 = **应激 × 支持交互项**：只缓冲本轮负性脉冲，无压力时完全无效；不产生情绪抬升 | 作用于已有脉冲 |
+| `support` | 功能性支持 = **应激 × 支持交互项**：带半衰期的缓冲会作用于本轮及后续负性脉冲，并温和缓和已形成的压力；无压力时无效，不产生情绪抬升 | 作用于负性脉冲 |
 | `presence` | 结构性支持 = **主效应**：小幅 `trust` 脉冲，不依赖压力 | 是（普通脉冲） |
 | `conflict` / `rejection` | 威胁 → `sadness` + `fear` 脉冲，幅度随依恋焦虑放大；亲密度下降 | 是（普通脉冲） |
 | `disclosure` | 相互自我披露 → 亲密度累积（社会渗透），小幅 `trust` | 是（普通脉冲） |
@@ -337,7 +336,7 @@ psyche_config_set({ "scope": "agent", "patch": { "affect": { "gain": 1.5 } } })
 这些是**风格指导**，不是"模型因此感到亲密"的主张；we-talk 的文献证据以相关为主，不作因果杠杆使用。
 
 全部关系数据存在 `BridgeRuntimeState.relations`，按对象隔离、跨重启保留；`psyche_relation query` 可查看，
-`remove` 可遗忘。内核依旧只看见八种情绪、稳态压力与烦躁——没有"人"这个概念。
+`remove` 可遗忘。内核只看见八种情绪、稳态压力与烦躁——没有"人"这个概念。
 
 ### 8.3 情绪——几何、衰减与读出
 
@@ -364,16 +363,18 @@ Wᵢᵢ = 1,  Wᵢⱼ = coupling · cos(θᵢ − θⱼ)   (i ≠ j)
 cos 核是来自轮环角距的平滑启发式，**不是**实测共现矩阵。每轮只接受最强的三个阻尼脉冲，且使用同一个全局上限。
 邻近情绪互相抬升，对立情绪互相抑制；κ<1 允许悲喜交加。
 
-心境漂移是线性且有界的，并且只是读出投影——从不作为变化的 logit 基线：
+心境漂移是有界的读出投影——从不作为变化的 logit 基线。它的规律**依状态而变**：清醒静息时线性下降，睡眠时向中性恢复。
 
 ```
-drift ← clamp(drift − driftPerHour·Δt, −1, 0)
-drift ← clamp(drift + moodRecovery · Σ g(uᵢ)·valenceᵢ, −1, 0)
-intensityᵢ = sigmoid(lᵢ + driftGain · drift · valenceᵢ)
+清醒：drift ← clamp(drift − driftPerHour·Δt, −1, 0)   # Jangraw 2023，清醒静息
+睡眠：drift ← drift · 2^(−Δt / sleepRecoveryHalfLifeHours)  # 隔夜情绪反应性重校准
+两者：drift ← clamp(drift + moodRecovery · Σ g(uᵢ)·valenceᵢ, −1, 0)
+      intensityᵢ = sigmoid(lᵢ + driftGain · drift · valenceᵢ)
 ```
 
+睡眠使心境向中性恢复（Walker & van der Helm 2009；Yoo 等 2007）；只有方向有文献依据，半衰期为🔴工程标定。
 效价符号很重要：正性事件抬升心境，负性事件压低心境，缓解负性情绪也会抬升心境。
-把 drift 排除在 logits 之外，才保持严格的半群性质。
+把 drift 排除在 logits 之外，才在各状态内保持严格的半群性质。
 
 `coreAffect` 是强度加权的情绪环质心，并用八个约定锚点的均值中心化；没有额外的 V 形项，也没有硬编码偏移。
 
@@ -387,7 +388,7 @@ displaySleepiness = clamp(sleepiness + masking, floor, ceiling)
 ```
 
 正的 `output` / `dose` 点数通过 `saturate(S, dose, ceiling, ceiling − floor)` 进入。masking 仅影响显示。
-清醒活动的 `kind` 在**配置副本**上调节 τwake（费力缩短、休息延长），`S` 仍只有上面这一个漂移方程，
+清醒活动的 `kind` 在**配置副本**上调节 τwake（费力缩短、休息延长），`S` 只有上面这一个漂移方程，
 清醒期只会逼近 ceiling；`kind=sleep` 才把区间切到 τsleep 恢复。**没有第二个加性睡眠剂量**——那会双重驱动 S。
 
 ### 8.5 烦躁
@@ -397,9 +398,9 @@ friction ← relax(friction, 0, ln2 / halfLifeHours, Δt)
 friction ← saturate(friction, dose, 100, saturationScale)
 ```
 
-它渐近趋向 100，永不越界。注入的 `Friction:` 行仅在 ≥15 时出现。
+它渐近趋向 100，永不越界。`dose` 是由**宿主**通过 `src/output-rates.ts` 从输出计数换算出的抽象数值，以 `outputDose` 事件传入；内核从不接触文字/语音/表情/媒体这些单位。注入的 `Friction:` 行仅在 ≥15 时出现。
 
-### 8.6 持久化与迁移
+### 8.6 持久化
 
 智能体状态为 **v4**，存放在宿主的 `agent:<agentId>` 键下：
 
@@ -408,8 +409,8 @@ AgentState = { version: 4, core: CoreState, bridge: BridgeRuntimeState, ... }
 ```
 
 写入按智能体缓存、合并与串行化；`agent_end` 会等待最后一次写入落定。runId 原子认领并持久化。
-v2/v3 的 core 记录由内核净化器迁移；没有 core 对象的记录被视为新智能体。
-桥接运行时（v2）保存昼夜相位、重复报告计数与按对象隔离的关系状态，使门控可跨重启延续；v1 记录在读取时迁移为空关系集。
+读取时，存储记录会被规范化为当前结构；没有 core 对象的记录按新智能体初始化。
+桥接运行时（v4）保存昼夜相位、重复报告计数、支持可用度与按对象隔离的关系状态，使所有门控可跨重启延续。
 
 ---
 
@@ -431,33 +432,33 @@ Today: <事件文本>; …
 Next: <日程行>; …
 </data>
 
-Mood: <强度≥22% 的前几种情绪，最多三个，或 "calm">
+Mood: <强度≥22% 的前几种情绪，最多三个，定性分级 faint/moderate/marked/strong；或 "calm">（不显示百分比——状态值没有测量学精度）
 
 Friction: <mild | noticeable | strong | high>.       （仅 ≥15 时出现）
 
-<精力行> <行为说明>[ <发送倾向提示>]
+<精力行> <行为说明>
 </psyche-flow>
 ```
 
 - 守卫只否定内层 `<data>` 包装；情绪、烦躁与行为行是智能体自身的状态。每个档位都以高风险终端命令覆盖规则结尾。
 - `<data>` 内的自由文本经过 HTML 转义，日程备注或事件文本中的闭合标签无法逃出该区域。
-- `regulation` 改变行为后缀（`reappraisal` → 平实描述；`suppression` → 克制简短）；其中 `reappraisal` 还会在进入内核前衰减本轮情绪冲动（先行门控，Gross 1998/2002），改变实际强度，而 `suppression` 只改表达、不碰内核状态。
+- `regulation` 改变行为后缀（`reappraisal` → 平实描述；`suppression` → 克制简短）；其中 `reappraisal` 会在进入内核前门控本轮情绪冲动（先行门控，Gross 1998/2002），单独上报时则缓和已形成的负性反应（Ochsner 等 2002），而 `suppression` 只改表达、不碰内核状态。
 - 当前对象的关系状态追加一行表达风格提示（语气、披露档位、抑制、包容措辞）；它只改变语言呈现，不回写内核。没有对象时这段完全不出现。
+- `src/modality.ts` 依据效价、可选 `age`、关系亲密度与能力开关，给出**定性**的语音/表情使用建议（如"低落时直接文字更贴合""亲密对象可用表情"）。`voiceOutput` / `stickersOutput` 只是"是否允许使用"的能力开关。这里**没有**任何数值配额、概率或"情绪→每 N 条发 N 条"的映射——文献只支持方向性规律，不支持固定系数；模型自行决定是否发送。
 - 超过档位字符上限时，先收缩数据区——日程、然后事件、然后时间/活动；情绪、烦躁与行为说明整体丢弃。骨架永不截断，失败即关闭。
-- 语音与表情提示是确定性的倾向分，映射到 6 条消息窗口中的 0..6 配额。它们是提示而非命令。
 
 ---
 
 ## 10. 验证
 
 ```bash
-npm run verify                        # 构建 + 全部单元测试（149 项）
+npm run verify                        # 构建 + 全部单元测试
 node scripts/register-smoke.mjs       # 验证注册的钩子与工具
 openclaw plugins inspect psyche-flow --runtime --json
 ```
 
-`inspect` 应显示 `hookNames` 包含 `before_prompt_build` 与 `agent_end`，以及九个工具名称。
-测试覆盖内核不变量（半群、有界、确定性、模糊测试）、桥接门控、v4 状态迁移与清单一致性。
+`inspect` 应显示 `hookNames` 包含 `before_prompt_build` 与 `agent_end`，以及十个工具名称。
+测试覆盖内核不变量（半群、有界、确定性、模糊测试）、桥接门控、状态规范化、跨轮调节/支持、回放确定性与清单一致性。
 
 ---
 
@@ -465,12 +466,12 @@ openclaw plugins inspect psyche-flow --runtime --json
 
 | 现象 | 处理 |
 | --- | --- |
-| 没有注入、没有工具 | 智能体不在白名单：把 id 加入 `whitelist`，或设 `allSessions: true` |
+| 没有注入、没有工具 | 智能体不在白名单：把 id 加入 `whitelist`，或设 `allSessions: true`；若已由宿主 allowlist 放行，保持 `trustHostSender: true` 即可自动继承 senderId。 |
 | Gateway 启动失败，报 `Plugin entry is outside its captured source package` | 安装打包产物，不要用 `--link` |
 | 钩子未生效 | 授予 `allowPromptModification` 与 `allowConversationAccess` |
 | 设置面板为空 | 检查 `inspect` 是否有 `configSchema`；没有则重装 |
 | 代码改动无效 | 重新构建、打包并安装 |
-| `psyche_config_set` 拒绝补丁 | 旧字段名与直接状态写入已移除；改用 `personality/affect/sleep/friction`，并用 `psyche_feel` 改情绪 |
+| `psyche_config_set` 拒绝补丁 | 模型补丁用 `personality/affect/sleep/friction`，情绪变化用 `psyche_feel` |
 | `scope=global` 被拒绝 | 智能体不在白名单——白名单是唯一门槛 |
 
 ---

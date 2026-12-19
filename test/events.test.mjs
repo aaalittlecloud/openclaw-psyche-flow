@@ -80,7 +80,7 @@ test('rollEvents fires at most once per matching minute (eventLastMinute gate)',
   assert.equal(second.fired.length, 0, 'same minute does not re-fire');
 });
 
-test('hazardRecovery: smooth spontaneous recovery replaces the hard cooldown gate', () => {
+test('hazardRecovery: smooth spontaneous recovery scales the hazard', () => {
   const DAY = 86_400_000;
   // No cooldown -> no habituation -> full hazard always.
   assert.equal(hazardRecovery(0, 0), 1);
@@ -117,7 +117,7 @@ test('rollEvents: habituated event recovers — suppressed right after a hit, fi
 
 test('rollEvents: exclusive group is a competing-risks set, not array-order priority', () => {
   // Two group members with h=1 and h=0: the h=1 cause must win regardless of
-  // array position (old first-hit-wins would pick whichever came first where h>0).
+  // array position; the higher hazard wins.
   const mk = (id, probability) => ({ id, name: id, text: 't', cron: '* * * * *', probability,
     cooldownDays: 0, durationMinutes: 60, exclusiveGroup: 'g', emotionDelta: {}, sleepinessDelta: 0 });
   const cfg = { randomEventsEnabled: true, randomEvents: [mk('zero', 0), mk('sure', 1)] };

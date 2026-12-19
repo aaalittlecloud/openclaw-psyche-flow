@@ -11,6 +11,10 @@ export interface AgentContextLike {
   agentId?: string;
   sessionKey?: string;
   inputProvenance?: { kind?: string };
+  /** Host-resolved channel sender id; inherited from the host's allowlist. */
+  senderId?: string | null;
+  /** Channel-owned sender details (newer host shape). */
+  channelContext?: { sender?: { id?: string } };
 }
 
 export interface InjectionDecision {
@@ -36,10 +40,34 @@ function resolveAgentIdStrict(ctx: AgentContextLike): string | undefined {
 }
 
 /**
+ * Host-validated sender identity. The host already applies its own allowlist to
+ * senders before a turn reaches this hook; when the turn is external-user and a
+ * senderId is present, inheriting it avoids duplicating the same allowlist in
+ * the plugin config (the "three senders registered twice" problem).
+ */
+function hostSender(ctx: AgentContextLike): string | null {
+  const direct = typeof ctx.senderId === 'string' ? ctx.senderId.trim() : '';
+  if (direct) return direct;
+  const nested = ctx.channelContext?.sender?.id;
+  return typeof nested === 'string' && nested.trim() !== '' ? nested.trim() : null;
+}
+
+/**
+ * Whether an identity is admitted. When `trustHostSender` is on, a host-validated
+ * external-user sender is admitted WITHOUT being listed in the plugin whitelist —
+ * the host already applied its own allowlist. The plugin whitelist remains a
+ * superset restriction only when the flag is off.
+ */
+function admitted(identity: string, config: ResolvedConfig, hostValidated: boolean): boolean {
+  if (config.allSessions || config.whitelist.includes(identity)) return true;
+  return hostValidated && config.trustHostSender;
+}
+
+/**
  * Injection/persistence gate (used by before_prompt_build / agent_end):
  * 1) non-external-user provenance is rejected by default (subagent/tool/internal turns are not injected);
- * 2) whitelist: allSessions=true or agentId ∈ whitelist;
- * 3) missing agentId → rejected.
+ * 2) gate: allSessions=true, or the agentId / host-validated senderId ∈ whitelist;
+ * 3) a storage identity (agentId) must still resolve — the sender is only an admission identity.
  */
 export function authorizeInjection(ctx: AgentContextLike, config: ResolvedConfig): InjectionDecision {
   const provenance = ctx.inputProvenance?.kind;
@@ -48,21 +76,24 @@ export function authorizeInjection(ctx: AgentContextLike, config: ResolvedConfig
   }
   const agentId = resolveAgentIdStrict(ctx);
   if (!agentId) return { allowed: false };
-  if (!config.allSessions && !config.whitelist.includes(agentId)) {
-    return { allowed: false };
-  }
+  const sender = hostSender(ctx);
+  const hostValidated = provenance === 'external_user' && sender !== null;
+  const ok = admitted(agentId, config, hostValidated);
+  if (!ok) return { allowed: false };
   return { allowed: true, agentId };
 }
 
 /**
  * Tool gate (fail-closed): a real agentId must be resolvable from trusted context (no default
- * fallback), and it must be whitelisted (or allSessions).
+ * fallback), and either it or the host-validated sender must be admitted.
  */
 export function authorizeTool(ctx: AgentContextLike, config: ResolvedConfig): InjectionDecision {
   const agentId = resolveAgentIdStrict(ctx);
   if (!agentId) return { allowed: false };
-  if (!config.allSessions && !config.whitelist.includes(agentId)) {
-    return { allowed: false };
-  }
+  const sender = hostSender(ctx);
+  // Tool calls carry no provenance gate; only trust a sender the host marked external.
+  const hostValidated = ctx.inputProvenance?.kind === 'external_user' && sender !== null;
+  const ok = admitted(agentId, config, hostValidated);
+  if (!ok) return { allowed: false };
   return { allowed: true, agentId };
 }

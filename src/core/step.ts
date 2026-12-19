@@ -2,31 +2,35 @@
  * PsycheFlow core — the single state-transition operator.
  *
  * This is the ONLY place state changes. Pure: (state, now, cfg, events) → output;
- * never mutates inputs, never throws. All host concepts are translated into
- * CoreEvent[] by the adapter written LAST; nothing here knows about OpenClaw.
+ * never mutates inputs, never throws. Host concepts arrive as `CoreEvent[]`
+ * translated by the bridge; nothing here knows about OpenClaw.
  *
  * Three event classes, by scientific role:
- *   MODE   — parameters of the interval being advanced (sleepTarget, localHour).
- *            Applied BEFORE drift so the whole interval uses the right law.
- *   GATE   — antecedent reappraisal: attenuates THIS step's affect impulses
- *            before they are encoded (Gross 1998/2002). No state write of its own.
- *   PULSE  — instantaneous impulses at `now` (affect, sleepDose, sleepRelief,
- *            frictionDose, outputs). Applied AFTER drift. All affect pulses
- *            share ONE global cap.
+ *   MODE    — parameters of the interval being advanced (sleepTarget, localHour).
+ *             Applied BEFORE drift so the whole interval uses the right law.
+ *   RECOVERY— one-shot contraction of an already-formed unpleasant response.
+ *             Applied AFTER drift, BEFORE new pulses, so a fresh stressor is
+ *             encoded at its own strength and only past activation is relaxed.
+ *   PULSE   — instantaneous impulses at `now` (affect, sleepDose, sleepRelief,
+ *             outputs). Applied AFTER drift and recovery. All affect pulses
+ *             share ONE global cap.
  *
  * Transition order:
- *   1. DRIFT  — semigroup-exact relax of fast/slow emotion phases toward a STATIC
- *               baseline, Process S toward S∞/S0, friction toward 0; mood drift
- *               follows the LINEAR decline reported by Jangraw 2023, bounded at −1.
- *   2. PULSES — the GATE scales raw impulses (reappraisal), then each pulse is
- *               damped independently (tanh) and wheel-coupled; homeostatic/
- *               friction doses add through saturating maps.
- *   3. OBSERVE— intensities = sigmoid(logit + drift·valence projection);
+ *   1. DRIFT    — semigroup-exact relax of fast/slow emotion phases toward a
+ *                STATIC baseline, Process S toward S∞/S0, friction toward 0;
+ *                mood drift declines linearly in waking rest and exponentially
+ *                toward neutral in sleep.
+ *   2. RECOVERY — affectRecovery contracts elevated unpleasant logits toward
+ *                baseline; the antecedent reappraisal GATE scales THIS step's
+ *                raw impulses before they are encoded (Gross 1998/2002).
+ *   3. PULSES   — each pulse damped independently (tanh) and wheel-coupled;
+ *                homeostatic/friction doses add through saturating maps.
+ *   4. OBSERVE  — intensities = sigmoid(logit + drift·valence projection);
  *               coreAffect = intensity-weighted circumplex centroid, mean-centered;
  *               sleepiness = clamp(S − circadian alerting). Arousal uses each
  *               emotion's conventional circumplex anchor directly — no second
  *               V-shape term (that would double-count the anchor's arousal).
- *   4. CLOCKS — advance monotonically.
+ *   5. CLOCKS — advance monotonically.
  *
  * The mood-drift state is deliberately kept OUT of the internal logits: it is a
  * projection on the read-out only, so the emotion subsystem stays a time-invariant
@@ -54,7 +58,7 @@ export function initialState(cfg: CoreConfig, now = Date.now()): CoreState {
   return { logits, slow, S: cfg.sleep.floor, friction: 0, drift: 0, affectAt: t, sleepAt: t, frictionAt: t, driftAt: t };
 }
 
-/** Sanitize stored state into a complete finite shape; migrates legacy field names. */
+/** Normalize stored state into a complete finite shape. */
 export function sanitizeState(raw: unknown, cfg: CoreConfig, now = Date.now()): CoreState {
   const r = asRecord(raw);
   const t = Number.isFinite(now) ? now : Date.now();
@@ -114,6 +118,43 @@ function reappraisalFactor(events: CoreEvent[]): number {
   return clamp(keep, 0, 1);
 }
 
+/** Combined survival factor of recovery requests; same algebra as the gate. */
+function recoveryFactor(events: CoreEvent[]): number {
+  let keep = 1;
+  for (const ev of events) {
+    if (ev && ev.kind === 'affectRecovery') {
+      keep *= 1 - clamp(num(ev.strength, 0, 0, 1), 0, 1);
+    }
+  }
+  return clamp(keep, 0, 1);
+}
+
+/**
+ * Contract elevated UNPLEASANT emotions toward their own baseline. Fast and
+ * slow deviations are scaled by the SAME factor, so the stored (logit, slow)
+ * decomposition remains consistent and continues to relax with its own
+ * half-lives. Relief of a negative response is mood-congruent: the released
+ * logit mass is converted back to the damped impulse scale and added to the
+ * ONE signed drive channel that moves mood drift.
+ */
+function applyAffectRecovery(w: Work, keep: number, cfg: CoreConfig): Work {
+  if (keep >= 1) return w;
+  const logits = { ...w.logits };
+  const slow = { ...w.slow };
+  let drive = 0;
+  for (const id of EMOTION_IDS) {
+    if (AFFECT_POSITIONS[id].valence >= 0) continue;
+    const beta = logit(cfg.dynamics[id].baseline);
+    const excess = logits[id] - beta;
+    if (excess <= 0) continue;
+    logits[id] = beta + excess * keep;
+    slow[id] *= keep;
+    const released = damped(excess * (1 - keep) / cfg.affect.gain, cfg.affect.dampK);
+    drive += released * -AFFECT_POSITIONS[id].valence;
+  }
+  return { ...w, logits, slow, drive: w.drive + drive };
+}
+
 /**
  * Flatten every affect-bearing event into INDEPENDENT damped pulses. Damping each
  * stimulus before summation is what makes pulses superposable: two half-strength
@@ -157,10 +198,9 @@ function applyAffect(w: Work, pulses: Pulse[], cfg: CoreConfig): Work {
   const slow = { ...w.slow };
   let drive = 0;
   for (const pulse of accepted) {
-    // Mood-congruence: the SIGN of the drive follows the emotion's valence.
-    // joy+, trust+ lift mood; sadness+, fear+ depress it; relieving a negative
-    // emotion (sadness with negative magnitude) lifts it. |g| alone cannot
-    // distinguish these, and using it was a conceptual error.
+    // Mood-congruence: the signed drive follows the emotion's valence.
+    // Positive emotions lift mood, negative emotions depress it, and relieving
+    // a negative emotion lifts it.
     drive += pulse.g * AFFECT_POSITIONS[pulse.id].valence;
     const shift = cfg.affect.gain * pulse.g;
     const si = pulse.index;
@@ -194,21 +234,6 @@ function addFriction(value: number, dose: number, cfg: CoreConfig): number {
   return clamp(saturate(value, dose, 100, cfg.friction.saturationScale), 0, 100);
 }
 
-/** Output counts → homeostatic and friction doses (four non-negative channels). */
-function outputDoses(counts: unknown, cfg: CoreConfig): { sleep: number; friction: number } {
-  const c = asRecord(counts);
-  const f = cfg.sleep.fatigueRates;
-  const r = cfg.friction.rates;
-  const txt = Math.max(0, num(c.textLength, 0, 0, 1e9));
-  const voice = Math.max(0, num(c.voiceChars, 0, 0, 1e9));
-  const sticker = Math.max(0, num(c.stickerCount, 0, 0, 1e9));
-  const media = Math.max(0, num(c.mediaCount, 0, 0, 1e9));
-  return {
-    sleep: txt * f.textPerChar + voice * f.voicePerChar + sticker * f.stickerPerItem + media * f.mediaPerItem,
-    friction: txt * r.textPerChar + voice * r.voicePerChar + sticker * r.stickerPerItem + media * r.mediaPerItem,
-  };
-}
-
 /** Apply a non-affect pulse. MODE events are handled before drift and never reach here. */
 function applyPulse(w: Work, ev: CoreEvent, cfg: CoreConfig): Work {
   if (!ev || typeof ev !== 'object') return w;
@@ -217,10 +242,11 @@ function applyPulse(w: Work, ev: CoreEvent, cfg: CoreConfig): Work {
       return { ...w, S: addSleep(w.S, Math.max(0, num(ev.points, 0, -1e6, 1e6)), cfg) };
     case 'sleepRelief':
       return { ...w, S: relieveSleep(w.S, num(ev.points, 0, -1e6, 1e6), cfg) };
-    case 'frictionDose':
-      return { ...w, friction: addFriction(w.friction, Math.max(0, num(ev.points, 0, -1e6, 1e6)), cfg) };
-    case 'outputs': {
-      const { sleep, friction } = outputDoses(ev.counts, cfg);
+    case 'outputDose': {
+      // Doses arrive ALREADY converted by the host. The core applies the same
+      // saturating maps as any other pulse and stays blind to output modality.
+      const sleep = Math.max(0, num(ev.sleep, 0, 0, 1e6));
+      const friction = Math.max(0, num(ev.friction, 0, 0, 1e6));
       return {
         ...w,
         S: sleep > 0 ? addSleep(w.S, sleep, cfg) : w.S,
@@ -302,11 +328,26 @@ export function step(state: CoreState, now: number, cfg: CoreConfig, events: Cor
   const frDt = hours(t, s.frictionAt);
   w = { ...w, friction: relax(w.friction, 0, Math.LN2 / cfg.friction.halfLifeHours, frDt) };
 
-  // Mood drift: LINEAR decline under low stimulation (Jangraw et al. 2023,
-  // Nature Human Behaviour: −13.8% mood in 7.3 min at rest), bounded at −1.
+  // Mood drift is STATE-DEPENDENT, not one law running around the clock.
+  //  awake (incl. hold): LINEAR decline under low stimulation — Jangraw 2023,
+  //      −13.8% mood in 7.3 min of quiet REST in waking humans, bounded at −1.
+  //  asleep: exponential RECOVERY toward neutral. Sleep recalibrates affective
+  //      reactivity overnight (Walker & van der Helm 2009 "overnight therapy");
+  //      sleep deprivation amplifies amygdala reactivity (Yoo et al. 2007).
   // Kept out of logits; read-out projection only.
   const drDt = hours(t, s.driftAt);
-  w = { ...w, drift: linearDrift(w.drift, a.driftPerHour, drDt) };
+  w = {
+    ...w,
+    drift: mode === 'asleep'
+      ? relax(w.drift, 0, Math.LN2 / a.sleepRecoveryHalfLifeHours, drDt)
+      : linearDrift(w.drift, a.driftPerHour, drDt),
+  };
+
+  // 1b. RECOVERY — a late reappraisal or functional support contracts an
+  // already-formed unpleasant response. Applied after drift and before new
+  // pulses, so a same-turn stressor enters at its own fresh strength while
+  // the buffer gate in the bridge handles its stress x support interaction.
+  w = applyAffectRecovery(w, recoveryFactor(list), cfg);
 
   // 2. PULSES — one global affect cap; doses add through saturating maps.
   // Antecedent reappraisal attenuates this step's impulses before they are
@@ -314,7 +355,7 @@ export function step(state: CoreState, now: number, cfg: CoreConfig, events: Cor
   w = applyAffect(w, collectPulses(list, a.dampK, reappraisalFactor(list)), cfg);
   for (const ev of list) {
     if (!ev || typeof ev !== 'object') continue;
-    if (ev.kind === 'sleepDose' || ev.kind === 'sleepRelief' || ev.kind === 'frictionDose' || ev.kind === 'outputs') {
+    if (ev.kind === 'sleepDose' || ev.kind === 'sleepRelief' || ev.kind === 'outputDose') {
       w = applyPulse(w, ev, cfg);
     }
   }

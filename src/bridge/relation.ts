@@ -43,10 +43,12 @@
  * 4. SOCIAL SUPPORT — Cohen & Wills (1985), Psychological Bulletin 98(2):310-357.
  *    Two DISTINCT pathways, both modeled:
  *      functional support  -> BUFFERING, a stress x support interaction: it helps
- *                             only when a stressor is present. We implement this
- *                             as a multiplicative keep-factor on THIS TURN'S
- *                             negative affect pulses. With no negative pulses it
- *                             does nothing — that is the interaction, not a bug.
+ *                             only when a stressor is present. A reported cue
+ *                             tops up a decaying availability state, so a LATER
+ *                             stressor is buffered too; a mild recovery term
+ *                             relaxes an already-formed negative response. The
+ *                             buffer is network-level, not partner-matched —
+ *                             self-reported stress carries no partner tag.
  *      structural support  -> MAIN EFFECT, beneficial regardless of stress. We
  *                             implement it as a small trust impulse independent
  *                             of any stressor.
@@ -142,6 +144,25 @@ export interface RelationalExpression {
 
 /** Max fraction of a turn's negative pulses buffered by functional support. 🔴 */
 export const SUPPORT_BUFFER_MAX = 0.6;
+/**
+ * Half-life in hours of the support AVAILABILITY state. A support report is a
+ * resource that persists into later turns and decays; the duration is a pure
+ * engineering choice, not a measured social-support half-life. 🔴
+ */
+export const SUPPORT_BUFFER_HALFLIFE_HOURS = 6;
+/**
+ * Fraction of a fresh support cue that also relaxes an already-formed negative
+ * response. Stress buffering includes faster recovery, but this coefficient is
+ * engineering, not an empirical effect size. 🔴
+ */
+export const SUPPORT_RECOVERY_FRACTION = 0.4;
+/**
+ * Baseline closeness for a partner auto-created by the FIRST event. Without it
+ * closeness starts at 0 and `support` (an interaction with closeness) is exactly
+ * zero — every relation event looks like a no-op until the user manually defines
+ * a profile. A small nonzero prior makes the first event effective. 🔴 value.
+ */
+export const INITIAL_CLOSENESS = 0.25;
 /** Trust impulse from structural support (presence), independent of stress. 🔴 */
 export const PRESENCE_TRUST_PULSE = 0.06;
 /** Negative-affect impulse from a conflict event before orientation gain. 🔴 */
@@ -279,7 +300,7 @@ export function upsertRelation(
     label: '',
     model: 'equality',
     orientation: { anxiety: 0, avoidance: 0 },
-    closeness: 0,
+    closeness: INITIAL_CLOSENESS,
     interactions: 0,
     createdAt: now,
     lastContactAt: now,
@@ -372,12 +393,12 @@ export interface RelationalGateResult {
   /** Relational affect impulses, to be merged into the adapter's pending pool. */
   deltas: Partial<Record<EmotionId, number>>;
   /**
-   * Multiplicative keep-factor for NEGATIVE affect pulses in this turn.
-   * 1 = no buffering. <1 = functional support buffered this turn's stress.
-   * Applied to pulses from ALL sources, not only relational ones: that is what
-   * makes it a stress x support interaction (Cohen & Wills 1985).
+   * Multiplicative keep-factor from support cues IN THIS BATCH only. The
+   * adapter combines it with the decayed cross-turn buffer before gating.
    */
   negativeKeep: number;
+  /** 1 − negativeKeep: the top-up contributed by this batch's support cues. */
+  supportGain: number;
   relations: Record<string, RelationalState>;
   activePartnerId: string | null;
   expression: RelationalExpression | null;
@@ -501,6 +522,7 @@ export function gateRelations(
   return Object.freeze({
     deltas,
     negativeKeep: keep,
+    supportGain: 1 - keep,
     relations: next,
     activePartnerId: active,
     expression: expressionFor(active ? next[active] : undefined),

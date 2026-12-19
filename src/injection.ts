@@ -2,13 +2,16 @@
  * Injection block assembly (pure rendering).
  *
  * This module ONLY renders a frozen BridgeOutput produced by the facade's single
- * step(). It NEVER advances state and NEVER re-derives intensity from logits — the old
- * intensitiesOf()/rankEmotions() "second mathematics" is gone. Intensities,
- * sleepiness and coreAffect are consumed exactly as the core produced them.
+ * step(). It never advances state and never re-derives intensity from logits.
+ * Intensities, sleepiness and coreAffect are consumed as the core produced them.
  *
- * Layout: <psyche-flow> guard → <data>[time/activity · events · schedule]</data> → mood · friction · behavior
- * → </psyche-flow>. Over budget, data shrinks schedule→events→context; mood/friction/
- * behavior drop whole; the skeleton never truncates — fail closed with empty block.
+ * Layout: <psyche-flow> guard → <data>[time/activity · events · schedule]</data>
+ * → mood · friction → energy · behavior · relation · modality → </psyche-flow>.
+ *
+ * Budget policy (highest priority last): data shrinks schedule→events→context,
+ * then the wrapper, then friction→mood→modality→relation→energy drop whole.
+ * The trust guard and the core behavior rules are NEVER sacrificed for a
+ * number: if even they cannot fit, fail closed with an empty block.
  */
 import { clamp } from './utils.js';
 import {
@@ -18,10 +21,10 @@ import { EMOTION_NAMES } from './core/index.js';
 import type { EmotionId } from './core/index.js';
 import { activeEvents } from './events.js';
 import {
-  DATA_GUARDS, LABELS, ENERGY_LINES, BEHAVIOR, OUTPUT_WINDOW, cadenceHint,
-  relationBehavior,
+  DATA_GUARDS, LABELS, ENERGY_LINES, BEHAVIOR, relationBehavior,
 } from './messages.js';
 import { INJECTION_LIMITS, type ResolvedConfig } from './config.js';
+import { modalityHint } from './modality.js';
 import type { AgentState } from './types.js';
 import type { BridgeOutput } from './bridge/index.js';
 
@@ -34,13 +37,6 @@ export const DATA_CLOSE_TAG = '</data>';
 
 function escapeData(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-
-/** Round down to a minutes bucket. */
-export function roundTime(now: unknown, minutes: unknown): number {
-  const to = Number.isFinite(now as number) ? Number(now) : 0;
-  const m = Number.isFinite(minutes as number) && Number(minutes) >= 1 ? Math.floor(Number(minutes)) : 5;
-  return Math.floor(to / (m * 60e3)) * (m * 60e3);
 }
 
 /** Energy line index from displayed sleepiness (0 = most tired). */
@@ -56,8 +52,22 @@ export const MOOD_DISPLAY_FLOOR = 0.22;
 const NAMES = EMOTION_NAMES as Readonly<Record<EmotionId, string>>;
 
 /**
+ * Broad bands on the core's intensity scale. An intensity is a model state
+ * with no objective measurement behind it: printing "Sadness 60%" implies a
+ * precision that does not exist. Qualitative bands preserve the information
+ * the model can legitimately use — which feelings dominate, and how strongly —
+ * without inventing a measurement claim. 🔴 thresholds are engineering.
+ */
+function intensityBand(v: number): string {
+  if (v >= 0.8) return 'strong';
+  if (v >= 0.6) return 'marked';
+  if (v >= 0.4) return 'moderate';
+  return 'faint';
+}
+
+/**
  * Top emotions whose core intensity exceeds the display floor, at most three.
- * Consumes core.intensities directly — no logits, no re-derivation.
+ * Consumes core.intensities directly — no logits, no re-derivation, no percentages.
  */
 export function moodPhrase(intensities: Readonly<Partial<Record<EmotionId, number>>>): string {
   const top = (Object.keys(intensities) as EmotionId[])
@@ -66,7 +76,7 @@ export function moodPhrase(intensities: Readonly<Partial<Record<EmotionId, numbe
     .sort((a, b) => b.intensity - a.intensity)
     .slice(0, 3);
   if (top.length === 0) return 'calm';
-  return top.map((e) => `${NAMES[e.id]} ${Math.round(e.intensity * 100)}%`).join(' · ');
+  return top.map((e) => `${NAMES[e.id]} ${intensityBand(e.intensity)}`).join(' · ');
 }
 
 export function moodLine(intensities: Readonly<Partial<Record<EmotionId, number>>>): string {
@@ -83,7 +93,14 @@ export function frictionLine(friction: unknown): string {
 
 interface Parts {
   guardText: string; contextText: string; eventsText: string; scheduleText: string;
-  moodText: string; frictionText: string; instructionText: string; maxChars: number;
+  moodText: string; frictionText: string;
+  /** Core behavior rules — protected by the budget policy. */
+  instructionText: string;
+  /** Optional guidance, dropped whole before the core rules are touched. */
+  energyText?: string;
+  relationText?: string;
+  modalityText?: string;
+  maxChars: number;
 }
 
 function cutEnd(text: string, amount: number): string {
@@ -98,64 +115,34 @@ export function buildInjection(p: Parts): string {
   const blocks = [
     FLOW_OPEN_TAG, p.guardText, DATA_OPEN_TAG,
     escapeData(p.contextText), escapeData(p.eventsText), escapeData(p.scheduleText),
-    DATA_CLOSE_TAG, p.moodText, p.frictionText, p.instructionText, FLOW_CLOSE_TAG,
+    DATA_CLOSE_TAG, p.moodText, p.frictionText,
+    p.energyText ?? '', p.instructionText, p.relationText ?? '', p.modalityText ?? '',
+    FLOW_CLOSE_TAG,
   ];
   const live = (): string[] => blocks.filter((b) => b !== '');
   const size = (): number => {
     const l = live();
     return l.reduce((n, b) => n + clen(b), 0) + Math.max(0, l.length - 1) * 2;
   };
-  const skeleton = clen(FLOW_OPEN_TAG) + clen(FLOW_CLOSE_TAG) + clen(p.guardText) + 4;
-  if (skeleton > maxChars) return '';
+  // Guard + core behavior rules + wrappers are the irreducible skeleton.
+  const core = [0, 1, 10, 13];
+  const coreSize = core.reduce((n, i) => n + clen(blocks[i]), 0) + (core.length - 1) * 2;
+  if (coreSize > maxChars) return '';
   if (blocks[3] === '' && blocks[4] === '' && blocks[5] === '') { blocks[2] = ''; blocks[6] = ''; }
+  // Data is compressed first; then whole optional lines go, in ascending
+  // order of behavioral importance. A number never outranks a rule.
   const dataOrder = [5, 4, 3];
+  const dropOrder = [8, 7, 12, 11, 9];
   let total = size();
   while (total > maxChars) {
-    const i = dataOrder.find((idx) => blocks[idx] !== '');
-    if (i !== undefined) { blocks[i] = cutEnd(blocks[i], total - maxChars); total = size(); continue; }
+    const cut = dataOrder.find((idx) => blocks[idx] !== '');
+    if (cut !== undefined) { blocks[cut] = cutEnd(blocks[cut], total - maxChars); total = size(); continue; }
     if (blocks[2] !== '' || blocks[6] !== '') { blocks[2] = ''; blocks[6] = ''; total = size(); continue; }
-    if (blocks[7] !== '') { blocks[7] = ''; total = size(); continue; }
-    if (blocks[8] !== '') { blocks[8] = ''; total = size(); continue; }
-    if (blocks[9] !== '') { blocks[9] = ''; total = size(); continue; }
+    const drop = dropOrder.find((idx) => blocks[idx] !== '');
+    if (drop !== undefined) { blocks[drop] = ''; total = size(); continue; }
     return '';
   }
   return live().join('\n\n');
-}
-
-/**
- * Voice/sticker tendency from core intensity EXCESS over a neutral reference.
- * Uses the frozen intensities only; no baseline recomputation from logits.
- */
-function tendencyScores(intensities: Readonly<Partial<Record<EmotionId, number>>>, sleepiness: number): { voice: number; sticker: number } {
-  const ex = (id: EmotionId): number => Math.max(0, (Number(intensities[id]) || 0) - 0.14);
-  const voiceRaw = clamp(
-    (ex('anger') * 1.2 + ex('fear') * 0.7 + ex('joy') * 0.6 + ex('surprise') * 0.6
-      + ex('sadness') * 0.55 + ex('disgust') * 0.15 + ex('trust') * 0.4 + ex('anticipation') * 0.65)
-      * (60 + sleepiness / 2), 0, 100,
-  );
-  const stickerRaw = clamp(
-    (ex('joy') * 0.9 + ex('surprise') * 0.85 + ex('trust') * 0.35 + ex('anticipation') * 0.6
-      + ex('sadness') * 0.1 + ex('fear') * 0.07 + ex('anger') * 0.04 + ex('disgust') * 0.15) * 140, 0, 100,
-  );
-  return { voice: Math.round(voiceRaw), sticker: Math.round(stickerRaw) };
-}
-
-function outputHintText(intensities: Readonly<Partial<Record<EmotionId, number>>>, sleepiness: number, config: ResolvedConfig, slot: { voiceGain?: number; stickerGain?: number } | null): string {
-  if (!config.voiceOutput && !config.stickersOutput) return '';
-  const raw = tendencyScores(intensities, sleepiness);
-  let voice = raw.voice * (slot?.voiceGain ?? 1);
-  let sticker = raw.sticker * (slot?.stickerGain ?? 1);
-  if (config.voiceOutput && config.stickersOutput && voice + sticker > 94) {
-    const scale = 94 / (voice + sticker);
-    voice *= scale; sticker *= scale;
-  }
-  const computedV = Math.min(OUTPUT_WINDOW, Math.max(0, Math.round((voice * OUTPUT_WINDOW) / 100)));
-  const computedS = Math.min(OUTPUT_WINDOW, Math.max(0, Math.round((sticker * OUTPUT_WINDOW) / 100)));
-  // An enabled switch must be observable: floor each channel at 1 of N so the
-  // reader can tell the feature is on; mood still scales it upward from there.
-  const vq = config.voiceOutput ? Math.max(1, computedV) : 0;
-  const sq = config.stickersOutput ? Math.max(1, computedS) : 0;
-  return cadenceHint(vq, sq, sleepiness < 35, sleepiness >= 70);
 }
 
 export function energyLine(sleepiness: unknown): string {
@@ -182,10 +169,9 @@ export function renderInjection(
   const items = sanitizeScheduleItems([...config.scheduleItems, ...state.scheduleItems]);
   const zone = config.timezone;
   const to = Number.isFinite(now) ? now : Date.now();
-  const t = timeInZone(roundTime(to, config.refreshMinutes), zone);
+  const t = timeInZone(to, zone);
 
   const caNow = currentActivity(items, to, zone);
-  const slot = caNow.kind === 'item' ? caNow.item : null;
   const contextText = `It is ${t.weekdayName} ${t.hhmm} (${zone}). ${LABELS.activity} ${
     caNow.kind === 'item' ? formatItem(caNow.item) : 'free time now.'
   }`;
@@ -199,18 +185,29 @@ export function renderInjection(
 
   const sleepiness = output.displaySleepiness;
   const energy = ENERGY_LINES[energyIndex(sleepiness)];
-  const hint = outputHintText(output.core.intensities, sleepiness, config, slot);
   // Relational guidance is expression-layer only: it changes HOW the frozen
   // inner state is rendered, never the state itself. Absent partner -> no text.
   const relText = relationBehavior(output.relation ?? null);
-  const instruction = `${energy} ${regulatedBehavior(config, output.regulation)}${relText !== '' ? ` ${relText}` : ''}${hint !== '' ? ` ${hint}` : ''}`;
-
+  // Modality guidance is qualitative and optional: the model decides whether
+  // to send anything. No quota, no probability, no emotion->frequency map.
+  const modText = modalityHint({
+    valence: output.core.coreAffect.valence,
+    voiceEnabled: config.voiceOutput,
+    stickersEnabled: config.stickersOutput,
+    age: config.age,
+    relation: output.relation ?? null,
+  });
   return buildInjection({
     guardText: DATA_GUARDS[config.injectionMode],
     contextText, eventsText, scheduleText,
     moodText: moodLine(output.core.intensities),
     frictionText: frictionLine(output.core.state.friction),
-    instructionText: instruction,
+    // Behavioral rules are protected; the other three lines are optional
+    // style guidance and are dropped whole before the rules are touched.
+    instructionText: regulatedBehavior(config, output.regulation),
+    energyText: energy,
+    relationText: relText,
+    modalityText: modText,
     maxChars: INJECTION_LIMITS[config.injectionMode],
   });
 }

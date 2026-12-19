@@ -46,7 +46,7 @@ test('cue onset is a narrow window at slot start', () => {
   assert.equal(isCueOnset('garbage', 12), false);
 });
 
-test('legacy schedules migrate to observable kinds', () => {
+test('stored schedules without kind normalize to observable kinds', () => {
   const items = sanitizeScheduleItems([
     { title: 'Night sleep', start: '23:00', end: '07:00', weekday: 1, sleepinessRate: -0.6 },
     { title: 'Deep work', start: '09:00', end: '11:00', weekday: 1, sleepinessRate: 0.8 },

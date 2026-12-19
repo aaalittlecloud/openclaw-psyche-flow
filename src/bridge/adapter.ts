@@ -1,12 +1,10 @@
 /**
  * PsycheFlow bridge — the four gates, as pure functions.
  *
- * GATE 1 (event normalization). Affect is momentary (EMA event-contingent,
- * Stone & Shiffman 1994). Retrospective reports keep ONLY peak + end; duration
- * is carried but never weighted — that encoding follows the peak-end rule
- * (Kahneman 2000). Injecting a remembered summary as a fresh impulse is a
- * separate ENGINEERING approximation, not a claim of that rule. No text->emotion
- * inference exists — that is why there is no such input type.
+ * GATE 1 (event normalization). The sole affect input is discrete Plutchik
+ * self-report (EMA event-contingent, Stone & Shiffman 1994): clean deltas to
+ * -1..1 and cap the report at a few emotions. No text->emotion inference exists
+ * — that is why there is no such input type.
  *
  * GATE 2 (input de-duplication — NOT emotional habituation). Re-reporting the
  * same emotion in a short window discounts that item by rho^(n-1); a distinct
@@ -27,15 +25,16 @@
  *
  * GATE 4 (relations). Partner-specific state is kept outside the core. Relation
  * events become ordinary affect pulses; functional support is a stress x support
- * INTERACTION (a keep-factor on this turn's negative pulses, Cohen & Wills 1985),
- * not a mood lift; structural support is a small trust main effect. Threat cues
+ * INTERACTION (Cohen & Wills 1985): a decaying availability state gates negative
+ * pulses from this AND later turns, with a mild recovery of formed stress. It is
+ * never a mood lift. Structural support is a small trust main effect. Threat cues
  * are amplified by ECR anxiety. Avoidance is expression-only. See relation.ts for
  * the full evidence boundary: all sources study humans, none studies an AI.
  *
  * All coefficients are exported and labelled by evidence grade. No host imports.
  */
 import {
-  clamp, num, AFFECT_POSITIONS, EMOTION_IDS,
+  clamp, num, EMOTION_IDS,
   type EmotionId, type CoreEvent,
 } from '../core/index.js';
 import {
@@ -43,10 +42,13 @@ import {
 } from './state-map.js';
 import {
   gateRelations, applyNegativeBuffer,
+  SUPPORT_BUFFER_HALFLIFE_HOURS, SUPPORT_RECOVERY_FRACTION,
   type RelationalOp, type RelationalExpression,
 } from './relation.js';
+import { outputDosesOf, DEFAULT_OUTPUT_RATES } from '../output-rates.js';
+import type { OutputRateSet } from '../types.js';
 import type {
-  PsycheInput, AffectDeltaInput, AffectInput, RetrospectiveInput, ZeitgeberInput,
+  PsycheInput, AffectDeltaInput, ZeitgeberInput,
   SleepStateInput, DoseInput, OutputInput, RegulationInput, ZeitgeberType,
   RegulationStrategy, BridgeRuntimeState, HabituationRecord,
 } from './types.js';
@@ -63,13 +65,6 @@ import type {
 export const REPEAT_DISCOUNT_RHO = 0.6;
 /** Window within which repeats are discounted (ms). 🔴 engineering. */
 export const REPEAT_WINDOW_MS = 2 * 60 * 60 * 1000;
-/**
- * Down-weight for a remembered (retrospective) episode relative to a momentary
- * report. The peak-end RULE supports using only (peak+end)/2 as the summary; it
- * does NOT license injecting that summary as a fresh affect impulse — that is a
- * 🔴 engineering approximation. Kept < 1 as a conservative choice. 🔴 value.
- */
-export const RETROSPECTIVE_WEIGHT = 0.5;
 /** Core-body-temperature nadir (local hour) — PRC crossover. 🟢 empirical (~04:00-05:00). */
 export const CBT_NADIR_HOUR = 5;
 /** Base phase amplitude in hours at full intensity for a light cue. 🔴 engineering. */
@@ -90,82 +85,14 @@ export const ZEITGEBER_WEIGHT: Readonly<Record<ZeitgeberType, number>> = Object.
  * The core keeps all eight independent intensities in parallel regardless. 🔴 value.
  */
 export const ATTENTIONAL_FOCUS_CAPACITY = 3;
+/**
+ * Fraction of a late reappraisal's strength applied to an already-formed
+ * unpleasant response. A same-turn antecedent gate is the primary pathway;
+ * recovery after the fact is weaker. 🔴 engineering.
+ */
+export const REAPPRAISAL_RECOVERY_FRACTION = 0.7;
 
 /* ---------------------------------------------------------- GATE 1: normalization */
-
-/** Unit-safe magnitude of a Russell point on the [-1,1]^2 plane, in 0..1. */
-export function affectMagnitude(valence: unknown, arousal: unknown): number {
-  const v = clamp(valence, -1, 1);
-  const a = clamp(arousal, -1, 1);
-  return Math.min(1, Math.hypot(v, a) / Math.SQRT2);
-}
-
-/**
- * Project a Russell (valence, arousal) point onto the eight Plutchik positions.
- * Weight of emotion i is the positive cosine with its conventional (engineering)
- * circumplex anchor; weights are normalized and scaled by point magnitude, so a calm
- * center yields nothing and an extreme point yields a strong, focused delta.
- * When `labels` are supplied, projection is restricted to those emotions.
- */
-export function projectToDeltas(
-  valence: unknown,
-  arousal: unknown,
-  labels?: EmotionId[],
-): Partial<Record<EmotionId, number>> {
-  const v = clamp(valence, -1, 1);
-  const a = clamp(arousal, -1, 1);
-  const norm = Math.hypot(v, a);
-  const mag = affectMagnitude(v, a);
-  if (norm < 1e-6 || mag <= 0) return {};
-
-  const allowed: readonly EmotionId[] = Array.isArray(labels) && labels.length > 0
-    ? EMOTION_IDS.filter((id) => (labels as EmotionId[]).includes(id))
-    : EMOTION_IDS;
-  if (allowed.length === 0) return {};
-
-  const weights: Array<{ id: EmotionId; w: number }> = [];
-  let sum = 0;
-  for (const id of allowed) {
-    const pos = AFFECT_POSITIONS[id];
-    const pNorm = Math.hypot(pos.valence, pos.arousal) || 1;
-    const cos = (v * pos.valence + a * pos.arousal) / (norm * pNorm);
-    const w = Math.max(0, cos);
-    if (w > 0) { weights.push({ id, w }); sum += w; }
-  }
-  if (sum <= 0) {
-    // Fallback: nearest single emotion by cosine, so an off-axis point still lands.
-    let best: EmotionId = allowed[0];
-    let bestCos = -Infinity;
-    for (const id of allowed) {
-      const pos = AFFECT_POSITIONS[id];
-      const pNorm = Math.hypot(pos.valence, pos.arousal) || 1;
-      const cos = (v * pos.valence + a * pos.arousal) / (norm * pNorm);
-      if (cos > bestCos) { bestCos = cos; best = id; }
-    }
-    return { [best]: mag };
-  }
-  const out: Partial<Record<EmotionId, number>> = {};
-  for (const { id, w } of weights) {
-    const delta = (w / sum) * mag;
-    if (delta > 0) out[id] = Math.min(1, delta);
-  }
-  return out;
-}
-
-/**
- * Remembered episode -> an affect delta set. The peak-end RULE (Kahneman 2000)
- * supports keeping only (peak+end)/2 and dropping duration. Treating that
- * remembered summary as an impulse injected into CURRENT affect is an additional
- * 🔴 engineering approximation: recalling and living an episode are different
- * events, so no literature claim is made for the injection itself.
- */
-export function retrospectiveToDeltas(ev: RetrospectiveInput): Partial<Record<EmotionId, number>> {
-  const peak = clamp(ev.peak, -1, 1);
-  const end = clamp(ev.end, -1, 1);
-  const remembered = (peak + end) / 2;
-  const v = Math.abs(remembered) * Math.sign(clamp(ev.valence, -1, 1) || remembered) * RETROSPECTIVE_WEIGHT;
-  return projectToDeltas(v, 0);
-}
 
 /* ---------------------------------------------------------- GATE 2: input de-duplication */
 
@@ -238,8 +165,6 @@ export function cleanDeltas(raw: unknown): Partial<Record<EmotionId, number>> {
 }
 
 function asAffectDelta(v: PsycheInput): v is AffectDeltaInput { return v.kind === 'affectDelta'; }
-function asAffect(v: PsycheInput): v is AffectInput { return v.kind === 'affect'; }
-function asRetro(v: PsycheInput): v is RetrospectiveInput { return v.kind === 'retrospective'; }
 function asZeit(v: PsycheInput): v is ZeitgeberInput { return v.kind === 'zeitgeber'; }
 function asSleepState(v: PsycheInput): v is SleepStateInput { return v.kind === 'sleepState'; }
 function asDose(v: PsycheInput): v is DoseInput { return v.kind === 'dose'; }
@@ -252,6 +177,8 @@ export interface AdaptContext {
   now: number;
   /** Local clock hour (0..24) at `now`, provided by the host (timezone knowledge stays outside). */
   localHour: number;
+  /** Host-side output metering rates; used ONLY to convert counts to abstract doses. */
+  outputRates?: Readonly<OutputRateSet>;
 }
 
 export interface AdaptResult {
@@ -312,6 +239,26 @@ export function adapt(
   }
   const rel = gateRelations(relOps, base.relations ?? {}, base.activePartnerId ?? null, now);
 
+  // Functional support is an availability resource: a cue tops up a state that
+  // decays with a half-life, buffering negative pulses in this and later turns.
+  // It creates no mood lift — only the stress × support interaction.
+  const supportPrev = clamp(num(base.supportBuffer, 0, 0, 1), 0, 1);
+  const supportAtPrev = num(base.supportAt, now, 0, 1e15);
+  const elapsedH = Math.max(0, (now - supportAtPrev) / 3_600_000);
+  const supportDecayed = supportPrev * Math.exp(-Math.LN2 * elapsedH / SUPPORT_BUFFER_HALFLIFE_HOURS);
+  const supportGain = clamp(num(rel.supportGain, 0, 0, 1), 0, 1);
+  const supportBuffer = clamp(supportDecayed + (1 - supportDecayed) * supportGain, 0, 1);
+  const supportAt = supportGain > 0 ? now : supportAtPrev;
+  const negativeKeep = 1 - supportBuffer;
+  if (supportGain > 0) {
+    // A fresh support cue also eases an already-formed negative response;
+    // this is the recovery half of buffering, never a positive-affect pulse.
+    pulseEvents.push({
+      kind: 'affectRecovery',
+      strength: supportGain * SUPPORT_RECOVERY_FRACTION,
+    });
+  }
+
   // Collect every affect-bearing delta first so the de-duplication "variety"
   // test sees the whole turn, not one input at a time.
   type Pending = { deltas: Partial<Record<EmotionId, number>>; at: number };
@@ -320,10 +267,6 @@ export function adapt(
     if (!raw || typeof raw !== 'object') continue;
     if (asAffectDelta(raw)) {
       pending.push({ deltas: cleanDeltas(raw.deltas), at: Number(raw.at) || now });
-    } else if (asAffect(raw)) {
-      pending.push({ deltas: projectToDeltas(raw.valence, raw.arousal, raw.labels), at: Number(raw.at) || now });
-    } else if (asRetro(raw)) {
-      pending.push({ deltas: retrospectiveToDeltas(raw), at: Number(raw.at) || now });
     }
   }
   if (Object.keys(rel.deltas).length > 0) pending.push({ deltas: rel.deltas, at: now });
@@ -332,6 +275,7 @@ export function adapt(
   const allIds = new Set<EmotionId>();
   for (const p of pending) for (const id of Object.keys(p.deltas) as EmotionId[]) allIds.add(id);
   const varied = allIds.size > 1;
+  const hasAffect = pending.some((p) => Object.keys(p.deltas).length > 0);
 
   for (const p of pending) {
     const ids = Object.keys(p.deltas) as EmotionId[];
@@ -346,10 +290,9 @@ export function adapt(
       if (delta !== 0) out[id] = delta;
       records[id] = { at: p.at, count };
     }
-    // Functional support buffers THIS TURN'S negative pulses across all sources.
-    // With no negative pulse present the keep-factor is inert — that is the
-    // stress x support interaction, not a missing main effect.
-    const buffered = applyNegativeBuffer(out, rel.negativeKeep);
+    // Functional support buffers negative pulses from all sources. With no
+    // negative pulse the factor is inert: stress × support, not a mood lift.
+    const buffered = applyNegativeBuffer(out, negativeKeep);
     if (Object.keys(buffered).length > 0) affectEvents.push({ kind: 'affectSet', deltas: buffered });
   }
 
@@ -368,32 +311,32 @@ export function adapt(
       pulseEvents.push({ kind: 'sleepTarget', mode: raw.mode === 'asleep' ? 'asleep' : 'awake' });
     } else if (asDose(raw)) {
       const sleep = Number(raw.sleep);
-      const friction = Number(raw.friction);
       if (Number.isFinite(sleep) && sleep > 0) pulseEvents.push({ kind: 'sleepDose', points: sleep });
       if (Number.isFinite(sleep) && sleep < 0) pulseEvents.push({ kind: 'sleepRelief', points: -sleep });
-      if (Number.isFinite(friction) && friction > 0) pulseEvents.push({ kind: 'frictionDose', points: friction });
     } else if (asOutput(raw)) {
-      pulseEvents.push({
-        kind: 'outputs',
-        counts: {
-          textLength: Math.max(0, Number(raw.text) || 0),
-          voiceChars: Math.max(0, Number(raw.voice) || 0),
-          stickerCount: Math.max(0, Number(raw.sticker) || 0),
-          mediaCount: Math.max(0, Number(raw.media) || 0),
-        },
-      });
+      // Host counts are converted to abstract doses HERE, at the host/core
+      // boundary. The core never learns whether a message was text or voice.
+      const counts = {
+        textLength: Math.max(0, Number(raw.text) || 0),
+        voiceChars: Math.max(0, Number(raw.voice) || 0),
+        stickerCount: Math.max(0, Number(raw.sticker) || 0),
+        mediaCount: Math.max(0, Number(raw.media) || 0),
+      };
+      const doses = outputDosesOf(counts, ctx.outputRates ?? DEFAULT_OUTPUT_RATES);
+      pulseEvents.push({ kind: 'outputDose', sleep: doses.sleep, friction: doses.friction });
     } else if (asReg(raw)) {
       if (raw.strategy === 'suppression') {
         // Response-focused: changes expression only, never a core event.
         regulation = 'suppression';
       } else {
-        // Antecedent-focused: attenuates THIS turn's affect impulses before the
-        // core encodes them. Stacks multiplicatively with other reappraisals.
         regulation = 'reappraisal';
-        pulseEvents.push({
-          kind: 'reappraisal',
-          strength: clamp(num(raw.strength, 0.5, 0, 1), 0, 1),
-        });
+        const strength = clamp(num(raw.strength, 0.5, 0, 1), 0, 1);
+        // With a same-turn affect impulse, reappraisal gates the raw magnitude
+        // (antecedent-focused). Reported alone, it relaxes the already-formed
+        // negative response (response-focused recovery).
+        pulseEvents.push(hasAffect
+          ? { kind: 'reappraisal', strength }
+          : { kind: 'affectRecovery', strength: strength * REAPPRAISAL_RECOVERY_FRACTION });
       }
     }
   }
@@ -405,12 +348,14 @@ export function adapt(
   return {
     events,
     runtime: {
-      version: 3,
+      version: 4,
       phaseOffset: phaseAcc,
       habituation: records,
       relations: rel.relations,
       activePartnerId: rel.activePartnerId,
       cueAt: { ...(base.cueAt ?? {}) },
+      supportBuffer,
+      supportAt,
     },
     masking: clamp(masking, -MASKING_MAX_POINTS, 0),
     regulation,

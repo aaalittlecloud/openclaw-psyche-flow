@@ -1,9 +1,6 @@
 /**
  * PsycheFlow bridge — persisted host state <-> core state + bridge runtime.
- *
- * The core's sanitizeState already migrates legacy v2/v3 records (irritation ->
- * friction, sleepinessAt -> sleepAt, missing drift/slow -> defaults). That is the
- * ONLY migration path; no parallel translation layer is kept here.
+ * Stored state is normalized by the core sanitizer at load.
  */
 import {
   sanitizeState, initialState, coreConfigFor,
@@ -12,9 +9,12 @@ import {
 import { sanitizeRelations, sanitizePartnerId } from './relation.js';
 import type { BridgeRuntimeState, HabituationRecord } from './types.js';
 
-/** Fresh bridge runtime: no phase history, no repetition history, no partners, no cue ledger. */
-export function emptyBridgeRuntime(): BridgeRuntimeState {
-  return { version: 3, phaseOffset: 0, habituation: {}, relations: {}, activePartnerId: null, cueAt: {} };
+/** Fresh bridge runtime: no history, no partners, no cue ledger, no support. */
+export function emptyBridgeRuntime(now = Date.now()): BridgeRuntimeState {
+  return {
+    version: 4, phaseOffset: 0, habituation: {}, relations: {},
+    activePartnerId: null, cueAt: {}, supportBuffer: 0, supportAt: now,
+  };
 }
 
 /** Sanitize a stored bridge runtime; total, never throws. */
@@ -35,8 +35,7 @@ export function sanitizeBridgeRuntime(raw: unknown): BridgeRuntimeState {
       }
     }
   }
-  // v1 records had no relational fields; they are migrated to empty ones here.
-  // There is exactly one migration path, same as the core's v2/v3 -> v4 path.
+  // Relational and support fields default to empty when absent.
   const relations = sanitizeRelations(r.relations, Date.now());
   const activeCandidate = sanitizePartnerId(r.activePartnerId);
   const activePartnerId = activeCandidate && relations[activeCandidate] ? activeCandidate : null;
@@ -48,17 +47,21 @@ export function sanitizeBridgeRuntime(raw: unknown): BridgeRuntimeState {
     if (key === '' || key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
     if (Number.isFinite(t) && t >= 0) cueAt[key] = t;
   }
+  const support = Number(r.supportBuffer);
+  const supportAt = Number(r.supportAt);
   return {
-    version: 3,
+    version: 4,
     phaseOffset: Number.isFinite(phase) ? Math.max(-12, Math.min(12, phase)) : 0,
     habituation,
     relations,
     activePartnerId,
     cueAt,
+    supportBuffer: Number.isFinite(support) ? Math.max(0, Math.min(1, support)) : 0,
+    supportAt: Number.isFinite(supportAt) ? Math.max(0, Math.min(1e15, supportAt)) : Date.now(),
   };
 }
 
-/** Migrate/sanitize any stored core shape into a complete CoreState. */
+/** Normalize any stored core shape into a complete CoreState. */
 export function toCoreState(raw: unknown, cfg?: CoreConfig, now = Date.now()): CoreState {
   return sanitizeState(raw, cfg ?? coreConfigFor(undefined), now);
 }

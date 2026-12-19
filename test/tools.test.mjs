@@ -45,12 +45,12 @@ function runTool(f, name, params) {
   return run(f.byName(name), params);
 }
 
-test('createTools exposes exactly the nine 4.0 tools with descriptions', () => {
+test('createTools exposes exactly the ten tools with descriptions', () => {
   const f = fixture();
   assert.deepEqual(f.tools.map((t) => t.name), [
     'psyche_schedule_set', 'psyche_schedule_query', 'psyche_event_set', 'psyche_event_query',
     'psyche_config_set', 'psyche_config_query', 'psyche_state_reset', 'psyche_feel',
-    'psyche_relation',
+    'psyche_relation', 'psyche_regulation',
   ]);
   for (const t of f.tools) assert.ok(t.description.length > 0, `${t.name} has a description`);
 });
@@ -102,7 +102,7 @@ test('psyche_feel filters unknown ids and empty deltas; caps at 3 applied', asyn
 
 test('psyche_config_set rejects direct state writes and applies personality overrides', async () => {
   const f = fixture();
-  // Direct state writes are no longer a config field: rejected as unknown key.
+  // Direct state writes are not config fields: rejected as unknown keys.
   assert.equal((await runTool(f, 'psyche_config_set', { patch: { sleepiness: 42 } })).details.ok, false);
   const ok = await runTool(f, 'psyche_config_set', { patch: { personality: 'reactive', affect: { coupling: 0.3 } } });
   assert.equal(ok.details.ok, true);
@@ -162,10 +162,10 @@ test('psyche_event_query exposes cooldownDays and exclusiveGroup', async () => {
   assert.match(q.content[0].text, /group testgrp/);
 });
 
-test('psyche_config_query exposes timezone and refreshMinutes', async () => {
+test('psyche_config_query exposes timezone', async () => {
   const f = fixture();
   const q = await runTool(f, 'psyche_config_query');
-  assert.match(q.content[0].text, /Timezone:.*refresh \d+ min/);
+  assert.match(q.content[0].text, /Timezone: UTC/);
 });
 
 test('psyche_feel reports applied deltas without debug residue', async () => {
@@ -240,6 +240,21 @@ test('psyche_relation defines, reports, queries and forgets a partner through th
   st = await f.store.get('main');
   assert.equal(st.bridge.relations.alice, undefined);
   assert.equal(st.bridge.activePartnerId, null);
+});
+
+test('psyche_regulation records reappraisal and suppression through the facade', async () => {
+  const f = fixture();
+  const bad = await runTool(f, 'psyche_regulation', { strategy: 'bogus' });
+  assert.equal(bad.details.ok, false, 'unknown strategy rejected');
+
+  const reap = await runTool(f, 'psyche_regulation', { strategy: 'reappraisal', strength: 0.7 });
+  assert.equal(reap.details.ok, true);
+  assert.match(reap.content[0].text, /gated/);
+  assert.match(reap.content[0].text, /negative response was eased/);
+
+  const sup = await runTool(f, 'psyche_regulation', { strategy: 'suppression' });
+  assert.equal(sup.details.ok, true);
+  assert.match(sup.content[0].text, /unchanged/, 'suppression leaves inner state alone');
 });
 
 test('psyche_state_reset scopes work and never mutate unrelated fields', async () => {

@@ -1,11 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  projectToDeltas, retrospectiveToDeltas, affectMagnitude,
   repeatDiscountFactor,
   phaseDelta, maskingOf, adapt,
   activityPlan, isCueOnset,
-  CBT_NADIR_HOUR, ZEITGEBER_WEIGHT, RETROSPECTIVE_WEIGHT, REPEAT_DISCOUNT_RHO,
+  CBT_NADIR_HOUR, ZEITGEBER_WEIGHT, REPEAT_DISCOUNT_RHO, REAPPRAISAL_RECOVERY_FRACTION,
   emptyBridgeRuntime, sanitizeBridgeRuntime, toCoreState, initialCoreState,
   toCoreConfig, advance,
 } from '../src/bridge/index.ts';
@@ -13,38 +12,6 @@ import { coreConfigFor, EMOTION_IDS } from '../src/core/index.ts';
 
 const cfg = coreConfigFor('balanced');
 const DAY_MS = 86_400_000;
-
-/* ------------------------------------------------ GATE 1: normalization */
-test('affectMagnitude is bounded and center -> 0', () => {
-  assert.equal(affectMagnitude(0, 0), 0);
-  assert.ok(affectMagnitude(1, 1) <= 1 + 1e-9);
-  assert.ok(affectMagnitude(5, 5) <= 1 + 1e-9, 'clamps before norm');
-});
-
-test('Russell projection: pleasant-high -> joy dominant, unpleasant-low -> sadness dominant', () => {
-  const joy = projectToDeltas(0.9, 0.7);
-  const sad = projectToDeltas(-0.9, -0.7);
-  assert.ok(joy.joy > 0);
-  assert.ok((joy.joy ?? 0) > (joy.sadness ?? 0), 'joy point lifts joy not sadness');
-  assert.ok((sad.sadness ?? 0) > (sad.joy ?? 0), 'sad point lifts sadness not joy');
-});
-
-test('labels restrict projection to named emotions', () => {
-  const d = projectToDeltas(0.9, 0.7, ['joy', 'trust']);
-  const keys = Object.keys(d);
-  assert.ok(keys.length <= 2);
-  for (const k of keys) assert.ok(k === 'joy' || k === 'trust');
-});
-
-test('retrospective keeps only peak-end mean, down-weighted, duration ignored', () => {
-  const ev = { kind: 'retrospective', at: 0, window: 600, peak: 0.8, end: 0.4, valence: 1 };
-  const a = retrospectiveToDeltas(ev);
-  const b = retrospectiveToDeltas({ ...ev, window: 1 });
-  assert.deepEqual(a, b, 'window does not affect the result');
-  const momentary = projectToDeltas(0.6, 0);
-  assert.ok((a.joy ?? 0) <= (momentary.joy ?? 0) + 1e-9, 'retrospective not stronger than momentary');
-  assert.ok(Math.abs(RETROSPECTIVE_WEIGHT - 0.5) < 1e-9);
-});
 
 /* ------------------------------------------------ GATE 2: repeat-report de-duplication */
 test('repeat discount decays by rho^(n-1)', () => {
@@ -89,7 +56,7 @@ test('PRC reference is endogenous: a phase shift moves the nadir with the clock'
   const unshifted = phaseDelta('light', 1, hour, 0);
   assert.ok(unshifted < 0, 'after the unshifted nadir → advance');
   // A +6h phase delay puts the endogenous nadir at 11:00, so 08:00 is now
-  // BEFORE it → delay (+). A fixed 05:00 reference would wrongly still advance.
+  // BEFORE it → delay (+). The reference follows the accumulated phase.
   const shifted = phaseDelta('light', 1, hour, 6);
   assert.ok(shifted > 0, 'after shifting the clock, the same cue delays instead');
   // At the shifted nadir itself the effect is exactly zero.
@@ -113,8 +80,8 @@ test('sanitizeBridgeRuntime clamps phase and filters records', () => {
 });
 
 /* ------------------------------------------------ adapt orchestration */
-test('adapt: affect input produces one affectSet event', () => {
-  const r = adapt([{ kind: 'affect', at: 0, valence: 0.9, arousal: 0.6, source: 'self' }], emptyBridgeRuntime(), { now: 0, localHour: 12 });
+test('adapt: affectDelta input produces one affectSet event', () => {
+  const r = adapt([{ kind: 'affectDelta', at: 0, deltas: { joy: 0.9 }, source: 'self' }], emptyBridgeRuntime(), { now: 0, localHour: 12 });
   assert.equal(r.events.length, 1);
   assert.equal(r.events[0].kind, 'affectSet');
   assert.equal(r.regulation, null);
@@ -135,29 +102,57 @@ test('adapt: light zeitgeber accumulates phase and masking but emits no affect',
   assert.ok(r.events.every((e) => e.kind !== 'affectSet'));
 });
 
-test('adapt: suppression is expression-only; reappraisal emits a core gate', () => {
+test('adapt: suppression is expression-only; reappraisal gates same-turn pulses', () => {
   const sup = adapt([{ kind: 'regulation', strategy: 'suppression' }], emptyBridgeRuntime(), { now: 0, localHour: 12 });
   assert.equal(sup.events.length, 0, 'response-focused suppression never enters the core');
   assert.equal(sup.regulation, 'suppression');
 
-  const reap = adapt([{ kind: 'regulation', strategy: 'reappraisal', strength: 0.4 }], emptyBridgeRuntime(), { now: 0, localHour: 12 });
-  assert.ok(reap.events.some((e) => e.kind === 'reappraisal' && Math.abs(e.strength - 0.4) < 1e-9), 'antecedent reappraisal becomes a core gate');
+  const reap = adapt([
+    { kind: 'affectDelta', at: 0, deltas: { sadness: 0.5 }, source: 'self' },
+    { kind: 'regulation', strategy: 'reappraisal', strength: 0.4 },
+  ], emptyBridgeRuntime(), { now: 0, localHour: 12 });
+  assert.ok(reap.events.some((e) => e.kind === 'reappraisal' && Math.abs(e.strength - 0.4) < 1e-9), 'antecedent reappraisal gates this turn');
+  assert.ok(!reap.events.some((e) => e.kind === 'affectRecovery'), 'no same-turn impulse -> no double attenuation');
   assert.equal(reap.regulation, 'reappraisal');
 });
 
-test('adapt: dose becomes sleepDose/frictionDose, negative becomes sleepRelief', () => {
+test('adapt: reappraisal without same-turn pulses relaxes the formed response', () => {
+  const reap = adapt([{ kind: 'regulation', strategy: 'reappraisal', strength: 0.4 }], emptyBridgeRuntime(), { now: 0, localHour: 12 });
+  const rec = reap.events.find((e) => e.kind === 'affectRecovery');
+  assert.ok(rec, 'a separate tool call has a real core effect');
+  assert.ok(Math.abs(rec.strength - 0.4 * REAPPRAISAL_RECOVERY_FRACTION) < 1e-9);
+  assert.ok(!reap.events.some((e) => e.kind === 'reappraisal'), 'there is no same-turn pulse to gate');
+});
+
+test('adapt: dose maps signed sleep to sleepDose / sleepRelief', () => {
   const r = adapt([
-    { kind: 'dose', at: 0, sleep: 5, friction: 2 },
+    { kind: 'dose', at: 0, sleep: 5 },
     { kind: 'dose', at: 0, sleep: -3 },
   ], emptyBridgeRuntime(), { now: 0, localHour: 12 });
   assert.ok(r.events.some((e) => e.kind === 'sleepDose' && e.points === 5));
   assert.ok(r.events.some((e) => e.kind === 'sleepRelief' && e.points === 3));
-  assert.ok(r.events.some((e) => e.kind === 'frictionDose' && e.points === 2));
 });
 
-test('adapt: output becomes one outputs event', () => {
-  const r = adapt([{ kind: 'output', runId: 'r1', text: 10, voice: 0, sticker: 1, media: 0 }], emptyBridgeRuntime(), { now: 0, localHour: 12 });
-  assert.ok(r.events.some((e) => e.kind === 'outputs'));
+test('adapt: output becomes one abstract outputDose event; core never sees counts', () => {
+  const rates = {
+    sleep: { textPerChar: 0.02, voicePerChar: 0.035, stickerPerItem: 0.01, mediaPerItem: 0.5 },
+    friction: { textPerChar: 0.05, voicePerChar: 0.08, stickerPerItem: 0.02, mediaPerItem: 1 },
+  };
+  const r = adapt(
+    [{ kind: 'output', runId: 'r1', text: 10, voice: 0, sticker: 1, media: 0 }],
+    emptyBridgeRuntime(), { now: 0, localHour: 12, outputRates: rates },
+  );
+  const dose = r.events.find((e) => e.kind === 'outputDose');
+  assert.ok(dose, 'output counts become one abstract dose event');
+  assert.ok(Math.abs(dose.sleep - (10 * 0.02 + 1 * 0.01)) < 1e-9);
+  assert.ok(Math.abs(dose.friction - (10 * 0.05 + 1 * 0.02)) < 1e-9);
+  assert.ok(!r.events.some((e) => e.kind === 'outputs'), 'no host counts reach the core');
+});
+
+test('adapt: outputDose uses default host rates when none supplied', () => {
+  const r = adapt([{ kind: 'output', runId: 'r1', text: 100, voice: 0, sticker: 0, media: 0 }], emptyBridgeRuntime(), { now: 0, localHour: 12 });
+  const dose = r.events.find((e) => e.kind === 'outputDose');
+  assert.ok(dose && dose.sleep > 0 && dose.friction > 0);
 });
 
 /* ------------------------------------------------ facade: single step + freeze */
@@ -274,12 +269,12 @@ test('facade.advance: sleep slot suppresses sleepRelief so τs owns recovery', (
   ] });
   // Awake: the negative dose relieves S; asleep: it is dropped, so S stays higher.
   assert.ok(asleep.core.S > awake.core.S, 'sleepRelief must not double-count τs recovery');
-  // A positive pressure pulse is still allowed during sleep.
+  // Positive pressure is allowed during sleep.
   const disturbed = advance({ ...base, inputs: [
     { kind: 'sleepState', at: t0, mode: 'asleep' },
     { kind: 'dose', at: t0, sleep: 10 },
   ] });
-  assert.ok(disturbed.core.S >= asleep.core.S - 1e-9, 'positive pressure still applies while asleep');
+  assert.ok(disturbed.core.S >= asleep.core.S - 1e-9, 'positive pressure applies while asleep');
 });
 
 test('facade.advance: one affect input changes intensities', () => {
@@ -288,7 +283,7 @@ test('facade.advance: one affect input changes intensities', () => {
   const before = advance({ core, runtime: emptyBridgeRuntime(), config: cfg, inputs: [], now: t0, localHour: 12 });
   const after = advance({
     core, runtime: emptyBridgeRuntime(), config: cfg,
-    inputs: [{ kind: 'affect', at: t0, valence: 0.9, arousal: 0.7, source: 'self' }],
+    inputs: [{ kind: 'affectDelta', at: t0, deltas: { joy: 0.9 }, source: 'self' }],
     now: t0, localHour: 12,
   });
   assert.ok(after.output.core.intensities.joy > before.output.core.intensities.joy);

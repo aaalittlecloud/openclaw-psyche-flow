@@ -2,10 +2,9 @@
  * Agent state factory + shape sanitization.
  *
  * The persisted shape is version 4: `core` is the scientific CoreState and
- * `bridge` holds the adapter runtime (phase + habituation). Legacy v2/v3 records
- * are migrated by the CORE's sanitizeState (irritation->friction, sleepinessAt->
- * sleepAt, drift/slow defaults) — there is exactly ONE migration path. Never
- * throws, never mutates input.
+ * `bridge` holds the adapter runtime (phase, repeat counts, relations, support).
+ * Stored records are normalized by the core sanitizer at load. Never throws,
+ * never mutates input.
  */
 import crypto from 'node:crypto';
 import { sanitizeInlineText } from './utils.js';
@@ -54,13 +53,11 @@ function sanitizeOverrides(raw: unknown): AgentOverrides {
     }
   }
   if (r.timezone !== undefined && isValidTimezone(r.timezone)) o.timezone = String(r.timezone).trim();
-  if (r.refreshMinutes !== undefined && Number.isFinite(Number(r.refreshMinutes))) {
-    o.refreshMinutes = Math.round(Math.max(1, Math.min(60, Number(r.refreshMinutes))));
-  }
-  if (r.randomEvents !== undefined) o.randomEvents = sanitizeEvents(r.randomEvents);
-  if (typeof r.randomEventsEnabled === 'boolean') o.randomEventsEnabled = r.randomEventsEnabled;
+  if (r.age !== undefined && r.age !== null && Number.isFinite(Number(r.age))) o.age = Math.round(Number(r.age));
   if (typeof r.voiceOutput === 'boolean') o.voiceOutput = r.voiceOutput;
   if (typeof r.stickersOutput === 'boolean') o.stickersOutput = r.stickersOutput;
+  if (r.randomEvents !== undefined) o.randomEvents = sanitizeEvents(r.randomEvents);
+  if (typeof r.randomEventsEnabled === 'boolean') o.randomEventsEnabled = r.randomEventsEnabled;
   return o;
 }
 
@@ -77,7 +74,7 @@ function sanitizeNumberMap(raw: unknown, cap: number): Record<string, number> {
   return out;
 }
 
-/** Sanitize any stored value into a complete v4 AgentState; older cores migrate. */
+/** Normalize any stored value into a complete v4 AgentState. */
 export function sanitizeAgentState(raw: unknown): AgentState {
   const r = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw as Record<string, unknown> : {};
   const now = Date.now();

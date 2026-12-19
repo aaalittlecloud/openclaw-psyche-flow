@@ -3,14 +3,13 @@
  *
  * Entries: weekday(1..7) and date(YYYY-MM-DD) are mutually exclusive; start/end use HH:mm.
  * start<end within a day; start>end means the entry crosses midnight (the end is treated as the next
- * day). Entries are routine context: while active they drive the signed sleepiness rate and the
- * voice/sticker output gains; those time-driven changes are settled on read from the stored timestamps.
+ * day). An active entry contributes an observable activity kind and, at onset, an entraining cue.
  * Times are always millisecond timestamps; an invalid timezone falls back to the system timezone
  * (implemented via Intl.DateTimeFormat).
  */
 import crypto from 'node:crypto';
 import { sanitizeInlineText } from './utils.js';
-import { ACTIVITY_KINDS, isActivityKind, legacyKindFor, type ActivityKind } from './bridge/activity.js';
+import { ACTIVITY_KINDS, isActivityKind, storedKindFor, type ActivityKind } from './bridge/activity.js';
 
 export interface ScheduleItem {
   id: string;
@@ -24,10 +23,6 @@ export interface ScheduleItem {
   kind: ActivityKind;
   /** Cue strength / mental load in 0..1 (default 1). Scales tau modulation and zeitgeber intensity. */
   intensity?: number;
-  /** Multiplier on the voice tendency score while active (0..2, default 1). */
-  voiceGain?: number;
-  /** Multiplier on the sticker tendency score while active (0..2, default 1). */
-  stickerGain?: number;
 }
 
 const WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -135,8 +130,7 @@ export function sanitizeScheduleItems(raw: unknown): ScheduleItem[] {
   if (!Array.isArray(raw)) return [];
   const out: ScheduleItem[] = [];
   for (const entry of raw) {
-    // Migration: legacy entries carry a signed sleepinessRate and no kind.
-    // Derive an observable activity type from it so a stored schedule still loads.
+    // When `kind` is absent, derive it from the title / stored rate.
     let candidate = entry;
     if (entry && typeof entry === 'object' && !Array.isArray(entry)) {
       const e = entry as Record<string, unknown>;
@@ -144,7 +138,7 @@ export function sanitizeScheduleItems(raw: unknown): ScheduleItem[] {
         const rate = Number(e.sleepinessRate);
         candidate = {
           ...e,
-          kind: legacyKindFor(e.title, Number.isFinite(rate) ? rate : 0),
+          kind: storedKindFor(e.title, Number.isFinite(rate) ? rate : 0),
         };
       }
     }
@@ -173,7 +167,7 @@ export interface ValidateEntryOptions {
  * date must be ≥ the day of `now` (today) and ≤ today +365 days (within one year ahead); out-of-range reports
  * "the date must be within today to one year ahead".
  * opts.timezone optional (falls back to the system timezone when invalid); weekday entries are not range-limited;
- * omitted opts disables the checks (backward compatible).
+ * omitted opts disables the checks.
  * Returns {ok:true, entry} or {ok:false, error} (never throws).
  */
 export function validateEntry(entry: unknown, partial = false, opts: ValidateEntryOptions = {}): ValidateEntryResult {
@@ -244,14 +238,6 @@ export function validateEntry(entry: unknown, partial = false, opts: ValidateEnt
     if (!Number.isFinite(n) || n < 0 || n > 1) problems.push('intensity must be in 0..1');
     else result.intensity = Math.round(n * 1000) / 1000;
   }
-  for (const key of ['voiceGain', 'stickerGain'] as const) {
-    if (has(key)) {
-      const n = Number(e[key]);
-      if (!Number.isFinite(n) || n < 0 || n > 2) problems.push(`${key} must be in 0..2`);
-      else result[key] = Math.round(n * 100) / 100;
-    }
-  }
-
   if (result.start !== undefined && result.end !== undefined) {
     if (result.start === result.end) problems.push('start and end cannot be the same');
     // start > end is allowed for every entry: it means the entry crosses midnight (the end is next day).
@@ -524,8 +510,6 @@ export function formatItem(item: unknown, showId = false): string {
     const bits: string[] = [];
     if (isActivityKind(it.kind)) bits.push(`kind ${it.kind}`);
     if (it.intensity !== undefined && Number.isFinite(it.intensity)) bits.push(`intensity ${it.intensity}`);
-    if (it.voiceGain !== undefined && Number.isFinite(it.voiceGain)) bits.push(`voice ${it.voiceGain}`);
-    if (it.stickerGain !== undefined && Number.isFinite(it.stickerGain)) bits.push(`sticker ${it.stickerGain}`);
     if (bits.length > 0) s += ` [${bits.join(', ')}]`;
   }
   if (showId && typeof it.id === 'string' && it.id !== '') s += ` (id ${it.id})`;

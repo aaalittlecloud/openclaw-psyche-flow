@@ -32,14 +32,14 @@ test('applySchedule add / update / remove with ids', () => {
   assert.equal(removed.items.length, 0);
 });
 
-test('sanitizeScheduleItems drops invalid, migrates legacy entries', () => {
+test('sanitizeScheduleItems drops invalid and normalizes stored entries', () => {
   const items = sanitizeScheduleItems([
     { ...base, id: 'a' },
     { title: 'Sleep', start: '23:00', end: '07:00', weekday: 2, sleepinessRate: -0.5 },
     { bad: true },
   ]);
   assert.equal(items.length, 2);
-  assert.equal(items[1].kind, 'sleep', 'legacy sleep title migrates to sleep kind');
+  assert.equal(items[1].kind, 'sleep', 'sleep title maps to sleep kind');
 });
 
 test('timeInZone: weekday 1=Mon, invalid tz falls back', () => {

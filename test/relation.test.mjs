@@ -161,11 +161,11 @@ test('remove forgets the partner and clears the active selection', () => {
   assert.equal(r.expression, null);
 });
 
-test('without relational input the legacy event stream is unchanged', () => {
+test('without relational input the standard event stream is unchanged', () => {
   const rt = emptyBridgeRuntime();
   const r = adapt([
     { kind: 'affectDelta', at: 0, deltas: { joy: 0.7 }, source: 'self' },
-    { kind: 'dose', at: 0, sleep: 5, friction: 2 },
+    { kind: 'dose', at: 0, sleep: 5 },
     { kind: 'zeitgeber', at: 0, type: 'light', intensity: 1 },
     { kind: 'sleepState', at: 0, mode: 'asleep' },
   ], rt, { now: 0, localHour: 12 });
@@ -174,18 +174,19 @@ test('without relational input the legacy event stream is unchanged', () => {
   assert.equal(r.runtime.activePartnerId, null);
   assert.ok(r.events.some((e) => e.kind === 'affectSet'));
   assert.ok(r.events.some((e) => e.kind === 'sleepDose'));
-  assert.ok(r.events.some((e) => e.kind === 'frictionDose'));
   assert.ok(r.events.some((e) => e.kind === 'sleepTarget'));
 });
 
-/* ------------------------------------------------ migration + facade */
+/* ------------------------------------------------ normalization + facade */
 
-test('v1 bridge runtime migrates to v3 with empty relational and cue state', () => {
+test('stored bridge runtime normalizes to v4 with relational, cue and support state', () => {
   const s = sanitizeBridgeRuntime({ version: 1, phaseOffset: 2, habituation: { joy: { at: 1, count: 2 } } });
-  assert.equal(s.version, 3);
+  assert.equal(s.version, 4);
   assert.deepEqual(s.relations, {});
   assert.equal(s.activePartnerId, null);
   assert.deepEqual(s.cueAt, {});
+  assert.equal(s.supportBuffer, 0);
+  assert.ok(s.supportAt > 0);
   assert.ok(s.habituation.joy);
 });
 

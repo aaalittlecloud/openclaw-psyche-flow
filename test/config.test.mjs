@@ -29,17 +29,16 @@ test('parseInjectionMode falls back to standard', () => {
 });
 
 test('config clamps numeric fields', () => {
-  const c = resolveConfig({ refreshMinutes: 999, initialSleepiness: -5, injectionMode: 'max' });
-  assert.equal(c.refreshMinutes, 60);
+  const c = resolveConfig({ initialSleepiness: -5, injectionMode: 'max' });
   assert.equal(c.initialSleepiness, 0);
   assert.equal(c.injectionMode, 'max');
 });
 
 test('resolveForAgent: agent overrides win; global-only fields stay global', () => {
   const g = resolveConfig({ timezone: 'UTC', whitelist: ['main'], injectionMode: 'lean' });
-  const eff = resolveForAgent(g, { timezone: 'Asia/Shanghai', voiceOutput: true, injectionMode: 'max' });
+  const eff = resolveForAgent(g, { timezone: 'Asia/Shanghai', randomEventsEnabled: false, injectionMode: 'max' });
   assert.equal(eff.timezone, 'Asia/Shanghai');
-  assert.equal(eff.voiceOutput, true);
+  assert.equal(eff.randomEventsEnabled, false);
   assert.equal(eff.injectionMode, 'lean', 'injectionMode is global-only');
   assert.deepEqual(eff.whitelist, ['main']);
 });
@@ -48,8 +47,7 @@ test('resolveForAgent: Big Five override re-derives dynamics and affect', () => 
   const g = resolveConfig({ personality: 'balanced' });
   const eff = resolveForAgent(g, { personality: 'reactive' });
   assert.ok(eff.core.personality.neuroticism > g.core.personality.neuroticism);
-  // Regression: the old implementation spread global.core into the patch, so the
-  // derived fields stayed at balanced values even though the vector changed.
+  // A profile change must re-derive model fields, not keep the previous profile's values.
   assert.notEqual(eff.core.affect.gain, g.core.affect.gain, 'personality must move affect.gain');
   assert.notEqual(eff.core.friction.halfLifeHours, g.core.friction.halfLifeHours, 'personality must move friction half-life');
   const emo = 'fear';

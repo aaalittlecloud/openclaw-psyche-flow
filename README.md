@@ -8,13 +8,11 @@ the only path from host inputs into that core; the rendered prompt consumes one 
 result. There is no second set of mathematics in the host layer.
 
 > [!NOTE]
-> Version: 2.0.0, state schema v4. Emotion is eight independent Plutchik intensities on a Russell
-> valence–arousal geometry (sigmoid, each in (0,1), able to coexist), with biphasic decay and a smooth
-> wheel-coupling kernel. Sleep is Borbély/Daan two-process. Mood drift is linear, as reported by
-> Jangraw et al. 2023. Personality is Big Five, not four humours. All model state changes go through
-> one `advance()` facade and exactly one core `step()` per turn.
-> The 0.5.x engine remains available as a lightweight alternative (`openclaw-psyche-flow@0.5.9`);
-> 0.5.8 and earlier are deprecated.
+> Version: 3.1.0; state schema v4. Affect is eight independent Plutchik intensities on a Russell
+> valence–arousal geometry (sigmoid, each in (0,1), coexisting), with biphasic decay and a smooth
+> wheel-coupling kernel. Sleep is Borbély/Daan two-process. Mood drift declines linearly in waking
+> rest (Jangraw et al. 2023) and recovers exponentially in sleep. Personality is Big Five.
+> All state changes go through one `advance()` facade and exactly one core `step()` per turn.
 
 ---
 
@@ -31,8 +29,8 @@ Three orthogonal systems run side by side:
 | System | State | Scientific anchor |
 | --- | --- | --- |
 | Emotions | Eight independent intensities: joy, trust, fear, surprise, sadness, disgust, anger, anticipation | Plutchik wheel + Russell circumplex (Barrett & Russell 1998); positive and negative affect can co-occur (Watson & Tellegen 1985). No softmax, no sum-to-1, no `calm` remainder. |
-| Sleepiness | Homeostatic pressure `S` (floor..ceiling) plus a circadian alerting term `C`; displayed as `clamp(S − C + masking, floor, ceiling)` | Daan, Beersma & Borbély 1984: τw=18.2 h, τs=4.2 h. Process C peaks at 17:00 by default, giving the human ≈05:00 sleepiness dip. |
-| Friction | Independent scalar in 0..100 | Engineering accumulator for output cost pressure. It never writes into the emotion distribution; `disgust` is a pure emotion again. |
+| Sleepiness | Homeostatic pressure `S` (floor..ceiling) plus a circadian alerting term `C`; displayed as `clamp(S − C + masking, floor, ceiling)` | Daan, Beersma & Borbély 1984: τw=18.2 h, τs=4.2 h. Process C peaks at 17:00 by default, giving the human ≈05:00 sleepiness **maximum**. |
+| Friction | Independent scalar in 0..100 | Engineering accumulator for output cost pressure. It never writes into the emotion distribution; `disgust` is a pure emotion. |
 
 - The agent maintains its own state through model tools; the plugin never edits your config.
 - The whitelist can only be changed by you in `openclaw.json` — model tools cannot touch it.
@@ -49,7 +47,7 @@ Three orthogonal systems run side by side:
 | Are non-whitelisted agents affected? | **No.** Fail-closed: they get neither injection nor tools. |
 | Can the model escalate its own privileges? | **No.** The whitelist lives only in `openclaw.json`. |
 | Can the model change shared settings? | The global schedule and new-agent defaults, yes, via `scope=global`. The whitelist is the only gate. |
-| Can the model write core state directly? | **No.** Direct state writes were removed. `psyche_feel` and fired cron events submit affect deltas; output counts return through `output` inputs. |
+| Can the model write core state directly? | **No.** `psyche_feel` and fired cron events submit affect deltas; output counts return through `output` inputs. |
 | Will it write files or change my config? | **No.** State lives in the host's keyed store. |
 | Are duplicate `agent_end` dispatches double-counted? | **No.** Run ids are claimed atomically and persisted, so dedup survives a restart. |
 
@@ -67,14 +65,6 @@ openclaw plugins enable psyche-flow
 openclaw plugins inspect psyche-flow --runtime --json   # loaded means success
 ```
 
-> [!IMPORTANT]
-> Versions 0.5.8 and earlier are **deprecated**. For the lightweight 0.5.x engine, install the
-> frozen legacy release explicitly with `@0.5.9`:
->
-> ```bash
-> openclaw plugins install npm:openclaw-psyche-flow@0.5.9 --accept-capabilities
-> ```
-
 ### 3.2 From source
 
 > [!WARNING]
@@ -84,14 +74,14 @@ openclaw plugins inspect psyche-flow --runtime --json   # loaded means success
 ```bash
 npm install
 npm run build
-npm pack                       # → openclaw-psyche-flow-2.0.0.tgz
+npm pack                       # → openclaw-psyche-flow-3.1.0.tgz
 
-openclaw plugins install npm-pack:./openclaw-psyche-flow-2.0.0.tgz --force --accept-capabilities
+openclaw plugins install npm-pack:./openclaw-psyche-flow-3.1.0.tgz --force --accept-capabilities
 openclaw plugins enable psyche-flow
 openclaw plugins inspect psyche-flow --runtime --json
 ```
 
-Expected: `status=loaded`, `imported=true`, the hooks `before_prompt_build` and `agent_end`, and nine
+Expected: `status=loaded`, `imported=true`, the hooks `before_prompt_build` and `agent_end`, and ten
 tools.
 
 Uninstall: `openclaw plugins uninstall psyche-flow --force`
@@ -156,11 +146,12 @@ The command uses the same whitelist gate as the tools.
 | Tool | Purpose |
 | --- | --- |
 | `psyche_feel` | Report a genuine mood change. `deltas` holds at most three changed emotions in −1..1. It submits an `affectDelta` input through the facade; the wheel coupling eases opposites and lifts neighbours. No `calm`, sleepiness or friction key. |
-| `psyche_schedule_set` / `psyche_schedule_query` | Maintain and query the schedule (weekly or one-off). On add supply `title/start/end/kind` plus exactly one of `weekday/date`; optional `intensity` (0..1); on update/remove supply `id`. `scope=global` writes the shared master schedule. `kind` is an **observable activity type** (`sleep`/`rest`/`work`/`exercise`/`meal`/`social`/`light`/`screen`), not a physiological rate the model invents: `sleep` explicitly selects sleep mode; while awake every activity accumulates S at tauWake, with demanding work/exercise shortening it and quiet rest lengthening it (`intensity` scales this) — **awake pressure only rises, never falls**. `meal`/`social`/`exercise`/`light` also act as circadian cues at their start. `voiceGain` / `stickerGain` are rendering-only. |
+| `psyche_schedule_set` / `psyche_schedule_query` | Maintain and query the schedule (weekly or one-off). On add supply `title/start/end/kind` plus exactly one of `weekday/date`; optional `intensity` (0..1); on update/remove supply `id`. `scope=global` writes the shared master schedule. `kind` is an **observable activity type** (`sleep`/`rest`/`work`/`exercise`/`meal`/`social`/`light`/`screen`), not a physiological rate the model invents: `sleep` explicitly selects sleep mode; while awake every activity accumulates S at tauWake, with demanding work/exercise shortening it and quiet rest lengthening it (`intensity` scales this) — **awake pressure only rises, never falls**. `meal`/`social`/`exercise`/`light` also act as circadian cues at their start. |
 | `psyche_event_set` / `psyche_event_query` | Maintain and query cron events. `emotionDelta` takes at most three Plutchik ids and becomes an `affectDelta`; `sleepinessDelta` is a signed homeostatic dose — positive adds pressure, negative relieves it. Queries show `cooldownDays` and `exclusiveGroup`. Cron order is `minute hour day-of-month month day-of-week` (dow 1-7, 1=Monday, mutually exclusive with day-of-month). |
 | `psyche_config_set` / `psyche_config_query` | Change and inspect safe settings. `scope=global` writes shared new-agent defaults. Unknown keys, non-finite numbers and direct state writes are rejected; declared model ranges are sanitized by the core. `config_query` reports the effective Big Five profile, CoreConfig and resolved rates. |
 | `psyche_state_reset` | Reset all dynamic state or one subsystem: emotions, sleepiness, friction, schedule, events, config. |
 | `psyche_relation` | Declare / query / forget a conversation partner and report relational events. `define` takes `partnerId` plus optional `label`, `model`, ECR `anxiety` / `avoidance`; `event` takes `partnerId` and one of `support` / `presence` / `conflict` / `rejection` / `disclosure` / `affection`; `select` switches the active partner, `query` lists partners, `remove` forgets one. Relations change expression style and produce only legal core pulses. No text inference. See §8.2.1. |
+| `psyche_regulation` | Report an emotion-regulation strategy this turn. `strategy=reappraisal` with `strength` 0..1 gates this turn's affect impulses before they enter the core (antecedent-focused); reported alone it eases the negative response already formed. `strategy=suppression` changes expression only and never touches core state (response-focused). |
 
 The one thing tools can never change is the whitelist.
 
@@ -173,22 +164,21 @@ The one thing tools can never change is the whitelist.
 | Field | Default | Meaning |
 | --- | --- | --- |
 | `whitelist` | `[]` | Agent ids that get the state (max 10) |
+| `trustHostSender` | `true` | Trust a host-validated `external_user` senderId, so host-allowlisted senders need no duplicate plugin entry; `false` = plugin whitelist only. |
 | `allSessions` | `false` | `true` = all agents, ignore the whitelist |
 | `timezone` | system timezone | IANA timezone for schedule, cron, PRC hour and time labels |
 | `injectionMode` | `standard` | Prompt tier: `lean` (1200 chars) / `standard` (2400) / `max` (6000). Global-only. |
-| `refreshMinutes` | `5` | Rounding bucket for the displayed time label (display only) |
 | `initialSleepiness` | `0` | Starting homeostatic `S` for new agents; `state_reset` restores it |
+| `age` | unset | Optional individual trait (whole years 1..120); a design prior in expression guidance, not a measured constant |
+| `voiceOutput` | `false` | Capability switch: whether the agent MAY use voice. No frequency or emotional prediction |
+| `stickersOutput` | `false` | Capability switch: whether the agent MAY use stickers/emoji. No frequency or emotional prediction |
 | `randomEventsEnabled` | `true` | Master switch for random events |
-| `voiceOutput` / `stickersOutput` | `false` | Enable the per-6-message send hints |
 
 ### 7.2 Scientific core fields
 
-Legacy names `persona`, `affectCfg`, `sleepinessCfg` and `irritationCfg` are renamed at the host boundary
-and are not valid model-patch keys.
-
 | Field | Default | Meaning |
 | --- | --- | --- |
-| `personality` | `balanced` | Big Five profile name, or an object with all five dimensions in −1..1 (full names or short keys `O/C/E/A/N`). `balanced` is the neutral all-zero reference; a different profile/vector re-derives baselines, affect dynamics and friction. |
+| `personality` | `moderate` | Big Five profile name, or an object with all five dimensions in −1..1 (full names or short keys `O/C/E/A/N`). Default `moderate` is a nonzero mild profile; `balanced` is the explicit all-zero reference. A different profile/vector re-derives baselines, affect dynamics and friction. |
 | `dynamics.<emotion>.baseline` | see below | Resting intensity in (0,1); independent, not normalized |
 | `dynamics.<emotion>.halfLifeHours` | see below | Slow half-life; scales both decay phases |
 | `affect.coupling` | `0.6` | Off-diagonal scale of the wheel kernel `cos(θᵢ−θⱼ)`; 0 = independent, 1 = full wheel |
@@ -196,17 +186,22 @@ and are not valid model-patch keys.
 | `affect.fastRatio` / `slowRatio` | `0.18` / `3.5` | Direct half-life multipliers; fast < 1 < slow |
 | `affect.gain` | `1.2` | Logit shift per fully damped pulse; **does not** control mood projection |
 | `affect.dampK` | `2.5` | `tanh` damping coefficient |
-| `affect.driftPerHour` | ≈`1.134` | Linear mood-decline slope per quiet hour (Jangraw 2023) |
+| `affect.driftPerHour` | ≈`1.134` | Linear mood-decline slope per WAKEFUL quiet hour (Jangraw 2023); not applied during sleep |
+| `affect.sleepRecoveryHalfLifeHours` | `2.5` | Half-life of mood recovery toward neutral during sleep; direction supported, magnitude 🔴 engineering |
 | `affect.moodRecovery` | `0.18` | Signed-valence drive's pull on mood drift |
 | `affect.driftGain` | `1.2` | Read-out gain of mood drift on valence, separate from `gain` |
 | `sleep.ceiling` / `floor` | `100` / `0` | Homeostatic asymptotes |
 | `sleep.tauWake` / `tauSleep` | `18.2` / `4.2` | Daan/Beersma/Borbély time constants in hours |
 | `sleep.circadianAmplitude` | `8` | Alerting amplitude in pressure points |
-| `sleep.alertPeakHour` | `17` | Local hour of circadian **alerting** peak; sleepiness troughs 12 h later |
-| `sleep.fatigueRates.*` | text/voice `0.02`, sticker `0.01`, media `0.5` | Points per output unit added to `S` |
+| `sleep.alertPeakHour` | `17` | Local hour of circadian **alerting** peak; sleepiness peaks 12 h later (≈05:00) |
 | `friction.halfLifeHours` | `4.5` | Friction decay half-life |
 | `friction.saturationScale` | `100` | Saturation scale in points |
-| `friction.rates.*` | text/voice `0.05`, sticker `0.02`, media `1` | Friction points per output unit |
+
+**Host-side output metering** (not part of `CoreConfig`): `sleep.fatigueRates.*` (text `0.02`, voice
+`0.035`, sticker `0.01`, media `0.5`) and `friction.rates.*` (text `0.05`, voice `0.08`, sticker
+`0.02`, media `1`) resolve into `ResolvedConfig.outputRates`. `src/output-rates.ts` converts host
+output counts into abstract `sleep`/`friction` doses; the core receives only `outputDose`. Voice
+carries a higher weight than text (🔴 engineering).
 
 Default baselines: joy .14 · trust .16 · fear .10 · surprise .12 · sadness .10 · disgust .09 · anger .09 · anticipation .13.
 
@@ -217,13 +212,14 @@ Default half-lives in hours: surprise 0.20 · fear 0.50 · disgust 0.60 · anger
 `personality` is a parameter preset, not extra state and not a personality “type”. Supply a profile name
 or a Big Five object with all five dimensions (full names or short keys `O/C/E/A/N`); incomplete vectors
 are rejected. Switching it re-derives the baselines, affect dynamics and friction parameters; explicit
-group fields in the same patch override those derived values. `balanced` is the neutral all-zero reference,
+group fields in the same patch override those derived values. The default `moderate` is a nonzero mild profile; `balanced` is the explicit all-zero reference,
 so querying it correctly reports five zeros. Switching it does not touch current logits, slow phases, `S`
 or friction — existing state simply relaxes toward the new baseline.
 
 | Profile | O | C | E | A | N | Character |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| `balanced` | 0 | 0 | 0 | 0 | 0 | Neutral reference |
+| `moderate` (default) | 0.20 | 0.30 | 0.15 | 0.25 | −0.15 | Nonzero mild baseline |
+| `balanced` | 0 | 0 | 0 | 0 | 0 | Neutral reference (explicit) |
 | `resilient` | .3 | .7 | .5 | .4 | −.8 | Positive, slow to destabilize |
 | `reactive` | .2 | −.4 | .3 | −.3 | .9 | High negative reactivity |
 | `steady` | −.2 | .8 | .1 | .6 | −.4 | Consistent, low noise |
@@ -266,9 +262,9 @@ construct. We distinguish two things, and never confuse them:
 | Affect geometry + bipolar decay | `src/core/**` | Plutchik/Russell; Verduyn 2009 onset/offset | half-lives, coupling, gains |
 | Two-process sleep | `src/core/**` | Daan/Beersma/Borbély 1984 (τw=18.2h, τs=4.2h) | amplitude, clock |
 | Linear mood drift | `src/core/**` | Jangraw et al. 2023 | slope extrapolation to hours |
-| EMA vs peak-end encoding | `src/bridge/**` | Stone & Shiffman 1994; Kahneman 2000 (peak/end encoding only) | retrospective weight; injecting memory as a fresh impulse is engineering |
+| EMA self-report | `src/bridge/**` | Stone & Shiffman 1994 (event-contingent self-report) | discrete deltas, lossless path |
 | Repeat-report de-duplication | `src/bridge/**` | none (I/O hygiene, not emotional habituation) | ρ, 2 h window |
-| Cognitive reappraisal (antecedent gate) | `src/core/**` | Gross 1998/2002 (antecedent-focused strategy) | attenuation 0..1 |
+| Cognitive reappraisal (gate + late recovery) | `src/core/**`, `src/bridge/adapter.ts` | Gross 1998/2002 (antecedent-focused); Ochsner et al. 2002 (reappraisal of an formed response) | attenuation 0..1, late-recovery fraction |
 | PRC + masking | `src/bridge/**` | Khalsa 2003; Aschoff 1960; Mrosovsky & Hattar 2003 | amplitude, cue weights; nadir moves with phase |
 | Discrete-time hazard | `src/events.ts` | discrete survival analysis (Jenkins 2005; Cox 1972) | `probability`←h mapping |
 | Habituation spontaneous recovery | `src/events.ts` | Thompson & Spencer 1966 | τ = `cooldownDays` |
@@ -278,9 +274,10 @@ construct. We distinguish two things, and never confuse them:
 | Four relational models | `src/bridge/relation.ts` | Fiske 1992 (cross-cultural + experimental) | label→model mapping |
 | Attachment dimensions | `src/bridge/relation.ts` | Brennan/Clark/Shaver 1998 (ECR factor analysis); Bartholomew & Horowitz 1991 (relation-specific) | 0..1 normalization, anxiety gain |
 | Disclosure & closeness | `src/bridge/relation.ts` | Altman & Taylor 1973; Collins & Miller 1994 (meta-analysis, bidirectional) | closeness increments, decay |
-| Social support pathways | `src/bridge/relation.ts` | Cohen & Wills 1985 (functional = interaction, structural = main effect) | buffer ceiling, main-effect size |
+| Social support pathways | `src/bridge/relation.ts`, `src/bridge/adapter.ts` | Cohen & Wills 1985 (functional = interaction, structural = main effect) | buffer ceiling, half-life, main-effect size |
 | Exclusion & threat | `src/bridge/relation.ts` | Eisenberger et al. 2003 (correlational, virtual game) | impulse size and gain |
 | Suppression / inclusive language | `src/messages.ts` | Gross & John 2003; Butler et al. 2003; Fitzsimons & Kay 2004; Karan et al. 2019 | thresholds, wording |
+| Text / voice / emoji modality tendency | `src/modality.ts` | Cheng cross-cultural CMC; Coyle & Carmichael 2019; Telematics & Informatics 2023 (N=444); An et al. 2018 (6,821 WeChat msgs); Zhou et al. 2017 (CHI); MTI 2020 | directional qualitative hints only; **no coefficients, no frequency, no probability** |
 
 Reading rules:
 
@@ -298,29 +295,40 @@ Reading rules:
 
 ### 8.1 One transition per turn
 
-Every state change goes through the facade:
+Every state change goes through one host-side chain and one core transition:
 
 ```
-host turn → PsycheInput[] → adapt() → one core.step() → frozen BridgeOutput → renderer
+host turn → applyTurn() [config + context + optional event roll]
+          → PsycheInput[] → adapt() → one core.step() → frozen BridgeOutput → renderer
 ```
 
-`advance()` is the only host-callable transition. It applies the four gates, passes reappraisal as an
-antecedent gate, optionally shifts the circadian peak on a **copy** of the config, suppresses double-counted
-sleep relief during a sleep slot, runs `step()` once, adds display-only masking, and freezes the snapshot.
-`before_prompt_build`, `agent_end`, `/psyche` and tools all use it. Hooks never call `step()`.
+`src/turn.ts` is the ONLY host-side orchestrator. It resolves per-agent config, computes the schedule
+context, optionally rolls cron events (prompt-build only — tools and read-only views never consume an
+event opportunity), translates fired events into inputs, and calls the facade. `advance()` is the only
+host-callable core transition: it applies the four gates, passes a same-turn reappraisal as an antecedent
+gate (or a late one as a recovery request), optionally shifts the circadian peak on a **copy** of the
+config, suppresses double-counted sleep relief during a sleep slot, runs `step()` once, adds display-only
+masking, and freezes the snapshot. Both hooks, all tools and `/psyche` go through `applyTurn()`; no
+caller writes core or event bookkeeping on its own. Persistence stays with the caller (`set()` vs
+`commit()`), so durability policy is not mixed into state mathematics. Hooks never call `step()`.
+
+For verification, `replay()` in `src/bridge/replay.ts` runs a sequence of turns through that same
+`advance()` and returns frozen frames. It is pure and deterministic (no clock, no randomness), so a
+claimed law — monotonic S under a given sleep mode, bounded drift/friction, relaxation toward
+baseline, identical trajectories from identical inputs — is machine-checkable. This is the only
+scientific validation available to a model whose inner states have no ground truth: internal
+consistency. It does NOT validate correspondence to a real person's experience.
 
 ### 8.2 The input contract (`PsycheInput`)
 
 | Kind | Payload | Scientific role |
 | --- | --- | --- |
 | `affectDelta` | discrete Plutchik deltas + `source` | Lossless path for `psyche_feel` and cron deltas; bypasses Russell projection. |
-| `affect` | momentary `valence`, `arousal`, optional `labels` | Event-contingent EMA (Stone & Shiffman 1994). Coordinates are primary; labels only restrict projection. |
-| `retrospective` | `peak`, `end`, `window`, `valence` | Peak-end rule (Kahneman 2000) supports keeping only `(peak+end)/2` and dropping duration; injecting that memory as a weakened impulse is an engineering approximation. |
 | `zeitgeber` | `light` / `exercise` / `meal` / `social`, intensity | Entraining cues only; phase and masking (alerting) are separate channels. |
 | `sleepState` | `asleep` / `awake` | Sleep-wake behavioural state (an output of the clock, not a zeitgeber); selects the Process-S mode. |
-| `dose` | signed `sleep` (positive pressures, negative relieves toward floor) / non-negative `friction` points | One-shot homeostatic or friction input; negative relief during a sleep slot is suppressed to avoid double-counting τs. |
+| `dose` | signed `sleep` (positive adds pressure, negative relieves toward floor) | One-shot homeostatic input; negative relief during a sleep slot is suppressed to avoid double-counting τs. Friction is driven independently by output feedback. |
 | `output` | `runId`, text/voice/sticker/media counts | The only state-closing feedback from outputs. No semantic content returns. |
-| `regulation` | `reappraisal` / `suppression`, `strength` | `reappraisal` is an antecedent gate attenuating this turn's impulses (enters the core); `suppression` is response-focused, expression only. |
+| `regulation` | `reappraisal` / `suppression`, `strength` | `reappraisal` gates this turn's impulses (enters the core) or, reported alone, relaxes the already-formed negative response; `suppression` is response-focused, expression only. |
 | `relationDefine` | `partnerId`, `label`, `model`, ECR `anxiety` / `avoidance` | Declares or updates one partner; writes bridge state only, never a direct core impulse. |
 | `relationEvent` | `partnerId`, six event types, optional `intensity` | Reports a real relational event; translated into ordinary pulses or a buffer factor. |
 | `relationSelect` / `relationRemove` | `partnerId` | Switches the active partner / forgets one and its history. |
@@ -331,8 +339,8 @@ are reported explicitly through `psyche_feel` or supplied by configured cron eve
 
 Four gates in `adapt()`:
 
-1. **Event normalization** — momentary vs retrospective reports are kept distinct; the latter keep only
-   the peak-end mean, and injecting it as a weakened impulse is an engineering approximation.
+1. **Event normalization** — clean discrete Plutchik deltas (clamped -1..1, at most 3 keys); only explicit
+   self-report is accepted, never text inference.
 2. **Repeat-report de-duplication** (not emotional habituation) — re-reporting the same emotion within 2 h
    discounts it by `ρ^(n−1)` with ρ=0.6; a turn reporting several distinct emotions is exempt. This is I/O
    hygiene and makes no claim about the direction of human habituation. Coefficients are engineering.
@@ -346,7 +354,8 @@ Four gates in `adapt()`:
    the Process-S mode; it is neither a phase cue nor a masking stimulus. An awake activity modulates tauWake on a
    config copy (harder work shortens it, rest lengthens it), so S has one drift law and never falls while awake.
 4. **Relations** — a Fiske model and two ECR dimensions are kept per partner. Relation events become
-   ordinary affect pulses; `support` only multiplies this turn's NEGATIVE pulses; avoidance changes
+   ordinary affect pulses; `support` tops up a decaying availability state that gates NEGATIVE pulses in
+   this and later turns, and mildly eases already-formed stress — never a mood lift. Avoidance changes
    expression only. Relational state never enters the core.
 
 #### 8.2.1 Relational modeling (design prior, not AI sentiment evidence)
@@ -358,7 +367,7 @@ communal" is a prototypical configuration, not a universal law.
 
 | Event | Modeled pathway | Enters core? |
 | --- | --- | --- |
-| `support` | Functional support = **stress × support interaction**: scales this turn's negative pulses only; inert without stress, no mood lift | modifies existing pulses |
+| `support` | Functional support = **stress × support interaction**: a decaying buffer gates negative pulses now and in later turns, with mild relaxation of formed stress; inert without stress, no mood lift | modifies negative pulses |
 | `presence` | Structural support = **main effect**: small `trust` pulse independent of stress | yes, ordinary pulse |
 | `conflict` / `rejection` | Threat → `sadness` + `fear` pulses, amplified by attachment anxiety; closeness drops | yes, ordinary pulse |
 | `disclosure` | Reciprocal self-disclosure grows closeness (social penetration), small `trust` pulse | yes, ordinary pulse |
@@ -371,7 +380,7 @@ disclosure band (surface / personal / intimate), high avoidance adds a suppressi
 the model feels closeness; the we-talk evidence is mostly correlational and is not used as a causal lever.
 
 All relational data lives in `BridgeRuntimeState.relations`, isolated per partner and persisted across
-restarts; `psyche_relation query` inspects it and `remove` forgets it. The core still sees only eight
+restarts; `psyche_relation query` inspects it and `remove` forgets it. The core sees only eight
 emotions, homeostatic pressure and friction — no concept of a person.
 
 ### 8.3 Emotions — geometry, decay and readout
@@ -402,16 +411,20 @@ The cos kernel is a smooth heuristic from wheel distance, **not** a measured co-
 three strongest damped pulses are accepted per turn, with one global cap. Adjacent emotions lift each
 other; opposites suppress; κ<1 permits bittersweet states.
 
-Mood drift is linear and bounded, and is a readout projection only — never a changing logit baseline:
+Mood drift is bounded and is a readout projection only — never a changing logit baseline. Its law is
+**state-dependent**: waking rest declines linearly, while sleep recovers toward neutral.
 
 ```
-drift ← clamp(drift − driftPerHour·Δt, −1, 0)
-drift ← clamp(drift + moodRecovery · Σ g(uᵢ)·valenceᵢ, −1, 0)
-intensityᵢ = sigmoid(lᵢ + driftGain · drift · valenceᵢ)
+awake:  drift ← clamp(drift − driftPerHour·Δt, −1, 0)     # Jangraw 2023, quiet wakeful rest
+asleep: drift ← drift · 2^(−Δt / sleepRecoveryHalfLifeHours)  # overnight recalibration
+both:   drift ← clamp(drift + moodRecovery · Σ g(uᵢ)·valenceᵢ, −1, 0)
+        intensityᵢ = sigmoid(lᵢ + driftGain · drift · valenceᵢ)
 ```
 
-Signed valence matters: pleasant events lift mood, unpleasant events depress it, and relieving an
-unpleasant emotion lifts it. Keeping drift out of the logits preserves the exact semigroup property.
+Sleep recovers affect toward neutral (Walker & van der Helm 2009; Yoo et al. 2007); only the direction
+is literature-anchored, the half-life is 🔴 engineering. Signed valence matters: pleasant events lift
+mood, unpleasant events depress it, and relieving an unpleasant emotion lifts it. Keeping drift out of
+the logits preserves the exact semigroup property within each state.
 
 `coreAffect` is the intensity-weighted circumplex centroid, mean-centered by the unweighted mean of the
 eight conventional anchors. There is no extra V-shape term and no ad-hoc offset.
@@ -425,8 +438,8 @@ sleepiness = clamp(S − circadianAmplitude · cos(2π(hour − alertPeakHour)/2
 displaySleepiness = clamp(sleepiness + masking, floor, ceiling)
 ```
 
-Positive `output`/`dose` points enter through `saturate(S, dose, ceiling, ceiling − floor)`. Masking is
-display-only. An awake activity kind modulates tauWake on a config COPY; S still has one drift law and only ever approaches the ceiling while awake. Only `kind=sleep` switches the interval to the tauSleep law before
+Positive `output`/`dose` pressure enters through `saturate(S, dose, ceiling, ceiling − floor)`. Masking is
+display-only. An awake activity kind modulates tauWake on a config COPY; S has one drift law and only ever approaches the ceiling while awake. Only `kind=sleep` switches the interval to the tauSleep law before
 drift is applied.
 
 ### 8.5 Friction
@@ -436,9 +449,11 @@ friction ← relax(friction, 0, ln2 / halfLifeHours, Δt)
 friction ← saturate(friction, dose, 100, saturationScale)
 ```
 
-It approaches 100 asymptotically and never overshoots. The injected `Friction:` line appears only at ≥15.
+It approaches 100 asymptotically and never overshoots. `dose` is an abstract number computed by the
+HOST from output counts via `src/output-rates.ts` and delivered as `outputDose`; the core never sees
+text/voice/sticker/media units. The injected `Friction:` line appears only at ≥15.
 
-### 8.6 Persistence and migration
+### 8.6 Persistence
 
 Agent state is **v4** and lives at `agent:<agentId>` in the host's keyed store:
 
@@ -447,9 +462,9 @@ AgentState = { version: 4, core: CoreState, bridge: BridgeRuntimeState, ... }
 ```
 
 Writes are cached, coalesced and serialized per agent; `agent_end` waits for the final write. Run ids are
-claimed atomically and persisted. v2/v3 core records are migrated by the core sanitizer; records without
-a core object are treated as new agents. Bridge runtime **v2** stores circadian phase, repeat-report
-counts and per-partner relational state so gates survive restarts; v1 records migrate to empty relations.
+claimed atomically and persisted. Stored records are normalized into the current shape at load; records
+without a core object start as new agents. Bridge runtime **v4** stores circadian phase, repeat-report
+counts, support availability and per-partner relational state so all gates survive restarts.
 
 ---
 
@@ -471,11 +486,11 @@ Today: <event text>; …
 Next: <schedule line>; …
 </data>
 
-Mood: <top emotions ≥22%, at most three, or "calm">
+Mood: <top emotions ≥0.22, at most three, in qualitative bands faint/moderate/marked/strong; or "calm"> (no percentages — state values carry no measurement precision)
 
 Friction: <mild | noticeable | strong | high>.        (only when ≥15)
 
-<energy line> <behavior suffix>[ <send-quota hint>]
+<energy line> <behavior suffix>
 </psyche-flow>
 ```
 
@@ -483,12 +498,11 @@ Friction: <mild | noticeable | strong | high>.        (only when ≥15)
   agent's own state. Every tier ends with the high-risk terminal-command override.
 - Free text inside `<data>` is HTML-escaped, so a schedule note or event text containing a close tag
   cannot escape the region.
-- `regulation` changes the behavior suffix (`reappraisal` → even-handed; `suppression` → restrained). `reappraisal` additionally attenuates this turn's affect impulses before they enter the core (antecedent gate, Gross 1998/2002), changing real intensity; `suppression` only changes expression and never touches core state.
+- `regulation` changes the behavior suffix (`reappraisal` → even-handed; `suppression` → restrained). `reappraisal` additionally gates this turn's impulses before they enter the core (antecedent, Gross 1998/2002) or, when reported alone, relaxes the negative response already formed (Ochsner et al. 2002); `suppression` only changes expression and never touches core state.
 - The active partner adds one compact style line (Fiske tone, disclosure band, suppression, inclusive wording). It changes language only, never the frozen core state; with no partner it is absent.
+- `src/modality.ts` turns valence, optional `age`, relational closeness and capability switches into **qualitative** voice/sticker guidance (e.g. "plain words fit a low mood"; "expressive stickers fit a close correspondent"). `voiceOutput` / `stickersOutput` are mere permission switches. There is **no** numeric quota, probability, or emotion-to-send-frequency mapping — the literature supports directions, not fixed coefficients, and the model decides whether to send.
 - Over the tier's character ceiling, data shrinks first — schedule, then events, then time/activity.
   Mood, friction and instructions drop whole. The skeleton never truncates; it fails closed.
-- Voice/sticker hints are deterministic tendency scores mapped to a 0..6 quota in a six-message window.
-  They are hints, not commands.
 
 ---
 
@@ -500,9 +514,9 @@ node scripts/register-smoke.mjs       # verify the registered hooks and tools
 openclaw plugins inspect psyche-flow --runtime --json
 ```
 
-`inspect` should show `hookNames` containing `before_prompt_build` and `agent_end`, plus the nine tool
-names. The suite includes core invariants (semigroup, bounds, determinism, fuzz), bridge gates, v4 state
-migration and manifest alignment.
+`inspect` should show `hookNames` containing `before_prompt_build` and `agent_end`, plus the ten tool
+names. The suite covers core invariants (semigroup, bounds, determinism, fuzz), bridge gates, state
+normalization, cross-turn regulation/support, replay determinism and manifest alignment.
 
 ---
 
@@ -510,12 +524,12 @@ migration and manifest alignment.
 
 | Symptom | Fix |
 | --- | --- |
-| No injection, no tools | Agent not whitelisted: add its id to `whitelist`, or set `allSessions: true` |
+| No injection, no tools | Agent not whitelisted: add its id to `whitelist`, or set `allSessions: true`; if the host already allowlisted the sender, keep `trustHostSender: true` to inherit its senderId. |
 | Gateway won't start, `Plugin entry is outside its captured source package` | Install the packed artifact, not `--link` |
 | Hooks not active | Grant `allowPromptModification` and `allowConversationAccess` |
 | Settings panel is empty | Check `inspect` for `configSchema`; reinstall if absent |
 | Code changes have no effect | Rebuild, repack and reinstall |
-| `psyche_config_set` rejects my patch | Old field names and direct state writes are gone; use `personality/affect/sleep/friction` and `psyche_feel` |
+| `psyche_config_set` rejects my patch | Use `personality/affect/sleep/friction` for model patches and `psyche_feel` for mood changes |
 | `scope=global` rejected | Agent not whitelisted — the whitelist is the only gate |
 
 ---

@@ -14,9 +14,14 @@ test('defaultAgentState: v4 shape, neutral core, empty bridge', () => {
   assert.equal(s.core.S, 15);
   assert.equal(s.core.friction, 0);
   assert.equal(s.core.drift, 0);
-  assert.deepEqual(s.bridge, {
-    version: 3, phaseOffset: 0, habituation: {}, relations: {}, activePartnerId: null, cueAt: {},
-  });
+  assert.equal(s.bridge.version, 4);
+  assert.equal(s.bridge.phaseOffset, 0);
+  assert.deepEqual(s.bridge.habituation, {});
+  assert.deepEqual(s.bridge.relations, {});
+  assert.equal(s.bridge.activePartnerId, null);
+  assert.deepEqual(s.bridge.cueAt, {});
+  assert.equal(s.bridge.supportBuffer, 0);
+  assert.ok(Number.isFinite(s.bridge.supportAt));
   assert.deepEqual(s.recentRuns, []);
   assert.deepEqual(s.overrides, {});
   for (const id of EMOTION_IDS) {
@@ -26,21 +31,21 @@ test('defaultAgentState: v4 shape, neutral core, empty bridge', () => {
 });
 
 test('sanitizeAgentState drops records without a core object', () => {
-  const legacyShape = { version: 1, agentId: 'old', emotions: { joy: 1 }, sleepiness: 50, updatedAt: 1000 };
-  const s = sanitizeAgentState(legacyShape);
+  const storedShape = { version: 1, agentId: 'old', emotions: { joy: 1 }, sleepiness: 50, updatedAt: 1000 };
+  const s = sanitizeAgentState(storedShape);
   assert.equal(s.version, 4);
   assert.equal(s.core.S, 0, 'uncore state is not carried over');
   assert.equal(s.agentId, 'old');
 });
 
-test('sanitizeAgentState migrates a v2/v3 core into the v4 CoreState', () => {
+test('sanitizeAgentState normalizes a stored core into the v4 CoreState', () => {
   const raw = { version: 3, agentId: 'a', bridge: { phaseOffset: 0.5 }, core: { S: 30, irritation: 5, friction: 5, logits: { joy: 1.2 }, sleepinessAt: 123 } };
   const s = sanitizeAgentState(raw);
   assert.equal(s.version, 4);
   assert.equal(s.core.S, 30);
   assert.equal(s.core.friction, 5, 'friction carried over');
   assert.equal(s.core.logits.joy, 1.2, 'existing logits preserved');
-  assert.equal(s.core.sleepAt, 123, 'sleepinessAt migrated to sleepAt');
+  assert.equal(s.core.sleepAt, 123, 'stored sleepinessAt maps to sleepAt');
   assert.equal(s.bridge.phaseOffset, 0.5, 'bridge runtime preserved');
   for (const id of EMOTION_IDS) assert.equal(s.core.slow[id], 0, 'slow phase initializes to zero');
 });

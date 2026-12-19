@@ -1,15 +1,15 @@
 /**
  * PsycheFlow bridge — the ONLY contract between the host world and the scientific core.
  *
- * The host may express itself in exactly seven input forms. Everything else is
+ * The host may express itself in a closed set of input forms. Everything else is
  * rejected at this boundary. The adapter turns these into the core's single
  * vocabulary (CoreEvent[]); the core itself stays untouched and host-agnostic.
+ * Every form has a real producer in the host — no speculative interfaces.
  *
  * Evidence anchors (structure, not coefficients):
- *  - AffectInput carries event time + Russell coordinates: event-contingent EMA
- *    outperforms interval/retrospective sampling (Stone & Shiffman 1994).
- *  - RetrospectiveInput keeps ONLY peak/end: remembered affect ≈ (peak+end)/2
- *    and duration is neglected (Kahneman 2000 peak-end rule).
+ *  - AffectDeltaInput is direct Plutchik self-report: affect self-rating is the
+ *    standard method in EMA (Stone & Shiffman 1994). It is lossless — the model
+ *    reports discrete emotions, no inference from text and no coordinate guessing.
  *  - ZeitgeberInput is an ENTRAINING cue only (light/exercise/meal/social). It
  *    splits entrainment (phase shifting) from masking. Entrainment moves the
  *    clock's phase via a PRC (Khalsa 2003); masking is the immediate, superposed
@@ -18,9 +18,10 @@
  *  - SleepStateInput carries the sleep-wake BEHAVIOURAL state, which is an output
  *    of the circadian system, not an entraining cue. It selects the Process-S
  *    mode; it must not masquerade as a zeitgeber (hence the separate kind).
- *  - RegulationInput: reappraisal is antecedent-focused (Gross & John 2003) and
- *    attenuates same-step affect impulses inside the core; suppression is
- *    response-focused and only changes expression, never core state.
+ *  - RegulationInput: reappraisal is antecedent-focused (Gross & John 2003) —
+ *    with a same-step affect impulse it gates that impulse; with no such
+ *    impulse it requests recovery of the already-formed response (Ochsner
+ *    2002). Suppression is response-focused and only changes expression.
  *  - Relation* inputs carry a partner-specific relational state (Fiske 1992
  *    relation type; Brennan/Clark/Shaver 1998 anxiety x avoidance orientation;
  *    Altman & Taylor 1973 disclosure depth). They are translated into the SAME
@@ -49,42 +50,12 @@ export interface AffectDeltaInput {
   source: InputSource;
 }
 
-/** Momentary, event-contingent affect sample on Russell's valence x arousal plane. */
-export interface AffectInput {
-  kind: 'affect';
-  /** Event moment (ms). Mandatory: EMA immediacy is the whole point. */
-  at: number;
-  /** Russell valence, -1 (unpleasant) .. +1 (pleasant). */
-  valence: number;
-  /** Russell arousal, -1 (calm) .. +1 (excited). */
-  arousal: number;
-  /** Optional Plutchik projection hints (at most 3). Coordinates remain primary. */
-  labels?: EmotionId[];
-  source: InputSource;
-}
-
-/** Retrospective episode report, encoded strictly as peak + end (duration neglected). */
-export interface RetrospectiveInput {
-  kind: 'retrospective';
-  at: number;
-  /** Reported duration in minutes — carried for display, NOT used as a weight. */
-  window: number;
-  /** Signed peak intensity, -1..1. */
-  peak: number;
-  /** Signed end intensity, -1..1. */
-  end: number;
-  /** Overall remembered valence sign, -1..1. */
-  valence: number;
-}
-
 /** A saturating homeostatic / friction dose (e.g. a fired event's sleepinessDelta). */
 export interface DoseInput {
   kind: 'dose';
   at: number;
   /** Signed homeostatic dose: positive adds pressure, negative relieves it toward the floor. */
   sleep?: number;
-  /** Friction points. */
-  friction?: number;
 }
 
 /**
@@ -128,9 +99,10 @@ export type RegulationStrategy = 'reappraisal' | 'suppression';
 
 /**
  * Emotion regulation (Gross 1998/2002). `reappraisal` is antecedent-focused:
- * strength 0..1 attenuation applied to this turn's affect impulses via the
- * core's reappraisal gate. `suppression` is response-focused: expression only,
- * never a core event. Both also set the rendering style.
+ * strength 0..1 gates this turn's affect impulses when reported together;
+ * reported alone it relaxes the already-formed unpleasant response.
+ * `suppression` is response-focused: expression only, never a core event.
+ * Both also set the rendering style.
  */
 export interface RegulationInput {
   kind: 'regulation';
@@ -180,8 +152,6 @@ export interface RelationRemoveInput {
 
 export type PsycheInput =
   | AffectDeltaInput
-  | AffectInput
-  | RetrospectiveInput
   | ZeitgeberInput
   | SleepStateInput
   | DoseInput
@@ -203,11 +173,19 @@ export interface HabituationRecord {
  * circadian phase history and report-repeat counts survive restarts.
  */
 export interface BridgeRuntimeState {
-  /** v3 adds a per-slot cue ledger so a daily entraining cue fires at most once a day. */
-  version: 3;
+  /** A decaying functional-support buffer survives across turns. */
+  version: 4;
   /** Accumulated PRC phase shift in hours; added to the alerting peak each step. */
   phaseOffset: number;
-  /** Per-emotion recency/count for the input de-duplication gate (legacy field name). */
+  /**
+   * Available functional support, 0..1. A support cue tops it up and it decays
+   * with a half-life, so later negative pulses are buffered (stress × support,
+   * Cohen & Wills 1985). Never a mood lift.
+   */
+  supportBuffer: number;
+  /** Timestamp of the last support cue, for exponential decay (ms). */
+  supportAt: number;
+  /** Per-emotion recency/count for the repeat-report gate. */
   habituation: Record<string, HabituationRecord>;
   /** Partner-specific relational states, keyed by a sanitized partnerId. */
   relations: Record<string, RelationalState>;

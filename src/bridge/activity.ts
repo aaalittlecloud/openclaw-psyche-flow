@@ -1,20 +1,15 @@
 /**
  * Bridge — map an OBSERVABLE activity to the core's lawful channels.
  *
- * The old design asked the model to invent a signed "sleepiness per hour". That
- * is a physiological parameter the model cannot observe, and feeding it as an
- * extra dose double-drove Process S on top of the core's own tau-wake drift
- * (Daan, Beersma & Borbély 1984; Borbély 2022). In the two-process model, an
- * awake S rises toward its upper asymptote at rate 1/tauWake for the WHOLE wake
- * episode; local use-dependence (Tononi & Cirelli 2003; Vyazovskiy 2011) is a
- * mechanism of that rise, not a second additive input.
- *
- * So the input is now WHAT the agent is doing — a behaviour anyone can see —
- * and this module translates it into three channels the core already owns:
+ * In the two-process model, awake S rises toward its upper asymptote at rate
+ * 1/tauWake for the whole wake episode; local use-dependence (Tononi & Cirelli
+ * 2003; Vyazovskiy 2011) is a mechanism of that rise, not a second input.
+ * The input is therefore what the agent is doing — observable behaviour — and
+ * this module translates it into three channels the core already owns:
  *   - `sleep` selects the asleep Process-S mode (tauSleep recovery).
  *   - an awake activity MODULATES tauWake on a config copy: heavier use shortens
- *     it (faster rise), passive rest lengthens it. S still only ever approaches
- *     the ceiling — it never falls while awake. No second dose, no double count.
+ *     it (faster rise), passive rest lengthens it. S only ever approaches the
+ *     ceiling — it never falls while awake.
  *   - light / exercise / meal / social are genuine entraining cues; they become
  *     zeitgeber inputs at cue onset, feeding the existing PRC + masking gate.
  *
@@ -63,14 +58,14 @@ export function isActivityKind(v: unknown): v is ActivityKind {
 }
 
 /**
- * Normalize a persisted kind. Legacy entries have no `kind`: `sleep` in the
- * title or a strongly negative legacy rate maps to `sleep`, a strongly positive
- * rate to `work`, everything else to light `rest`. Keeps old schedules useful.
+ * Resolve a stored kind. When `kind` is absent, a sleep title or a strongly
+ * negative rate maps to `sleep`, a strongly positive rate to `work`, otherwise
+ * to light `rest`.
  */
-export function legacyKindFor(title: unknown, legacyRate: unknown): ActivityKind {
+export function storedKindFor(title: unknown, storedRate: unknown): ActivityKind {
   const t = typeof title === 'string' ? title.toLowerCase() : '';
-  const r = Number(legacyRate);
-  // The Chinese character is intentional: legacy schedules used Chinese sleep titles.
+  const r = Number(storedRate);
+  // Chinese sleep titles are recognized too.
   if (t.includes('sleep') || t.includes('睡') || (Number.isFinite(r) && r <= -0.3)) return 'sleep';
   if (Number.isFinite(r) && r >= 0.3) return 'work';
   return 'rest';
