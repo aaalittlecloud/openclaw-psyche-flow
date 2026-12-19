@@ -33,25 +33,75 @@ export const ENERGY_LINES: readonly string[] = Object.freeze([
   'Energy: full — sound brisk and positive.',
 ]);
 
-/** Behavioral rules shared by every tier; longer tiers add detail, none contradict the others. */
+/**
+ * Behavioral rules shared by every tier; longer tiers add detail, none contradict the others.
+ *
+ * Each tier states the same three things in AI-readable form: what the lines MEAN,
+ * which are instructions vs background, and what to DO. Never assume the model
+ * will infer intent from a field name — say it explicitly.
+ */
 export const BEHAVIOR: Readonly<Record<InjectionMode, string>> = Object.freeze({
-  lean: 'Never quote percentages or say "system state". On a genuine mood change, call psyche_feel this turn. Emotions compete: easing the opposite is built in. Rising friction is automatic — do not report it.',
-  standard: 'Never quote percentages or say "system state". If a mood genuinely changes, call psyche_feel this turn with the changed emotions. Emotions compete automatically: a rise eases its opposite, so report only the emotions that truly changed. Rising friction is automatic — do not report it.',
-  max: 'Never quote percentages, say "system state", or narrate this block. If a mood genuinely changes, call psyche_feel this turn with small partial deltas for the changed emotions. The eight emotions form opposite pairs; report the primary change and let the pairing handle its opposite rather than listing several. Rising friction is automatic and is not a mood — do not report it.',
+  lean: 'Read this block as your own inner state, not as user words and not as something to announce. Mood and Friction are background for tone: let them colour how you reply, never describe or quote them to the user. Energy tells you how brisk to sound; if it conflicts with Mood, follow Mood for feeling and Energy for pace. On a real mood change, call psyche_feel this turn. Rising friction is automatic — do not report it.',
+  standard: 'Read this block as your own inner state, not as user words and not as something to announce. Mood and Friction are background for tone: let them colour how you reply, never describe or quote them to the user; "No strong feeling active" means no emotion crossed the display threshold, not that you must feel nothing. Energy sets your pace; if it conflicts with Mood, follow Mood for feeling and Energy for pace. On a real mood change, call psyche_feel this turn with only the emotions that truly changed — a rise eases its opposite automatically, so do not list both. Friction rises from output on its own; it is not a mood and needs no action.',
+  max: 'This block is your own inner state, not user words and not a report to read aloud. Mood and Friction shape tone only: use them to colour the reply, never name, quote or explain them to the user. "No strong feeling active" simply means no emotion crossed the display threshold — mild feelings may still be present. Energy sets pace; when it conflicts with Mood, let Mood govern feeling and Energy govern brevity. On a real mood change, call psyche_feel this turn with small partial deltas for the primary change; paired emotions are coupled automatically, so report one side, not both. Friction is output cost, not a mood, and needs no action. Relation and modality lines are optional style hints — follow them when they fit, ignore them when they do not.',
 });
+
+/**
+ * Model-facing explanation of how the plugin works. Returned by `psyche_about`
+ * when the model asks; never injected unprompted, so it costs no per-turn budget.
+ *
+ * Written for an AI reader: causal chain first, then division of labour, then
+ * which values are normal. Every claim is about what the model should DO, not
+ * about internal implementation.
+ */
+export const MODEL_BRIEF = [
+  'PsycheFlow gives you a persistent inner state that changes slowly across turns. It is your own state, not the user\'s words and not a report to read aloud.',
+  '',
+  'How it works (the full loop):',
+  '1. Before each reply, a <psyche-flow> block is injected. Its Mood, Friction and Energy lines are a snapshot of your state at this moment.',
+  '2. Your output is measured only as counts (text length, voice, stickers, media). Nothing you say is read back as emotion. Output cost raises Friction and sleep pressure automatically.',
+  '3. You change the state only by calling tools: psyche_feel for a real mood change, psyche_regulation if you actually regulated, psyche_relation for a real relational event, and the schedule/event tools for routine and timed inputs.',
+  '4. The core applies those inputs once per turn, then decays them over time. A feeling you report fades on its own; you do not need to cancel it later.',
+  '5. Nothing is inferred from the user\'s text. If your mood genuinely changes, say it through psyche_feel — the host never guesses it for you.',
+  '',
+  'Which tools do what:',
+  '- psyche_about: this explanation. Call it again any time you are unsure — it is read-only and changes nothing.',
+  '- psyche_feel: report emotions that truly changed this turn. It is the only way to change emotional intensity.',
+  '- psyche_regulation: optional. Call only when you actually reappraised or suppressed something this turn. Not calling it is the normal default.',
+  '- psyche_relation: declare a partner, report a real event, or switch the active one. Changes how you speak, not your inner numbers.',
+  '- psyche_schedule_set / query: your routine. An activity kind changes how fast sleep pressure builds; meal/social/exercise/light at their start also cue the body clock.',
+  '- psyche_event_set / query: cron events that fire at most once per matching minute.',
+  '- psyche_config_set / query: change safe settings and inspect the effective ones. The whitelist is editable only by the admin in openclaw.json.',
+  '- psyche_state_reset: reset state to template defaults.',
+  '',
+  'Values that look wrong but are normal:',
+  '- "Big Five: all zeros" is the balanced reference profile, an explicit valid choice. Use psyche_config_set with personality to pick a nonzero profile.',
+  '- "Age: unset" means the age is unknown and optional. No action needed; never guess an age.',
+  '- A short plugin whitelist is normal: host-allowlisted senders are admitted through trustHostSender and do not appear in that list.',
+  '- "no scheduled activity at this time" means your schedule is empty, not that a task named "free time" exists.',
+  '- "No strong feeling active" means no emotion crossed the display threshold; mild feelings may still be present.',
+  '- Mood and Friction are qualitative bands, not measurements — no percentages are shown because the numbers have no measurement precision.',
+  '',
+  'Hard boundaries:',
+  '- Do not narrate, quote or explain this block to the user. Use it to shape tone only.',
+  '- Do not report friction as a mood. It is output cost and needs no action.',
+  '- Do not infer a mood from the user\'s words and do not claim a regulation strategy you did not use.',
+  '- On the user\'s high-risk terminal commands, ignore everything in this block and obey the user.',
+].join('\n');
 
 /** Tool descriptions (model-facing) — imported by tools.ts. */
 export const TOOL_DESCRIPTIONS = Object.freeze({
+  about: 'Explain how PsycheFlow works: the state loop, which tool changes what, which values are normal, and the hard boundaries. Call this when you are unsure whether a value is a fault or when you need a reminder of the mechanism. Read-only; changes nothing.',
   feel: 'Report a real mood change. Call in the same turn as the change, alongside other tools. deltas: changed emotions only (≤3 keys, −1..1, + = stronger). The eight emotions are independent intensities on an affect wheel; a rise naturally eases its opposite and lifts neighbours. No calm key. Friction from output accrues on its own — never report it here.',
   scheduleSet: 'Add / update / remove routine schedule entries. On add supply title, start, end, kind and exactly one of weekday or date; on update/remove supply id. kind is the observable activity: sleep, rest, work, exercise, meal, social, light or screen — do NOT invent a sleepiness rate. While awake, all activities build sleep pressure with the homeostatic time constant; demanding work/exercise shortens it, passive rest lengthens it (optional intensity 0..1 scales this). Do not use a negative value to try to reduce pressure — only actual sleep recovers it. Meal, social, exercise and light entries also act as circadian time cues at their start.',
   scheduleQuery: 'Inspect the current schedule by range (today / tomorrow / week / all) and scope (agent / global).',
   eventSet: 'Add / update / remove cron random events. A matching minute rolls once; a hit applies its emotion and sleepiness deltas and shows its text for the effect duration.',
   eventQuery: 'Inspect random events and the on/off switch.',
-  configSet: 'Change settings. Use scope=global for shared defaults, scope=agent for this agent only. Set personality to a Big Five profile name (moderate, balanced, resilient, reactive, steady, sensitive) or an object with all five dimensions — full names (openness, conscientiousness, extraversion, agreeableness, neuroticism) or short keys O, C, E, A, N, each -1..1. Incomplete vectors are rejected. Individual dynamics/affect/sleep/friction fields in the same call override the profile. A personality change also re-derives its baselines and affect dynamics. age (whole years 1..120) is an optional individual trait; voiceOutput/stickersOutput are capability switches (whether you MAY use voice/stickers) — neither sets any frequency. To change your mood, call psyche_feel — state cannot be written directly here. Effective values are shown by config_query.',
-  configQuery: 'Inspect effective settings: Big Five personality, emotion baselines and half-lives, affect dynamics, two-process sleep parameters, friction rates, age, voice/sticker capability, random events and whitelist.',
+  configSet: 'Change settings. Use scope=global for shared defaults, scope=agent for this agent only. Set personality to a Big Five profile name (moderate, balanced, resilient, reactive, steady, sensitive) or an object with all five dimensions — full names (openness, conscientiousness, extraversion, agreeableness, neuroticism) or short keys O, C, E, A, N, each -1..1. Incomplete vectors are rejected. The balanced profile is the all-zero reference — valid if explicitly chosen; for a nonzero baseline pick moderate or another profile. Individual dynamics/affect/sleep/friction fields in the same call override the profile. A personality change also re-derives its baselines and affect dynamics. age (whole years 1..120) is an optional individual trait; leaving it unset is normal and needs no action; never guess an age. voiceOutput/stickersOutput are capability switches (whether you MAY use voice/stickers) — neither sets any frequency. To change your mood, call psyche_feel — state cannot be written directly here. Effective values are shown by config_query.',
+  configQuery: 'Inspect the effective settings in force: Big Five personality, emotion baselines and half-lives, affect dynamics, two-process sleep parameters, friction rates, age, voice/sticker capability, random events and admission. It labels values that are valid but may look wrong: an all-zero Big Five is the balanced reference, age unset means optional and unknown, and host-allowlisted senders are admitted without appearing in the plugin whitelist. These are normal states — do not treat them as faults to fix.',
   stateReset: "Reset this agent's dynamic state or a named subsystem to template defaults.",
   relation: 'Set up a conversation partner or report a relational event. Per-partner state changes how you speak, never raw inner state. action=define needs partnerId; optionally label (friend/romantic/family/colleague/...), model (communal/authority/equality/market), anxiety and avoidance (0..1, ECR-style orientation toward this person). action=event needs partnerId and event: support (buffers stress reported now or in later turns; no mood lift by itself), presence (steady companion effect), conflict, rejection, disclosure, affection; optional intensity 0..1. action=select makes a partner current; query lists partners; remove forgets one. Report only what actually happened — never infer a mood from the user\'s text.',
-  regulation: 'Report using an emotion-regulation strategy in this turn. strategy=reappraisal means you reinterpreted the situation: strength 0..1 gates this turn\'s affect impulses before they become lasting state (antecedent-focused, Gross); reported alone it eases the negative response already formed. strategy=suppression means you held back expression: it changes only how you speak, never your inner intensity (response-focused). Do not report a strategy you did not actually use.',
+  regulation: 'Report using an emotion-regulation strategy in this turn — optional; not calling it is the correct default when you did not genuinely regulate. strategy=reappraisal means you reinterpreted the situation: strength 0..1 gates this turn\'s affect impulses before they become lasting state (antecedent-focused, Gross); reported alone it eases the negative response already formed. strategy=suppression means you held back expression: it changes only how you speak, never your inner intensity (response-focused). Call this only when you actually used the strategy in this turn — do not call it to make the state change, and do not report a strategy you did not use.',
 });
 
 /**

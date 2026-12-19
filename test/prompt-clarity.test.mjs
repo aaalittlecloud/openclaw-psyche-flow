@@ -1,0 +1,141 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { resolveConfig } from '../src/config.ts';
+import { defaultAgentState } from '../src/state.ts';
+import { renderInjection } from '../src/injection.ts';
+import { createTools } from '../src/tools.ts';
+import { AgentStateStore } from '../src/state-store.ts';
+import { TOOL_DESCRIPTIONS, BEHAVIOR, MODEL_BRIEF } from '../src/messages.ts';
+
+function memoryBackend(initial = new Map()) {
+  return {
+    data: initial,
+    async lookup(key) { return initial.get(key); },
+    async register(key, value) { initial.set(key, value); },
+    async registerIfAbsent(key, value) {
+      if (initial.has(key)) return false;
+      initial.set(key, value);
+      return true;
+    },
+  };
+}
+
+function fixture(over = {}) {
+  const backend = memoryBackend();
+  const config = resolveConfig({ timezone: 'UTC', ...over });
+  const store = new AgentStateStore(backend);
+  const tools = createTools(
+    {
+      store,
+      getConfig: () => config,
+      setConfig: () => {},
+      setSchedule: () => {},
+    },
+    { agentId: 'main' },
+  );
+  return tools.find((t) => t.name === 'psyche_config_query');
+}
+
+/* 1. An all-zero Big Five is reported as the balanced reference, not a fault. */
+test('config_query labels the balanced all-zero profile as valid', async () => {
+  const tool = fixture({ whitelist: ['main'], personality: 'balanced' });
+  const result = await tool.execute('call-1', {});
+  const text = result.content[0].text;
+  assert.match(text, /Big Five: O 0\.00/);
+  assert.match(text, /balanced reference/i);
+  assert.match(text, /not an initialization error/i);
+});
+
+/* 2. Whitelist output exposes the inheritance mechanism. */
+test('config_query explains host sender inheritance', async () => {
+  const tool = fixture({ whitelist: ['main', 'fatblue', 'shoyo_hinata'], trustHostSender: true });
+  const result = await tool.execute('call-1', {});
+  const text = result.content[0].text;
+  assert.match(text, /Plugin whitelist: main, fatblue, shoyo_hinata/);
+  assert.match(text, /trustHostSender=on/);
+  assert.match(text, /do NOT appear in this list/i);
+  assert.match(text, /Age: unset \(optional — no action needed\)/);
+});
+
+/* 3. Empty schedule is a negative statement, not an activity entity. */
+test('injection states no scheduled activity without naming an entity', () => {
+  const cfg = resolveConfig({ whitelist: ['x'], timezone: 'UTC' });
+  const state = defaultAgentState('x', cfg);
+  const out = renderInjection(state, cfg, Date.now(), {
+    core: {
+      ...state.core,
+      intensities: {},
+      applied: 0,
+      ignored: 0,
+      coreAffect: { valence: 0, arousal: 0 },
+      state: { ...state.core, friction: 0 },
+    },
+    displaySleepiness: 50,
+    regulation: null,
+    relation: null,
+  });
+  assert.match(out, /no scheduled activity at this time/);
+  assert.doesNotMatch(out, /free time now/i);
+  assert.doesNotMatch(out, /nothing scheduled for the rest of today/i, 'no second, redundant schedule line');
+  assert.match(out, /no strong feeling active/, 'calm is not a misleading label');
+});
+
+/* 4. Tool descriptions make normal states and non-calling explicit. */
+test('tool descriptions explain normal states and optional regulation', () => {
+  assert.match(TOOL_DESCRIPTIONS.configQuery, /normal states — do not treat them as faults/i);
+  assert.match(TOOL_DESCRIPTIONS.configSet, /leaving it unset is normal/i);
+  assert.match(TOOL_DESCRIPTIONS.configSet, /balanced profile is the all-zero reference/i);
+  assert.match(TOOL_DESCRIPTIONS.regulation, /not calling it is the correct default/i);
+  assert.match(TOOL_DESCRIPTIONS.regulation, /do not call it to make the state change/i);
+});
+
+/* 5. Every tier states how to interpret mood/friction/energy, not just field names. */
+test('behavior rules explain interpretation and priority at every tier', () => {
+  for (const mode of ['lean', 'standard', 'max']) {
+    const rule = BEHAVIOR[mode];
+    assert.match(rule, /inner state/i, `${mode}: says the block is inner state`);
+    assert.match(rule, /tone/i, `${mode}: mood/friction colour tone`);
+    assert.match(rule, /never describe or quote|never name, quote/i, `${mode}: do not report them`);
+    assert.match(rule, /Energy/i, `${mode}: energy is pace`);
+    assert.match(rule, /(follow|govern) Mood|Mood govern/i, `${mode}: conflict resolved explicitly`);
+    assert.doesNotMatch(rule, /"calm"/i, `${mode}: does not reference a label the mood line no longer prints`);
+  }
+});
+
+/* 6. psyche_about is a read-only, model-facing explanation of the whole loop. */
+test('psyche_about explains the loop and every previously misunderstood value', async () => {
+  const cfg = resolveConfig({ whitelist: ['main'], timezone: 'UTC' });
+  const backend = memoryBackend();
+  const store = new AgentStateStore(backend);
+  const tools = createTools(
+    { store, getConfig: () => cfg, setConfig: () => {}, setSchedule: () => {} },
+    { agentId: 'main' },
+  );
+  const about = tools.find((t) => t.name === 'psyche_about');
+  assert.ok(about, 'psyche_about is registered');
+  assert.match(about.description, /read-only|changes nothing/i);
+
+  const before = await store.get('main');
+  const result = await about.execute('call-1', {});
+  const after = await store.get('main');
+  assert.equal(result.details.ok, true);
+  assert.deepEqual(after, before, 'read-only: no state written');
+
+  const text = result.content[0].text;
+  assert.match(text, /How it works/i, 'causal chain present');
+  assert.match(text, /psyche_feel/i, 'tool responsibilities present');
+  assert.match(text, /all zeros/i, 'balanced profile explained');
+  assert.match(text, /Age: unset/i, 'unset age explained');
+  assert.match(text, /trustHostSender/i, 'whitelist inheritance explained');
+  assert.match(text, /no scheduled activity/i, 'empty schedule explained');
+  assert.match(text, /No strong feeling active/i, 'calm label explained');
+  assert.match(text, /Hard boundaries/i, 'boundaries present');
+});
+
+/* 7. The brief itself is consistent with the current labels. */
+test('MODEL_BRIEF never names a label the renderer no longer prints', () => {
+  assert.doesNotMatch(MODEL_BRIEF, /"calm"/i);
+  assert.doesNotMatch(MODEL_BRIEF, /free time now/i);
+  assert.match(MODEL_BRIEF, /nothing you say is read back as emotion/i, 'no text inference stated');
+});

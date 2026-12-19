@@ -7,7 +7,7 @@
 宿主层不存在第二套数学。
 
 > [!NOTE]
-> 版本：3.1.0；状态结构 v4。情绪是 Russell 效价–唤醒几何上的八个独立 Plutchik 强度（sigmoid，各在 (0,1)，可共存），
+> 版本：3.1.1；状态结构 v4。情绪是 Russell 效价–唤醒几何上的八个独立 Plutchik 强度（sigmoid，各在 (0,1)，可共存），
 > 采用双相衰减与平滑的轮环耦合核。困倦采用 Borbély/Daan 双过程模型。心境漂移在清醒静息时线性下降（Jangraw 等 2023），
 > 睡眠时向中性指数恢复。人格采用 Big Five。所有状态变化都经过唯一的 `advance()` 门面，每轮只执行一次内核 `step()`。
 
@@ -71,14 +71,14 @@ openclaw plugins inspect psyche-flow --runtime --json   # loaded 表示成功
 ```bash
 npm install
 npm run build
-npm pack                       # → openclaw-psyche-flow-3.1.0.tgz
+npm pack                       # → openclaw-psyche-flow-3.1.1.tgz
 
-openclaw plugins install npm-pack:./openclaw-psyche-flow-3.1.0.tgz --force --accept-capabilities
+openclaw plugins install npm-pack:./openclaw-psyche-flow-3.1.1.tgz --force --accept-capabilities
 openclaw plugins enable psyche-flow
 openclaw plugins inspect psyche-flow --runtime --json
 ```
 
-预期：`status=loaded`、`imported=true`，钩子 `before_prompt_build` 与 `agent_end`，以及十个工具。
+预期：`status=loaded`、`imported=true`，钩子 `before_prompt_build` 与 `agent_end`，以及十一个工具。
 
 卸载：`openclaw plugins uninstall psyche-flow --force`
 
@@ -139,13 +139,14 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 
 | 工具 | 用途 |
 | --- | --- |
+| `psyche_about` | 只读：向模型解释插件如何运行——状态循环、哪个工具改什么、哪些值属正常、硬边界。当不确定某个值是不是故障时调用；不改变任何状态。 |
 | `psyche_feel` | 上报真实的情绪变化。`deltas` 最多三个变化的情绪，取值 −1..1。它经门面提交 `affectDelta`；轮环耦合会缓释对立情绪并抬升邻近情绪。没有 `calm`、困倦或烦躁键。 |
 | `psyche_schedule_set` / `psyche_schedule_query` | 维护与查询日程（每周或单次）。新增时必须给 `title/start/end/kind` 以及 `weekday/date` 二选一；可选 `intensity`（0..1）；更新/删除只需 `id`。`scope=global` 写入共享主日程。`kind` 是**可观察的活动类型**（`sleep`/`rest`/`work`/`exercise`/`meal`/`social`/`light`/`screen`），不是让模型编造的生理速率：`sleep` 显式切换到睡眠模式；清醒时所有活动都按 τw 累积压力，费力的工作/运动缩短 τw、安静休息延长 τw（`intensity` 缩放），**清醒期压力只会上升、不会下降**；`meal`/`social`/`exercise`/`light` 在开始时还作为昼夜授时线索 |
 | `psyche_event_set` / `psyche_event_query` | 维护与查询定时任务。`emotionDelta` 最多三个 Plutchik id，转成 `affectDelta`；`sleepinessDelta` 是有符号稳态剂量——正值加压、负值缓解。查询会显示 `cooldownDays` 与 `exclusiveGroup`。cron 顺序为 `分 时 日 月 周`（周 1-7，1=周一，与日互斥）。 |
-| `psyche_config_set` / `psyche_config_query` | 修改与查看安全配置。`scope=global` 写入共享的新智能体默认值。未知字段、非有限数字与直接状态写入会被拒绝；模型数值的声明范围由内核净化器处理。`config_query` 显示生效的 Big Five、CoreConfig 与费率。 |
+| `psyche_config_set` / `psyche_config_query` | 修改与查看安全配置。`scope=global` 写入共享的新智能体默认值。未知字段、非有限数字与直接状态写入会被拒绝；模型数值的声明范围由内核净化器处理。`config_query` 显示生效配置，并标注看似异常但合法的状态：全零 Big Five 是 `balanced` 参考档案，`age` 未设置表示可选且未知，宿主 allowlist 的 sender 自动准入、不会出现在插件白名单中。 |
 | `psyche_state_reset` | 重置全部动态状态或单个子系统：情绪、困倦、烦躁、日程、事件、配置。 |
 | `psyche_relation` | 声明/查询/移除会话对象，并上报关系事件。`define` 提供 `partnerId` 与可选 `label`、`model`、`anxiety`、`avoidance`；`event` 提供 `partnerId` 与 `support` / `presence` / `conflict` / `rejection` / `disclosure` / `affection`；`select` 切换当前对象，`query` 列出，`remove` 遗忘。关系只改变表达风格与合法内核脉冲，不做文本推断。详见 §8.2.1。 |
-| `psyche_regulation` | 上报本轮使用的情绪调节策略。`strategy=reappraisal` 附带 `strength`（0..1）在冲动进入内核前门控本轮情绪（先行关注）；单独调用时缓和已形成的负性反应；`strategy=suppression` 只改表达、不碰内核状态（反应关注）。 |
+| `psyche_regulation` | 可选：仅当本轮确实使用了调节策略时上报——不调用才是默认正确行为。`strategy=reappraisal` 附带 `strength`（0..1）在冲动进入内核前门控本轮情绪（先行关注）；单独调用时缓和已形成的负性反应；`strategy=suppression` 只改表达、不碰内核状态（反应关注）。 |
 
 工具唯一无法修改的是白名单。
 
@@ -429,10 +430,10 @@ It is <weekday> <HH:mm> (<timezone>). Activity: <活动行>
 
 Today: <事件文本>; …
 
-Next: <日程行>; …
+Next: <日程行>; …                       （没有任何日程时整行省略）
 </data>
 
-Mood: <强度≥22% 的前几种情绪，最多三个，定性分级 faint/moderate/marked/strong；或 "calm">（不显示百分比——状态值没有测量学精度）
+Mood: <强度≥22% 的前几种情绪，最多三个，定性分级 faint/moderate/marked/strong；或 "no strong feeling active">（不显示百分比——状态值没有测量学精度）
 
 Friction: <mild | noticeable | strong | high>.       （仅 ≥15 时出现）
 
@@ -441,6 +442,7 @@ Friction: <mild | noticeable | strong | high>.       （仅 ≥15 时出现）
 ```
 
 - 守卫只否定内层 `<data>` 包装；情绪、烦躁与行为行是智能体自身的状态。每个档位都以高风险终端命令覆盖规则结尾。
+- 行为行明确告诉模型如何解读本块：情绪/烦躁只用于调节语气，不向用户播报；Energy 决定节奏，但与 Mood 冲突时以 Mood 为准；关系与模态行是可选风格提示。这是显式规则，不靠模型自行推断。
 - `<data>` 内的自由文本经过 HTML 转义，日程备注或事件文本中的闭合标签无法逃出该区域。
 - `regulation` 改变行为后缀（`reappraisal` → 平实描述；`suppression` → 克制简短）；其中 `reappraisal` 会在进入内核前门控本轮情绪冲动（先行门控，Gross 1998/2002），单独上报时则缓和已形成的负性反应（Ochsner 等 2002），而 `suppression` 只改表达、不碰内核状态。
 - 当前对象的关系状态追加一行表达风格提示（语气、披露档位、抑制、包容措辞）；它只改变语言呈现，不回写内核。没有对象时这段完全不出现。
@@ -457,7 +459,7 @@ node scripts/register-smoke.mjs       # 验证注册的钩子与工具
 openclaw plugins inspect psyche-flow --runtime --json
 ```
 
-`inspect` 应显示 `hookNames` 包含 `before_prompt_build` 与 `agent_end`，以及十个工具名称。
+`inspect` 应显示 `hookNames` 包含 `before_prompt_build` 与 `agent_end`，以及十一个工具名称。
 测试覆盖内核不变量（半群、有界、确定性、模糊测试）、桥接门控、状态规范化、跨轮调节/支持、回放确定性与清单一致性。
 
 ---

@@ -22,7 +22,7 @@ import {
 import type { PsycheInput } from './bridge/index.js';
 import { applyTurn } from './turn.js';
 import { ACTIVITY_KINDS } from './bridge/activity.js';
-import { TOOL_DESCRIPTIONS } from './messages.js';
+import { MODEL_BRIEF, TOOL_DESCRIPTIONS } from './messages.js';
 import type { AgentState, AgentOverrides } from './types.js';
 import type { AgentStateStore } from './state-store.js';
 import { authorizeTool, type AgentContextLike } from './whitelist.js';
@@ -115,6 +115,17 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
     EMOTION_IDS.map((id) => [id, { type: 'number', minimum: -1, maximum: 1 }]),
   );
 
+  /* ---------------------------- psyche_about (read-only explanation) */
+  const about: AnyTool = {
+    name: 'psyche_about',
+    description: TOOL_DESCRIPTIONS.about,
+    parameters: { type: 'object', properties: {}, additionalProperties: false },
+    async execute() {
+      if (!authorizedAgentId()) return fail(NOT_WHITELISTED);
+      return ok(MODEL_BRIEF);
+    },
+  };
+
   /* ---------------------------- psyche_schedule_set */
   const scheduleSet: AnyTool = {
     name: 'psyche_schedule_set',
@@ -160,7 +171,7 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
         const agentId = authorizedAgentId();
         if (!agentId) return fail(NOT_WHITELISTED);
         const action = String(params.action ?? '');
-        if (action !== 'add' && action !== 'update' && action !== 'remove') return fail('action must be add, update or remove');
+        if (action !== 'add' && action !== 'update' && action !== 'remove') return fail('action must be "add", "update" or "remove". Example: { action: "add", entries: [{ title, start, end, kind, weekday }] }. No change was made.');
         const { entries, error } = parseEntryList(params);
         if (error) return fail(error);
         const scope = params.scope === 'global' ? 'global' : 'agent';
@@ -252,7 +263,7 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
         const agentId = authorizedAgentId();
         if (!agentId) return fail(NOT_WHITELISTED);
         const action = String(params.action ?? '');
-        if (action !== 'add' && action !== 'update' && action !== 'remove') return fail('action must be add, update or remove');
+        if (action !== 'add' && action !== 'update' && action !== 'remove') return fail('action must be "add", "update" or "remove". Example: { action: "add", entries: [{ title, start, end, kind, weekday }] }. No change was made.');
         const { entries, error } = parseEntryList(params);
         if (error) return fail(error);
         return store.mutate(agentId, (agent) => {
@@ -417,22 +428,27 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
         if (!agent) return fail(NOT_WHITELISTED);
         const cfg = resolveForAgent(getConfig(), agent.state.overrides);
         const core = cfg.core;
+        const big = core.personality;
+        const allZero = [big.openness, big.conscientiousness, big.extraversion, big.agreeableness, big.neuroticism]
+          .every((v) => Math.abs(v) < 1e-9);
         const lines = [
           `Timezone: ${cfg.timezone}`,
-          profileLine(core.personality),
+          `${profileLine(big)}${allZero ? ' All zeros = the balanced reference, a valid explicit choice — not an initialization error.' : ''}`,
           `Emotion model: Plutchik 8 independent intensities (${EMOTION_IDS.join(', ')}); each ∈(0,1), coexistence allowed; wheel coupling κ=${core.affect.coupling.toFixed(2)}.`,
           `Affect dynamics: coupling=${core.affect.coupling.toFixed(2)} · fast weight=${core.affect.fastWeight.toFixed(2)} · fast/slow ratio=${core.affect.fastRatio.toFixed(2)}/${core.affect.slowRatio.toFixed(1)} · gain=${core.affect.gain.toFixed(2)} · damp k=${core.affect.dampK.toFixed(2)} · waking drift/h=${core.affect.driftPerHour.toFixed(3)} · sleep recovery half-life=${core.affect.sleepRecoveryHalfLifeHours.toFixed(2)}h · mood recovery=${core.affect.moodRecovery.toFixed(2)} · drift gain=${core.affect.driftGain.toFixed(2)}.`,
           `Emotion baselines/half-lives: ${EMOTION_IDS.map((id) => `${id} b=${core.dynamics[id].baseline.toFixed(3)} h=${core.dynamics[id].halfLifeHours}h`).join('; ')}`,
           `Sleep (two-process): tauWake=${core.sleep.tauWake}h · tauSleep=${core.sleep.tauSleep}h · S∈[${core.sleep.floor},${core.sleep.ceiling}] · circadian ±${core.sleep.circadianAmplitude} · alert peak ${core.sleep.alertPeakHour.toFixed(2)}h`,
           `Friction: half-life ${core.friction.halfLifeHours}h · saturation ${core.friction.saturationScale}`,
           `Output metering (host): fatigue text ${cfg.outputRates.sleep.textPerChar}/char, voice ${cfg.outputRates.sleep.voicePerChar}/char · friction text ${cfg.outputRates.friction.textPerChar}/char, voice ${cfg.outputRates.friction.voicePerChar}/char`,
-          `Age: ${cfg.age === null ? 'unset' : cfg.age + ' years'}`,
+          `Age: ${cfg.age === null ? 'unset (optional — no action needed)' : cfg.age + ' years'}`,
           `Random events: ${cfg.randomEventsEnabled ? 'on' : 'off'}, ${cfg.randomEvents.length} total`,
           `Voice output: ${cfg.voiceOutput ? 'on' : 'off'}; sticker output: ${cfg.stickersOutput ? 'on' : 'off'}`,
           `Injection mode: ${cfg.injectionMode} (${INJECTION_LIMITS[cfg.injectionMode]} chars)`,
         ];
-        const wl = getConfig().allSessions ? 'all agents' : getConfig().whitelist.length > 0 ? getConfig().whitelist.join(', ') : 'none';
-        lines.push(`Whitelist: ${wl} (editable only in openclaw.json)`);
+        const g = getConfig();
+        const wl = g.allSessions ? 'all agents' : g.whitelist.length > 0 ? g.whitelist.join(', ') : 'none';
+        lines.push(`Plugin whitelist: ${wl} (explicit agent ids; editable only in openclaw.json)`);
+        lines.push(`Admission: allSessions=${g.allSessions ? 'on' : 'off'}, trustHostSender=${g.trustHostSender ? 'on' : 'off'}. With trustHostSender on, host-allowlisted senders are admitted automatically and do NOT appear in this list — absent here is expected, not a failure.`);
         return ok(lines.join('\n'));
       } catch (error) {
         return fail(`Query failed: ${errText(error)}`);
@@ -491,7 +507,7 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
         const agentId = authorizedAgentId();
         if (!agentId) return fail(NOT_WHITELISTED);
         const deltas = cleanDeltas(params.deltas);
-        if (Object.keys(deltas).length === 0) return fail('Provide at least one non-zero emotion delta (known emotion, -1..1)');
+        if (Object.keys(deltas).length === 0) return fail('No emotion delta was recorded. Supply at least one known emotion with a non-zero value in -1..1, e.g. { sadness: 0.3 }. Do not call this tool if your mood did not actually change.');
         return store.withAgentLock(agentId, async () => {
           const st = await store.get(agentId);
           const now = Date.now();
@@ -551,10 +567,10 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
           return ok(lines.join('\n'));
         }
         if (!['define', 'event', 'select', 'remove'].includes(action)) {
-          return fail('action must be define, event, select, query or remove');
+          return fail('action must be "define", "event", "select", "query" or "remove". Use action="query" to list current partners.');
         }
         const partnerId = sanitizePartnerId(params.partnerId);
-        if (!partnerId) return fail('A valid partnerId is required (1-80 chars, not a prototype key)');
+        if (!partnerId) return fail('A valid partnerId is required (1-80 characters, not a prototype key) for define, event, select and remove. Use action="query" with no partnerId to list partners.');
 
         let input: PsycheInput;
         if (action === 'define') {
@@ -567,7 +583,7 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
           };
         } else if (action === 'event') {
           if (!isRelationalEvent(params.event)) {
-            return fail('event must be support, presence, conflict, rejection, disclosure or affection');
+            return fail('event must be one of: support, presence, conflict, rejection, disclosure, affection. Report only an event that actually happened.');
           }
           input = {
             kind: 'relationEvent', partnerId, type: params.event,
@@ -619,7 +635,7 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
         if (!agentId) return fail(NOT_WHITELISTED);
         const strategy = String(params.strategy ?? '');
         if (strategy !== 'reappraisal' && strategy !== 'suppression') {
-          return fail('strategy must be reappraisal or suppression');
+          return fail('strategy must be "reappraisal" or "suppression". Call this tool only if you actually used the strategy this turn; otherwise do not call it.');
         }
         const strength = strategy === 'reappraisal'
           ? Math.max(0, Math.min(1, Number(params.strength ?? 0.5)))
@@ -644,5 +660,5 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
     },
   };
 
-  return [scheduleSet, scheduleQuery, eventSet, eventQuery, configSet, configQuery, stateReset, feel, relation, regulation];
+  return [about, scheduleSet, scheduleQuery, eventSet, eventQuery, configSet, configQuery, stateReset, feel, relation, regulation];
 }

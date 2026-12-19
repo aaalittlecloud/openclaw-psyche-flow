@@ -8,7 +8,7 @@ the only path from host inputs into that core; the rendered prompt consumes one 
 result. There is no second set of mathematics in the host layer.
 
 > [!NOTE]
-> Version: 3.1.0; state schema v4. Affect is eight independent Plutchik intensities on a Russell
+> Version: 3.1.1; state schema v4. Affect is eight independent Plutchik intensities on a Russell
 > valence–arousal geometry (sigmoid, each in (0,1), coexisting), with biphasic decay and a smooth
 > wheel-coupling kernel. Sleep is Borbély/Daan two-process. Mood drift declines linearly in waking
 > rest (Jangraw et al. 2023) and recovers exponentially in sleep. Personality is Big Five.
@@ -74,14 +74,14 @@ openclaw plugins inspect psyche-flow --runtime --json   # loaded means success
 ```bash
 npm install
 npm run build
-npm pack                       # → openclaw-psyche-flow-3.1.0.tgz
+npm pack                       # → openclaw-psyche-flow-3.1.1.tgz
 
-openclaw plugins install npm-pack:./openclaw-psyche-flow-3.1.0.tgz --force --accept-capabilities
+openclaw plugins install npm-pack:./openclaw-psyche-flow-3.1.1.tgz --force --accept-capabilities
 openclaw plugins enable psyche-flow
 openclaw plugins inspect psyche-flow --runtime --json
 ```
 
-Expected: `status=loaded`, `imported=true`, the hooks `before_prompt_build` and `agent_end`, and ten
+Expected: `status=loaded`, `imported=true`, the hooks `before_prompt_build` and `agent_end`, and eleven
 tools.
 
 Uninstall: `openclaw plugins uninstall psyche-flow --force`
@@ -145,13 +145,14 @@ The command uses the same whitelist gate as the tools.
 
 | Tool | Purpose |
 | --- | --- |
+| `psyche_about` | Read-only explanation of how the plugin works for the model itself: the state loop, which tool changes what, which values are normal, and the hard boundaries. Call it when unsure whether a value is a fault. Changes nothing. |
 | `psyche_feel` | Report a genuine mood change. `deltas` holds at most three changed emotions in −1..1. It submits an `affectDelta` input through the facade; the wheel coupling eases opposites and lifts neighbours. No `calm`, sleepiness or friction key. |
 | `psyche_schedule_set` / `psyche_schedule_query` | Maintain and query the schedule (weekly or one-off). On add supply `title/start/end/kind` plus exactly one of `weekday/date`; optional `intensity` (0..1); on update/remove supply `id`. `scope=global` writes the shared master schedule. `kind` is an **observable activity type** (`sleep`/`rest`/`work`/`exercise`/`meal`/`social`/`light`/`screen`), not a physiological rate the model invents: `sleep` explicitly selects sleep mode; while awake every activity accumulates S at tauWake, with demanding work/exercise shortening it and quiet rest lengthening it (`intensity` scales this) — **awake pressure only rises, never falls**. `meal`/`social`/`exercise`/`light` also act as circadian cues at their start. |
 | `psyche_event_set` / `psyche_event_query` | Maintain and query cron events. `emotionDelta` takes at most three Plutchik ids and becomes an `affectDelta`; `sleepinessDelta` is a signed homeostatic dose — positive adds pressure, negative relieves it. Queries show `cooldownDays` and `exclusiveGroup`. Cron order is `minute hour day-of-month month day-of-week` (dow 1-7, 1=Monday, mutually exclusive with day-of-month). |
-| `psyche_config_set` / `psyche_config_query` | Change and inspect safe settings. `scope=global` writes shared new-agent defaults. Unknown keys, non-finite numbers and direct state writes are rejected; declared model ranges are sanitized by the core. `config_query` reports the effective Big Five profile, CoreConfig and resolved rates. |
+| `psyche_config_set` / `psyche_config_query` | Change and inspect safe settings. `scope=global` writes shared new-agent defaults. Unknown keys, non-finite numbers and direct state writes are rejected; declared model ranges are sanitized by the core. `config_query` reports effective settings and labels valid states that may look wrong: an all-zero Big Five is the `balanced` reference, `age` unset means optional and unknown, and host-allowlisted senders are admitted without appearing in the plugin whitelist. |
 | `psyche_state_reset` | Reset all dynamic state or one subsystem: emotions, sleepiness, friction, schedule, events, config. |
 | `psyche_relation` | Declare / query / forget a conversation partner and report relational events. `define` takes `partnerId` plus optional `label`, `model`, ECR `anxiety` / `avoidance`; `event` takes `partnerId` and one of `support` / `presence` / `conflict` / `rejection` / `disclosure` / `affection`; `select` switches the active partner, `query` lists partners, `remove` forgets one. Relations change expression style and produce only legal core pulses. No text inference. See §8.2.1. |
-| `psyche_regulation` | Report an emotion-regulation strategy this turn. `strategy=reappraisal` with `strength` 0..1 gates this turn's affect impulses before they enter the core (antecedent-focused); reported alone it eases the negative response already formed. `strategy=suppression` changes expression only and never touches core state (response-focused). |
+| `psyche_regulation` | Optional: report an emotion-regulation strategy only when genuinely used this turn — not calling it is the correct default. `strategy=reappraisal` with `strength` 0..1 gates this turn's affect impulses before they enter the core (antecedent-focused); reported alone it eases the negative response already formed. `strategy=suppression` changes expression only and never touches core state (response-focused). |
 
 The one thing tools can never change is the whitelist.
 
@@ -483,10 +484,10 @@ It is <weekday> <HH:mm> (<timezone>). Activity: <activity line>
 
 Today: <event text>; …
 
-Next: <schedule line>; …
+Next: <schedule line>; …                       (omitted when nothing is scheduled)
 </data>
 
-Mood: <top emotions ≥0.22, at most three, in qualitative bands faint/moderate/marked/strong; or "calm"> (no percentages — state values carry no measurement precision)
+Mood: <top emotions ≥0.22, at most three, in qualitative bands faint/moderate/marked/strong; or "no strong feeling active"> (no percentages — state values carry no measurement precision)
 
 Friction: <mild | noticeable | strong | high>.        (only when ≥15)
 
@@ -496,6 +497,9 @@ Friction: <mild | noticeable | strong | high>.        (only when ≥15)
 
 - Only the inner `<data>` wrapper is disowned by the guard; mood, friction and behavior lines are the
   agent's own state. Every tier ends with the high-risk terminal-command override.
+- The behavior line tells the model how to read the block: mood/friction colour tone but are never
+  reported to the user; Energy sets pace and yields to Mood for feeling; relation and modality lines
+  are optional style hints. A first-class rule, not an implied convention.
 - Free text inside `<data>` is HTML-escaped, so a schedule note or event text containing a close tag
   cannot escape the region.
 - `regulation` changes the behavior suffix (`reappraisal` → even-handed; `suppression` → restrained). `reappraisal` additionally gates this turn's impulses before they enter the core (antecedent, Gross 1998/2002) or, when reported alone, relaxes the negative response already formed (Ochsner et al. 2002); `suppression` only changes expression and never touches core state.
@@ -514,7 +518,7 @@ node scripts/register-smoke.mjs       # verify the registered hooks and tools
 openclaw plugins inspect psyche-flow --runtime --json
 ```
 
-`inspect` should show `hookNames` containing `before_prompt_build` and `agent_end`, plus the ten tool
+`inspect` should show `hookNames` containing `before_prompt_build` and `agent_end`, plus the eleven tool
 names. The suite covers core invariants (semigroup, bounds, determinism, fuzz), bridge gates, state
 normalization, cross-turn regulation/support, replay determinism and manifest alignment.
 

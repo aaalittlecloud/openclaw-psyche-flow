@@ -5,6 +5,7 @@
   "categories": ["other"],
   "contracts": {
     "tools": [
+      "psyche_about",
       "psyche_schedule_set",
       "psyche_schedule_query",
       "psyche_event_set",

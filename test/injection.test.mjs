@@ -20,15 +20,15 @@ test('energyIndex maps 0..100 to 10 tiers', () => {
 });
 
 test('moodLine shows top emotions in qualitative bands, never fake precision', () => {
-  assert.match(moodLine(calmIntensities), /calm/);
+  assert.match(moodLine(calmIntensities), /no strong feeling active/);
   const l = withJoy(0.9);
   assert.match(moodLine(l), /Joy strong/);
-  assert.doesNotMatch(moodLine(l), /Calm/);
+  assert.doesNotMatch(moodLine(l), /no strong feeling active/);
   assert.doesNotMatch(moodLine(l), /%/, 'no percentage is shown');
 });
 
 test('moodLine ignores emotions below the display floor', () => {
-  assert.match(moodLine({ joy: 0.1 }), /calm/);
+  assert.match(moodLine({ joy: 0.1 }), /no strong feeling active/);
 });
 
 test('moodLine bands are monotone and never emit percentages', () => {

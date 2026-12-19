@@ -80,7 +80,7 @@ function renderStatus(state: AgentState, config: ResolvedConfig, now: number): s
     `  mood: ${moodPhrase(s.intensities)}`,
     `  sleepiness: ${s.sleepiness.toFixed(2)}/100 (S ${s.S.toFixed(1)} + circadian) · ${energyLine(s.sleepiness)}`,
     `  friction: ${s.friction.toFixed(1)}/100`,
-    `  activity: ${s.act.kind === 'item' ? formatItem(s.act.item) : 'free time now'}`,
+    `  activity: ${s.act.kind === 'item' ? formatItem(s.act.item) : 'no scheduled activity at this time'}`,
     `  schedule: ${config.scheduleItems.length} global + ${state.scheduleItems.length} agent · events: ${s.cfg.randomEventsEnabled ? 'on' : 'off'} (${s.cfg.randomEvents.length})${nextText}`,
     '  Details: /psyche verbose · /psyche help',
   ].join('\n');
@@ -113,7 +113,7 @@ function renderVerbose(state: AgentState, config: ResolvedConfig, now: number): 
     `Friction: ${s.friction.toFixed(2)}/100`,
     '',
     'Activity:',
-    `  now: ${s.act.kind === 'item' ? formatItem(s.act.item) : 'free time now'}`,
+    `  now: ${s.act.kind === 'item' ? formatItem(s.act.item) : 'no scheduled activity at this time'}`,
     '',
     `Active effects (${effects.length}):`,
     ...effectLines,

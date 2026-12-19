@@ -75,7 +75,7 @@ export function moodPhrase(intensities: Readonly<Partial<Record<EmotionId, numbe
     .filter((e) => e.intensity >= MOOD_DISPLAY_FLOOR)
     .sort((a, b) => b.intensity - a.intensity)
     .slice(0, 3);
-  if (top.length === 0) return 'calm';
+  if (top.length === 0) return 'no strong feeling active';
   return top.map((e) => `${NAMES[e.id]} ${intensityBand(e.intensity)}`).join(' · ');
 }
 
@@ -173,15 +173,17 @@ export function renderInjection(
 
   const caNow = currentActivity(items, to, zone);
   const contextText = `It is ${t.weekdayName} ${t.hhmm} (${zone}). ${LABELS.activity} ${
-    caNow.kind === 'item' ? formatItem(caNow.item) : 'free time now.'
+    caNow.kind === 'item' ? formatItem(caNow.item) : 'no scheduled activity at this time.'
   }`;
 
   const effects = activeEvents(state, to);
   const eventsText = effects.length > 0 ? `${LABELS.events} ${effects.map((e) => e.text).join('; ')}` : '';
   const upToday = upcoming(items, to, zone, 5).filter((u) => u.label === 'Today');
+  // When there is no schedule at all, the Activity line already says so. A
+  // second "nothing scheduled" line reads like a second, broken schedule system.
   const scheduleText = upToday.length > 0
     ? `${LABELS.schedule} ${upToday.map((u) => formatItem(u.item)).join('; ')}`
-    : `${LABELS.schedule} nothing scheduled for the rest of today.`;
+    : '';
 
   const sleepiness = output.displaySleepiness;
   const energy = ENERGY_LINES[energyIndex(sleepiness)];
