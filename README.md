@@ -8,7 +8,7 @@ the only path from host inputs into that core; the rendered prompt consumes one 
 result. There is no second set of mathematics in the host layer.
 
 > [!NOTE]
-> Version: 3.1.1; state schema v4. Affect is eight independent Plutchik intensities on a Russell
+> Version: 3.1.2; state schema v4. Affect is eight independent Plutchik intensities on a Russell
 > valence–arousal geometry (sigmoid, each in (0,1), coexisting), with biphasic decay and a smooth
 > wheel-coupling kernel. Sleep is Borbély/Daan two-process. Mood drift declines linearly in waking
 > rest (Jangraw et al. 2023) and recovers exponentially in sleep. Personality is Big Five.
@@ -74,9 +74,9 @@ openclaw plugins inspect psyche-flow --runtime --json   # loaded means success
 ```bash
 npm install
 npm run build
-npm pack                       # → openclaw-psyche-flow-3.1.1.tgz
+npm pack                       # → openclaw-psyche-flow-3.1.2.tgz
 
-openclaw plugins install npm-pack:./openclaw-psyche-flow-3.1.1.tgz --force --accept-capabilities
+openclaw plugins install npm-pack:./openclaw-psyche-flow-3.1.2.tgz --force --accept-capabilities
 openclaw plugins enable psyche-flow
 openclaw plugins inspect psyche-flow --runtime --json
 ```
@@ -226,8 +226,26 @@ or friction — existing state simply relaxes toward the new baseline.
 | `steady` | −.2 | .8 | .1 | .6 | −.4 | Consistent, low noise |
 | `sensitive` | .8 | −.2 | −.3 | .7 | .6 | Open and affect-sensitive |
 
+**One persona at a time.** `personality` accepts three equivalent, mutually exclusive forms; a new
+value replaces the old (no mixing), and only its resolved Big-Five vector reaches the core:
+
+1. **Profile** — one of the six names above.
+2. **Basic persona** — a single adjective: `optimistic`, `calm`, `bold`, `gentle`, `curious`,
+   `diligent`, `sociable`, `withdrawn`, `emotional`, `fiery`, `composed`, `adventurous`.
+3. **Character persona** — a preset fictional figure (`sherlock`, `hermione`, `hamlet`, `wukong`,
+   `daiyu`, `spiderman`, `data`, `zelda`) approximated from descriptive adjectives, or a fully custom
+   `{ "name": "...", "O":…, "C":…, "E":…, "A":…, "N":… }` whose five numbers are reported explicitly.
+
+Basic and preset-character vectors are **engineering calibrations / creative presets** (the lexical
+hypothesis, Goldberg 1990 / Digman 1990, only licenses "an adjective can name a personality"; the
+numbers are not measured data). `name` is a display label with no weight in the core — the plugin
+never infers a real person's Big Five from a name. `config_query` echoes the active persona label.
+
 ```json
-{ "personality": "reactive" }
+{ "personality": "sherlock" }
+```
+```json
+{ "personality": { "name": "My character", "O": 0.6, "C": 0.4, "E": 0.2, "A": 0.5, "N": 0.3 } }
 ```
 
 ```

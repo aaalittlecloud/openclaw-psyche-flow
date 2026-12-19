@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resolveConfig, resolveForAgent, INJECTION_LIMITS, MAX_WHITELIST, parseInjectionMode } from '../src/config.ts';
 import { validateConfigPatch } from '../src/config-patch.ts';
-import { EMOTION_IDS } from '../src/core/index.ts';
+import { EMOTION_IDS, PROFILE_IDS } from '../src/core/index.ts';
 
 test('resolveConfig defaults are complete and sane', () => {
   const c = resolveConfig({});
@@ -59,6 +59,14 @@ test('personality short aliases O/C/E/A/N resolve and full vectors pass through'
   const full = resolveConfig({ personality: { openness: 0.1, conscientiousness: 0.2, extraversion: 0.3, agreeableness: 0.4, neuroticism: 0.5 } });
   assert.deepEqual(short.core.personality, full.core.personality);
   assert.equal(short.core.personality.neuroticism, 0.5);
+});
+
+test('config patch accepts every core profile name, including the default moderate', () => {
+  for (const profile of PROFILE_IDS) {
+    const r = validateConfigPatch({ personality: profile });
+    assert.equal(r.error, undefined, `${profile} is accepted`);
+    assert.equal(r.filtered.personality, profile);
+  }
 });
 
 test('config patch rejects an incomplete Big-Five vector with a named error', () => {

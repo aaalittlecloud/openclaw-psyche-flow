@@ -7,7 +7,7 @@
 宿主层不存在第二套数学。
 
 > [!NOTE]
-> 版本：3.1.1；状态结构 v4。情绪是 Russell 效价–唤醒几何上的八个独立 Plutchik 强度（sigmoid，各在 (0,1)，可共存），
+> 版本：3.1.2；状态结构 v4。情绪是 Russell 效价–唤醒几何上的八个独立 Plutchik 强度（sigmoid，各在 (0,1)，可共存），
 > 采用双相衰减与平滑的轮环耦合核。困倦采用 Borbély/Daan 双过程模型。心境漂移在清醒静息时线性下降（Jangraw 等 2023），
 > 睡眠时向中性指数恢复。人格采用 Big Five。所有状态变化都经过唯一的 `advance()` 门面，每轮只执行一次内核 `step()`。
 
@@ -71,9 +71,9 @@ openclaw plugins inspect psyche-flow --runtime --json   # loaded 表示成功
 ```bash
 npm install
 npm run build
-npm pack                       # → openclaw-psyche-flow-3.1.1.tgz
+npm pack                       # → openclaw-psyche-flow-3.1.2.tgz
 
-openclaw plugins install npm-pack:./openclaw-psyche-flow-3.1.1.tgz --force --accept-capabilities
+openclaw plugins install npm-pack:./openclaw-psyche-flow-3.1.2.tgz --force --accept-capabilities
 openclaw plugins enable psyche-flow
 openclaw plugins inspect psyche-flow --runtime --json
 ```
@@ -213,8 +213,19 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 | `steady` | −.2 | .8 | .1 | .6 | −.4 | 稳定、低波动 |
 | `sensitive` | .8 | −.2 | −.3 | .7 | .6 | 开放、情感敏感 |
 
+**一次只选一个人格。** `personality` 接受三种等价、互斥的形式；新值替换旧值（不混合），只有解析后的 Big Five 向量进入内核：
+
+1. **档案**——上面六个名字之一。
+2. **基础人格**——单一形容词：`optimistic`、`calm`、`bold`、`gentle`、`curious`、`diligent`、`sociable`、`withdrawn`、`emotional`、`fiery`、`composed`、`adventurous`。
+3. **角色人格**——由描述形容词近似的预设虚构角色（`sherlock`、`hermione`、`hamlet`、`wukong`、`daiyu`、`spiderman`、`data`、`zelda`），或完全自定义的 `{ "name": "...", "O":…, "C":…, "E":…, "A":…, "N":… }`，五维值须明确上报。
+
+基础人格与预设角色的向量是**工程标定 / 创作预设**（词法假说，Goldberg 1990 / Digman 1990，只说明"一个形容词可以命名人格"，数值并非实测数据）。`name` 只是显示标签，在内核中没有权重——插件绝不从名字推断真人的 Big Five。`config_query` 会回显当前人格标签。
+
 ```json
-{ "personality": "reactive" }
+{ "personality": "sherlock" }
+```
+```json
+{ "personality": { "name": "我的角色", "O": 0.6, "C": 0.4, "E": 0.2, "A": 0.5, "N": 0.3 } }
 ```
 
 ```

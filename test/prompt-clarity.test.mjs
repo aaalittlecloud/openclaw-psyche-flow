@@ -99,12 +99,12 @@ test('behavior rules explain interpretation and priority at every tier', () => {
     assert.match(rule, /never describe or quote|never name, quote/i, `${mode}: do not report them`);
     assert.match(rule, /Energy/i, `${mode}: energy is pace`);
     assert.match(rule, /(follow|govern) Mood|Mood govern/i, `${mode}: conflict resolved explicitly`);
-    assert.doesNotMatch(rule, /"calm"/i, `${mode}: does not reference a label the mood line no longer prints`);
+    assert.doesNotMatch(rule, /"calm"/i, `${mode}: does not name a label absent from the mood line`);
   }
 });
 
 /* 6. psyche_about is a read-only, model-facing explanation of the whole loop. */
-test('psyche_about explains the loop and every previously misunderstood value', async () => {
+test('psyche_about explains the loop and every value that looks wrong but is normal', async () => {
   const cfg = resolveConfig({ whitelist: ['main'], timezone: 'UTC' });
   const backend = memoryBackend();
   const store = new AgentStateStore(backend);
@@ -134,7 +134,7 @@ test('psyche_about explains the loop and every previously misunderstood value', 
 });
 
 /* 7. The brief itself is consistent with the current labels. */
-test('MODEL_BRIEF never names a label the renderer no longer prints', () => {
+test('MODEL_BRIEF names only labels the renderer prints', () => {
   assert.doesNotMatch(MODEL_BRIEF, /"calm"/i);
   assert.doesNotMatch(MODEL_BRIEF, /free time now/i);
   assert.match(MODEL_BRIEF, /nothing you say is read back as emotion/i, 'no text inference stated');

@@ -30,11 +30,20 @@ test('config schema uses the current model fields only', () => {
   for (const key of ['personality', 'dynamics', 'affect', 'sleep', 'friction']) {
     assert.ok(props[key], `missing ${key}`);
   }
-  // Big Five profiles, not the four humours.
+  // Named personas: profiles + basic adjectives + preset characters, then a custom named vector.
   const profile = props.personality.oneOf[0];
-  assert.deepEqual(profile.enum, ['moderate', 'balanced', 'resilient', 'reactive', 'steady', 'sensitive']);
+  for (const id of ['moderate', 'balanced', 'resilient', 'reactive', 'steady', 'sensitive']) {
+    assert.ok(profile.enum.includes(id), `profile ${id} present`);
+  }
+  for (const id of ['optimistic', 'calm', 'bold', 'curious']) {
+    assert.ok(profile.enum.includes(id), `basic persona ${id} present`);
+  }
+  for (const id of ['sherlock', 'hermione', 'wukong', 'spiderman']) {
+    assert.ok(profile.enum.includes(id), `character persona ${id} present`);
+  }
   assert.equal(profile.default, 'moderate');
-  assert.ok(props.personality.oneOf[1].$ref, 'personality also accepts a Big Five vector');
+  assert.equal(props.personality.oneOf[1].$ref, '#/definitions/namedBigFive');
+  assert.ok(manifest.configSchema.definitions.namedBigFive.properties.name, 'custom persona accepts a display name');
   for (const gone of ['persona', 'affectCfg', 'sleepinessCfg', 'irritationCfg', 'emotions', 'disgustCfg']) {
     assert.equal(props[gone], undefined, `${gone} must be removed`);
   }
@@ -61,9 +70,13 @@ test('cron schema describes the standard field order', () => {
 
 test('no retired emotion ids survive in the manifest', () => {
   const text = readFileSync(resolve(root, 'openclaw.plugin.json'), 'utf8');
-  for (const gone of ['calm', 'contempt', 'emotionGrowth', 'target:']) {
+  for (const gone of ['contempt', 'emotionGrowth', 'target:']) {
     assert.equal(text.includes(gone), false, `stale term ${gone}`);
   }
+  // "calm" is a retired emotion id but a valid basic-persona adjective; check
+  // it is absent as an emotion key, not as a persona name.
+  const dyn = manifest.configSchema.properties.dynamics;
+  assert.ok(!dyn || !dyn.properties || dyn.properties.calm === undefined, 'calm is not an emotion in dynamics');
 });
 
 test('package version and manifest identity are aligned', () => {

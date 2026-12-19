@@ -16,6 +16,7 @@ import {
 import { sanitizeEvents, ensureEventIds, type RandomEvent } from './events.js';
 import { deepFreeze, num } from './utils.js';
 import { resolveOutputRates } from './output-rates.js';
+import { resolvePersona } from './persona.js';
 import type { OutputRateSet } from './types.js';
 
 export { DEFAULT_OUTPUT_RATES } from './output-rates.js';
@@ -84,6 +85,8 @@ export interface ResolvedConfig {
   randomEvents: RandomEvent[];
   /** The ONE scientific configuration object; no parallel model fields. */
   core: CoreConfig;
+  /** Display label of the active persona (profile / adjective / character name); null for a raw vector. */
+  personaLabel: string | null;
   /** Host-side output metering rates, resolved from `sleep.fatigueRates` / `friction.rates`. */
   outputRates: OutputRateSet;
 }
@@ -110,8 +113,11 @@ function parseAge(v: unknown): number | null {
 
 export function resolveConfig(raw: unknown): ResolvedConfig {
   const r = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw as Record<string, unknown> : {};
-  const base = coreConfigFor(r.personality ?? r.persona);
-  const core = mergeCoreConfig(base, coreInput(r));
+  const persona = resolvePersona(r.personality ?? r.persona);
+  const base = coreConfigFor(persona ? persona.vector : undefined);
+  const input = coreInput(r);
+  if (persona) input.personality = persona.vector;
+  const core = mergeCoreConfig(base, input);
   const whitelist = Array.isArray(r.whitelist)
     ? [...new Set(r.whitelist
       .filter((item): item is string => typeof item === 'string')
@@ -135,6 +141,9 @@ export function resolveConfig(raw: unknown): ResolvedConfig {
     randomEventsEnabled: typeof r.randomEventsEnabled === 'boolean' ? r.randomEventsEnabled : DEFAULTS.randomEventsEnabled,
     randomEvents,
     core,
+    personaLabel: persona && persona.label !== null
+      ? persona.label
+      : (typeof r.personaLabel === 'string' && r.personaLabel.trim() !== '' ? r.personaLabel.trim() : null),
     outputRates: resolveOutputRates(r),
   };
 }
@@ -159,11 +168,17 @@ export function resolveForAgent(global: ResolvedConfig, overrides: unknown): Res
   for (const [target, keys] of Object.entries(sourceKeys)) {
     if (keys.some((k) => o[k] !== undefined)) corePatch[target] = mapped[target];
   }
+  let persona = resolvePersona(o.personality ?? o.persona);
+  if (corePatch.personality !== undefined) {
+    if (persona) corePatch.personality = persona.vector;
+    else delete corePatch.personality;
+  }
   const touched = Object.keys(corePatch).length > 0;
   const core = touched ? mergeCoreConfig(global.core, corePatch) : global.core;
   return {
     ...global,
     core,
+    personaLabel: persona ? persona.label : global.personaLabel,
     timezone: typeof o.timezone === 'string' && isValidTimezone(o.timezone) ? o.timezone : global.timezone,
     randomEventsEnabled: typeof o.randomEventsEnabled === 'boolean' ? o.randomEventsEnabled : global.randomEventsEnabled,
     randomEvents: Array.isArray(o.randomEvents) ? sanitizeEvents(ensureEventIds(o.randomEvents)) : global.randomEvents,

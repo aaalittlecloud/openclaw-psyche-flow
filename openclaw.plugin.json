@@ -66,14 +66,14 @@
         "description": "Capability switch: whether the agent MAY use stickers/emoji. No frequency or emotional prediction."
       },
       "personality": {
-        "description": "Big Five personality: a named profile or a five-dimension vector.",
+        "description": "One persona at a time: a profile name, a single-adjective basic persona, a preset fictional character, or a Big Five vector (optionally with a name label). Presets are creative approximations, not measurements.",
         "oneOf": [
           {
             "type": "string",
-            "enum": ["moderate", "balanced", "resilient", "reactive", "steady", "sensitive"],
+            "enum": ["moderate", "balanced", "resilient", "reactive", "steady", "sensitive", "optimistic", "calm", "bold", "gentle", "curious", "diligent", "sociable", "withdrawn", "emotional", "fiery", "composed", "adventurous", "sherlock", "hermione", "hamlet", "wukong", "daiyu", "spiderman", "data", "zelda"],
             "default": "moderate"
           },
-          { "$ref": "#/definitions/bigFive" }
+          { "$ref": "#/definitions/namedBigFive" }
         ]
       },
       "dynamics": {
@@ -208,6 +208,19 @@
         "additionalProperties": false,
         "description": "Big Five dimensions in -1..1 (standardized direction).",
         "properties": {
+          "openness": { "type": "number", "minimum": -1, "maximum": 1 },
+          "conscientiousness": { "type": "number", "minimum": -1, "maximum": 1 },
+          "extraversion": { "type": "number", "minimum": -1, "maximum": 1 },
+          "agreeableness": { "type": "number", "minimum": -1, "maximum": 1 },
+          "neuroticism": { "type": "number", "minimum": -1, "maximum": 1 }
+        }
+      },
+      "namedBigFive": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A custom persona: five Big Five dimensions plus an optional display name. name is a label only; the numbers must be reported, never inferred from the name.",
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 80 },
           "openness": { "type": "number", "minimum": -1, "maximum": 1 },
           "conscientiousness": { "type": "number", "minimum": -1, "maximum": 1 },
           "extraversion": { "type": "number", "minimum": -1, "maximum": 1 },

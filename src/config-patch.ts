@@ -7,6 +7,7 @@
  * core's sanitizers at resolve time; here we enforce patch shape and ranges.
  */
 import { EMOTION_IDS, normalizeBigFive } from './core/index.js';
+import { isPersonaInput, personaName } from './persona.js';
 import { ensureEventIds, sanitizeEvents, validateEventEntry, validateEventGroups } from './events.js';
 import { isValidTimezone } from './schedule.js';
 
@@ -65,12 +66,11 @@ export function validateConfigPatch(raw: unknown, maxEntries = 50): ConfigPatchV
 
   if ('personality' in filtered) {
     const p = filtered.personality;
-    const profiles = ['balanced', 'resilient', 'reactive', 'steady', 'sensitive'];
-    const isProfile = typeof p === 'string' && profiles.includes(p);
-    const isVector = !!p && typeof p === 'object' && !Array.isArray(p);
-    if (isProfile) {
-      // Keep the profile name; the core expands it to a full Big-Five vector.
-    } else if (isVector) {
+    if (!isPersonaInput(p)) {
+      return { filtered, ignored, error: invalid('personality', p,
+        'a profile name, a basic-adjective persona, a named character with all five dimensions (name + O,C,E,A,N), or a vector with O, C, E, A, N') };
+    }
+    if (p && typeof p === 'object' && !Array.isArray(p)) {
       const vec = normalizeBigFive(p);
       const dims = ['openness', 'conscientiousness', 'extraversion', 'agreeableness', 'neuroticism'];
       const missing = dims.filter((d) => vec[d] === undefined);
@@ -83,9 +83,10 @@ export function validateConfigPatch(raw: unknown, maxEntries = 50): ConfigPatchV
           return { filtered, ignored, error: invalid(`personality.${d}`, v, 'a number in -1..1') };
         }
       }
-      filtered.personality = Object.fromEntries(dims.map((d) => [d, vec[d]]));
-    } else {
-      return { filtered, ignored, error: invalid('personality', p, `a profile name (${profiles.join(', ')}) or an object with O, C, E, A, N`) };
+      const clean: Record<string, unknown> = Object.fromEntries(dims.map((d) => [d, vec[d]]));
+      const name = personaName((p as Record<string, unknown>).name);
+      if (name) clean.name = name;
+      filtered.personality = clean;
     }
   }
 

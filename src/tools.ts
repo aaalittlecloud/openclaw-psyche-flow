@@ -433,6 +433,7 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
           .every((v) => Math.abs(v) < 1e-9);
         const lines = [
           `Timezone: ${cfg.timezone}`,
+          `Persona: ${cfg.personaLabel ? `${cfg.personaLabel} (a preset or reported persona — the vector below is defined, never inferred from the name)` : 'an unnamed Big-Five vector'}.`,
           `${profileLine(big)}${allZero ? ' All zeros = the balanced reference, a valid explicit choice — not an initialization error.' : ''}`,
           `Emotion model: Plutchik 8 independent intensities (${EMOTION_IDS.join(', ')}); each ∈(0,1), coexistence allowed; wheel coupling κ=${core.affect.coupling.toFixed(2)}.`,
           `Affect dynamics: coupling=${core.affect.coupling.toFixed(2)} · fast weight=${core.affect.fastWeight.toFixed(2)} · fast/slow ratio=${core.affect.fastRatio.toFixed(2)}/${core.affect.slowRatio.toFixed(1)} · gain=${core.affect.gain.toFixed(2)} · damp k=${core.affect.dampK.toFixed(2)} · waking drift/h=${core.affect.driftPerHour.toFixed(3)} · sleep recovery half-life=${core.affect.sleepRecoveryHalfLifeHours.toFixed(2)}h · mood recovery=${core.affect.moodRecovery.toFixed(2)} · drift gain=${core.affect.driftGain.toFixed(2)}.`,
