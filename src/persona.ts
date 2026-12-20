@@ -9,10 +9,15 @@
  * never accepted as such. `PERSONA_IDS` is the complete, closed list.
  *
  * 1. BASIC personas — a single everyday adjective ("optimistic", "calm", ...).
- *    The lexical hypothesis (Goldberg 1990; Digman 1990) is why a single
- *    adjective can name a personality at all: Big Five was derived FROM
- *    adjectives. The adjective→vector values here are ENGINEERING calibration
- *    (🟡 direction, 🔴 magnitude), not measured individual data.
+ *    The lexical hypothesis (Goldberg 1990; Digman 1990; Costa & McCrae 1992)
+ *    is why a single adjective can name a personality at all: Big Five was
+ *    derived FROM adjectives. Each vector is built as:
+ *      🟢 one PRIMARY factor — the adjective is a lexical marker of it;
+ *      🟡 at most two SECONDARY factors — weaker, literature-plausible links;
+ *      🔴 the magnitudes — engineering calibration, not measured loadings.
+ *    Dimensions with no literature-supported link are exactly 0. The per-item
+ *    evidence is exported as `BASIC_PERSONA_EVIDENCE` so it is visible in code
+ *    and machine-checkable, not hidden in a blanket comment.
  *
  * 2. CHARACTER personas — either a PRESET fictional figure (approximated from
  *    descriptive adjectives; a creative preset, not a measurement) or a custom
@@ -25,20 +30,57 @@
  */
 import { PROFILE_IDS, personalityOf, normalizeBigFive, type BigFive } from './core/index.js';
 
-/** Single-adjective basic personas → Big-Five vector. Engineering calibration. */
+/**
+ * Single-adjective basic personas → Big-Five vector.
+ *
+ * 🟢 PRIMARY = the factor the adjective lexically marks (Goldberg 1990;
+ * Digman 1990; Costa & McCrae 1992 facet definitions).
+ * 🟡 SECONDARY = a weaker, literature-plausible association; see the evidence
+ * map below. 🔴 Every magnitude is engineering calibration, not a measured
+ * factor loading. Unsupported dimensions are exactly 0.
+ */
 export const BASIC_PERSONAS: Readonly<Record<string, Readonly<BigFive>>> = Object.freeze({
-  optimistic:  { openness: 0.35, conscientiousness: 0.30, extraversion: 0.50, agreeableness: 0.45, neuroticism: -0.45 },
-  calm:        { openness: 0.10, conscientiousness: 0.45, extraversion: 0.05, agreeableness: 0.40, neuroticism: -0.70 },
-  bold:        { openness: 0.40, conscientiousness: 0.10, extraversion: 0.65, agreeableness: 0.05, neuroticism: -0.25 },
-  gentle:      { openness: 0.25, conscientiousness: 0.30, extraversion: 0.10, agreeableness: 0.70, neuroticism: -0.15 },
-  curious:     { openness: 0.75, conscientiousness: 0.15, extraversion: 0.30, agreeableness: 0.30, neuroticism: 0.00 },
-  diligent:    { openness: 0.20, conscientiousness: 0.80, extraversion: 0.10, agreeableness: 0.35, neuroticism: -0.20 },
-  sociable:    { openness: 0.30, conscientiousness: 0.20, extraversion: 0.70, agreeableness: 0.55, neuroticism: -0.10 },
-  withdrawn:   { openness: 0.15, conscientiousness: 0.20, extraversion: -0.60, agreeableness: 0.20, neuroticism: 0.25 },
-  emotional:   { openness: 0.60, conscientiousness: 0.05, extraversion: -0.15, agreeableness: 0.55, neuroticism: 0.60 },
-  fiery:       { openness: 0.20, conscientiousness: -0.30, extraversion: 0.35, agreeableness: -0.35, neuroticism: 0.80 },
-  composed:    { openness: 0.05, conscientiousness: 0.75, extraversion: 0.15, agreeableness: 0.55, neuroticism: -0.50 },
-  adventurous: { openness: 0.65, conscientiousness: -0.20, extraversion: 0.60, agreeableness: 0.10, neuroticism: 0.05 },
+  optimistic:  { openness: 0,    conscientiousness: 0,    extraversion: 0.40, agreeableness: 0.20, neuroticism: -0.65 },
+  calm:        { openness: 0,    conscientiousness: 0,    extraversion: 0,    agreeableness: 0,    neuroticism: -0.75 },
+  bold:        { openness: 0,    conscientiousness: 0,    extraversion: 0.70, agreeableness: -0.25, neuroticism: 0 },
+  gentle:      { openness: 0,    conscientiousness: 0,    extraversion: 0,    agreeableness: 0.75, neuroticism: -0.20 },
+  curious:     { openness: 0.75, conscientiousness: 0,    extraversion: 0.20, agreeableness: 0,    neuroticism: 0 },
+  diligent:    { openness: 0,    conscientiousness: 0.80, extraversion: 0,    agreeableness: 0,    neuroticism: 0 },
+  sociable:    { openness: 0,    conscientiousness: 0,    extraversion: 0.75, agreeableness: 0.20, neuroticism: 0 },
+  withdrawn:   { openness: 0,    conscientiousness: 0,    extraversion: -0.75, agreeableness: 0,   neuroticism: 0.20 },
+  emotional:   { openness: 0,    conscientiousness: 0,    extraversion: -0.20, agreeableness: 0,   neuroticism: 0.75 },
+  fiery:       { openness: 0,    conscientiousness: 0,    extraversion: 0.20, agreeableness: -0.40, neuroticism: 0.70 },
+  composed:    { openness: 0,    conscientiousness: 0.25, extraversion: 0,    agreeableness: 0,    neuroticism: -0.70 },
+  adventurous: { openness: 0.65, conscientiousness: -0.20, extraversion: 0.60, agreeableness: 0,  neuroticism: 0 },
+});
+
+/**
+ * Per-adjective evidence, exported so the 🟢/🟡/🔴 distinction is visible in
+ * code and checkable by tests instead of living only in a header comment.
+ * `primary` MUST be the largest-magnitude dimension of that basic vector.
+ */
+export interface BasicPersonaEvidence {
+  /** 🟢 lexical marker factor (Goldberg 1990; Digman 1990; Costa & McCrae 1992). */
+  primary: keyof BigFive;
+  /** 🟡 weaker literature-plausible links; 🔴 their magnitudes are engineering. */
+  secondary: readonly (keyof BigFive)[];
+  /** Why this mapping is plausible; never a claim of measured loadings. */
+  note: string;
+}
+
+export const BASIC_PERSONA_EVIDENCE: Readonly<Record<string, BasicPersonaEvidence>> = Object.freeze({
+  optimistic:  { primary: 'neuroticism',      secondary: ['extraversion', 'agreeableness'], note: 'not a core lexical marker; modelled as low N with PA/warmth facets (Watson & Clark 1992)' },
+  calm:        { primary: 'neuroticism',      secondary: [], note: 'low-N / emotional-stability marker' },
+  bold:        { primary: 'extraversion',     secondary: ['agreeableness'], note: 'assertiveness facet of E; lower A is the approach-vs-warmth tradeoff' },
+  gentle:      { primary: 'agreeableness',    secondary: ['neuroticism'], note: 'A marker; mild low-N is plausible, not a primary loading' },
+  curious:     { primary: 'openness',         secondary: ['extraversion'], note: 'O marker (intellectual curiosity); mild E is a weaker association' },
+  diligent:    { primary: 'conscientiousness', secondary: [], note: 'C marker; no other dimension asserted' },
+  sociable:    { primary: 'extraversion',     secondary: ['agreeableness'], note: 'E marker (warmth/gregariousness); mild A is a weaker association' },
+  withdrawn:   { primary: 'extraversion',     secondary: ['neuroticism'], note: 'low-E marker; mild high N is a weaker, non-primary link' },
+  emotional:   { primary: 'neuroticism',      secondary: ['extraversion'], note: 'N marker; lower PA follows Watson & Clark 1992' },
+  fiery:       { primary: 'neuroticism',      secondary: ['agreeableness', 'extraversion'], note: 'high N + low A (irritability); approach activation is a weaker link' },
+  composed:    { primary: 'neuroticism',      secondary: ['conscientiousness'], note: 'low-N marker; mild C is a weaker association, not a primary loading' },
+  adventurous: { primary: 'openness',         secondary: ['extraversion', 'conscientiousness'], note: 'O+E marker pair; mild low C is a weaker association' },
 });
 
 /** Basic-adjective ids; deliberately disjoint from the six built-in profile ids. */

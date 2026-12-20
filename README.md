@@ -241,27 +241,49 @@ list is also available to the model via `psyche_about`, `psyche_config_query` an
    `data` (the android Data from *Star Trek*, not the word "data"), `zelda`; 红楼梦 `baoyu`,
    `baochai`, `xifeng`; 傲慢与偏见 `elizabeth`, `darcy`; 悲惨世界 `valjean`, `javert`.
 
-Basic and preset-character vectors are **engineering calibrations / creative presets** (the lexical
-hypothesis, Goldberg 1990 / Digman 1990, only licenses "an adjective can name a personality"; the
-numbers are not measured data). `name` is a display label with no weight in the core — the plugin
-never infers a real person's Big Five from a name. `name` is not an id and is never used for lookup. `config_query` echoes the active persona label and the full valid id list.
+**Basic personas are marker-based, not arbitrary.** Each adjective has one 🟢 primary Big-Five factor
+it lexically marks (Goldberg 1990; Digman 1990; Costa & McCrae 1992 facet definitions), at most two 🟡
+weaker literature-plausible links, and 🔴 engineering magnitudes. Dimensions with no supported link are
+exactly 0 — the previous all-five-dimensions fill-in was not literature-faithful. The same structure is
+exported as `BASIC_PERSONA_EVIDENCE` in `src/persona.ts`, so the 🟢/🟡/🔴 distinction is visible in code
+and machine-checked by tests (`primary` must be the largest-magnitude dimension; every nonzero
+dimension must be primary or secondary).
 
-**How a preset character vector is computed.** Each adjective maps to a calibrated vector and carries
-a hand-set centrality weight (1..3; higher = more diagnostic of the character). The vector is
+| id | 🟢 primary | 🟡 secondary | O | C | E | A | N |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `optimistic` | neuroticism (low) | extraversion, agreeableness | 0 | 0 | 0.40 | 0.20 | −0.65 |
+| `calm` | neuroticism (low) | — | 0 | 0 | 0 | 0 | −0.75 |
+| `bold` | extraversion | agreeableness (low) | 0 | 0 | 0.70 | −0.25 | 0 |
+| `gentle` | agreeableness | neuroticism (low) | 0 | 0 | 0 | 0.75 | −0.20 |
+| `curious` | openness | extraversion | 0.75 | 0 | 0.20 | 0 | 0 |
+| `diligent` | conscientiousness | — | 0 | 0.80 | 0 | 0 | 0 |
+| `sociable` | extraversion | agreeableness | 0 | 0 | 0.75 | 0.20 | 0 |
+| `withdrawn` | extraversion (low) | neuroticism | 0 | 0 | −0.75 | 0 | 0.20 |
+| `emotional` | neuroticism | extraversion (low) | 0 | 0 | −0.20 | 0 | 0.75 |
+| `fiery` | neuroticism | agreeableness (low), extraversion | 0 | 0 | 0.20 | −0.40 | 0.70 |
+| `composed` | neuroticism (low) | conscientiousness | 0 | 0.25 | 0 | 0 | −0.70 |
+| `adventurous` | openness | extraversion, conscientiousness (low) | 0.65 | −0.20 | 0.60 | 0 | 0 |
+
+`name` is a display label with no weight in the core — the plugin never infers a real person's Big Five
+from a name. `name` is not an id and is never used for lookup. `config_query` echoes the active persona
+label and the full valid id list.
+
+**How a preset character vector is computed.** Each adjective maps to a marker-based vector above and
+carries a hand-set centrality weight (1..3; higher = more diagnostic of the character). The vector is
 Σ(weight × adjective vector) / Σ(weight). `sherlock`: `curious` ×3, `calm` ×1.5, `bold` ×1.5,
 `withdrawn` ×1, `diligent` ×2 (Σw = 9):
 
 | adjective | weight | O | C | E | A | N |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| curious | 3 | 0.75 | 0.15 | 0.30 | 0.30 | 0.00 |
-| calm | 1.5 | 0.10 | 0.45 | 0.05 | 0.40 | −0.70 |
-| bold | 1.5 | 0.40 | 0.10 | 0.65 | 0.05 | −0.25 |
-| withdrawn | 1 | 0.15 | 0.20 | −0.60 | 0.20 | 0.25 |
-| diligent | 2 | 0.20 | 0.80 | 0.10 | 0.35 | −0.20 |
-| **weighted mean → `sherlock`** | **9** | **0.3944** | **0.3417** | **0.1722** | **0.2750** | **−0.1750** |
+| curious | 3 | 0.75 | 0 | 0.20 | 0 | 0 |
+| calm | 1.5 | 0 | 0 | 0 | 0 | −0.75 |
+| bold | 1.5 | 0 | 0 | 0.70 | −0.25 | 0 |
+| withdrawn | 1 | 0 | 0 | −0.75 | 0 | 0.20 |
+| diligent | 2 | 0 | 0.80 | 0 | 0 | 0 |
+| **weighted mean → `sherlock`** | **9** | **0.2500** | **0.1778** | **0.1000** | **−0.0417** | **−0.1028** |
 
-O = (3×0.75 + 1.5×0.10 + 1.5×0.40 + 1×0.15 + 2×0.20) / 9 = 3.55 / 9 = 0.3944;
-N = (3×0.00 + 1.5×(−0.70) + 1.5×(−0.25) + 1×0.25 + 2×(−0.20)) / 9 = −1.575 / 9 = −0.1750.
+O = (3×0.75 + 1.5×0 + 1.5×0 + 1×0 + 2×0) / 9 = 2.25 / 9 = 0.2500;
+N = (3×0 + 1.5×(−0.75) + 1×0.20 + 2×0) / 9 = −0.925 / 9 = −0.1028.
 Weights are engineering choices, not measured trait loadings; the arithmetic is transparent and the
 result is still **not** a measurement of any real or fictional person. A custom vector overrides it entirely.
 

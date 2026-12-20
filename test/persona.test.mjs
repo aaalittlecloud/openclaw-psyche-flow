@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   resolvePersona, isPersonaInput, personaName,
-  BASIC_PERSONAS, BASIC_PERSONA_IDS, CHARACTER_ARCHETYPES, CHARACTER_IDS,
-  PERSONA_IDS, PERSONA_ID_GROUPS,
+  BASIC_PERSONAS, BASIC_PERSONA_IDS, BASIC_PERSONA_EVIDENCE,
+  CHARACTER_ARCHETYPES, CHARACTER_IDS, PERSONA_IDS, PERSONA_ID_GROUPS,
 } from '../src/persona.ts';
 import { resolveConfig, resolveForAgent } from '../src/config.ts';
 import { validateConfigPatch } from '../src/config-patch.ts';
@@ -11,6 +11,22 @@ import { coreConfigFor } from '../src/core/index.ts';
 
 const fmt = (p) => ['openness', 'conscientiousness', 'extraversion', 'agreeableness', 'neuroticism']
   .map((k) => p[k]).join(',');
+
+test('basic personas carry visible 🟢/🟡/🔴 evidence and zero unsupported dimensions', () => {
+  const dims = ['openness', 'conscientiousness', 'extraversion', 'agreeableness', 'neuroticism'];
+  assert.deepEqual(Object.keys(BASIC_PERSONA_EVIDENCE).sort(), [...BASIC_PERSONA_IDS].sort());
+  for (const id of BASIC_PERSONA_IDS) {
+    const v = BASIC_PERSONAS[id];
+    const e = BASIC_PERSONA_EVIDENCE[id];
+    const largest = dims.reduce((best, d) => Math.abs(v[d]) > Math.abs(v[best]) ? d : best, dims[0]);
+    assert.equal(largest, e.primary, `${id}: 🟢 primary is the largest dimension`);
+    const allowed = [e.primary, ...e.secondary];
+    for (const d of dims) {
+      if (!allowed.includes(d)) assert.equal(v[d], 0, `${id}.${d} has no literature link → exactly 0`);
+    }
+    assert.ok(e.note.length > 10, `${id} has a visible rationale`);
+  }
+});
 
 test('basic personas resolve to finite Big-Five vectors with adjective label', () => {
   for (const id of BASIC_PERSONA_IDS) {
