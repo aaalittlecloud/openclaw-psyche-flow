@@ -133,25 +133,27 @@ test('behavior rules explain interpretation and priority at every tier', () => {
   }
 });
 
-/* 5b. Energy lines are per-tier and carry the constraint on the line itself. */
-test('every tier has ten energy lines; richer tiers forbid acting out rest', () => {
+/* 5b. Energy lines are per-tier brevity cues, with no invented-rest rules. */
+test('every tier has ten energy lines; low tiers ask for brevity without sleep rules', () => {
   for (const mode of ['lean', 'standard', 'max']) {
     assert.equal(ENERGY_LINES[mode].length, 10, `${mode}: ten tiers`);
   }
-  // The low-energy lines (index 0..4) must bound the voice and forbid invented
-  // rest/stop behaviour; this travels with the line, not the behavior paragraph.
-  for (const mode of ['standard', 'max']) {
-    for (const i of [0, 1]) {
-      assert.match(ENERGY_LINES[mode][i], /one short phrase/i,
-        `${mode}[${i}]: may be voiced in one short phrase`);
-      assert.match(ENERGY_LINES[mode][i], /claim you will sleep/i,
-        `${mode}[${i}]: no invented sleep/stop behaviour`);
+  // The low-energy lines (index 0..4) only ask for a short reply. No tier
+  // tells the model it may not sleep, nap, stop, quote or explain.
+  for (const mode of ['lean', 'standard', 'max']) {
+    for (const line of ENERGY_LINES[mode]) {
+      assert.doesNotMatch(line, /never claim|claim you will|doze off|stop replying|quote this line|never explain/i,
+        `${mode}: no invented-rest or meta rules`);
     }
   }
-  assert.match(ENERGY_LINES.max[0], /never explain it, quote this line/i,
-    'max: no explanation or quoting');
-  // lean stays a bare tone cue — the expanded rule belongs only to richer tiers.
-  assert.doesNotMatch(ENERGY_LINES.lean[0], /sleep|nap|explain/i);
+  for (const mode of ['standard', 'max']) {
+    for (const i of [0, 1]) {
+      assert.match(ENERGY_LINES[mode][i], /short|minimal|brief/i,
+        `${mode}[${i}]: asks for a short reply`);
+    }
+  }
+  // max is emphatic about brevity but free of sleep/nap language.
+  assert.match(ENERGY_LINES.max[0], /minimal|only what is necessary/i);
 });
 
 /* 5c. Every readout segment is differentiated across the three tiers. */
