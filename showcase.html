@@ -115,39 +115,39 @@
   <div class="card">
   <p style="margin-top:0"><strong>基础人格（单一形容词）</strong>　单形容词能命名人格，源于词法假说（Goldberg / Digman 1990）——Big Five 本就是从形容词因子分析得出的。向量为工程标定：</p>
   <p style="font-size:13.5px;color:var(--muted);line-height:1.9"><code>optimistic</code> 乐观 · <code>calm</code> 平静 · <code>bold</code> 大胆 · <code>gentle</code> 温柔 · <code>curious</code> 好奇 · <code>diligent</code> 勤奋 · <code>sociable</code> 合群 · <code>withdrawn</code> 内敛 · <code>emotional</code> 情绪化 · <code>fiery</code> 火爆 · <code>composed</code> 镇定 · <code>adventurous</code> 冒险</p>
-  <p><strong>角色人格（预设虚构角色 + 自定义）</strong>　预设角色由描述形容词的向量取平均近似；也可用 <code>{name, O, C, E, A, N}</code> 明确上报五维来自定义。全部是虚构角色，不涉及真人。<code>data</code> 是《星际迷航》中的安卓角色 Data，不是通用的「数据」一词。</p>
+  <p><strong>角色人格（预设虚构角色 + 自定义）</strong>　预设角色由描述形容词的向量<strong>加权平均</strong>近似：越能代表该角色的形容词权重越高（1..3）；也可用 <code>{name, O, C, E, A, N}</code> 明确上报五维来自定义。全部是虚构角色，不涉及真人。<code>data</code> 是《星际迷航》中的安卓角色 Data，不是通用的「数据」一词。</p>
   <table>
-    <tr><th>预设角色（唯一英文 id）</th><th>描述形容词（近似依据）</th><th>解析后的 O / C / E / A / N</th></tr>
-    <tr><td><code>sherlock</code> 福尔摩斯</td><td>好奇 · 冷静 · 大胆 · 内敛 · 勤奋</td><td>0.32 / 0.34 / 0.10 / 0.26 / −0.18</td></tr>
-    <tr><td><code>hermione</code> 赫敏</td><td>勤奋 · 好奇 · 大胆 · 合群</td><td>0.4125 / 0.3125 / 0.4375 / 0.3125 / −0.1375</td></tr>
-    <tr><td><code>hamlet</code> 哈姆雷特</td><td>情绪化 · 内敛 · 好奇 · 冷静</td><td>0.40 / 0.2125 / −0.10 / 0.3625 / 0.0375</td></tr>
-    <tr><td><code>wukong</code> 孙悟空</td><td>冒险 · 大胆 · 火爆 · 合群</td><td>0.3875 / −0.05 / 0.575 / 0.0875 / 0.125</td></tr>
-    <tr><td><code>daiyu</code> 林黛玉</td><td>情绪化 · 内敛 · 温柔 · 好奇</td><td>0.4375 / 0.175 / −0.0875 / 0.4375 / 0.175</td></tr>
-    <tr><td><code>spiderman</code> 蜘蛛侠</td><td>合群 · 温柔 · 大胆 · 勤奋</td><td>0.2875 / 0.35 / 0.3875 / 0.4125 / −0.175</td></tr>
-    <tr><td><code>data</code> Data（星际迷航）</td><td>冷静 · 勤奋 · 好奇 · 内敛</td><td>0.30 / 0.40 / −0.0375 / 0.3125 / −0.1625</td></tr>
-    <tr><td><code>zelda</code> 塞尔达</td><td>镇定 · 好奇 · 温柔 · 勤奋</td><td>0.3125 / 0.50 / 0.1625 / 0.475 / −0.2125</td></tr>
-    <tr><td><code>baoyu</code> 贾宝玉（红楼梦）</td><td>好奇 · 情绪化 · 温柔 · 合群</td><td>0.475 / 0.175 / 0.2375 / 0.525 / 0.0875</td></tr>
-    <tr><td><code>baochai</code> 薛宝钗（红楼梦）</td><td>冷静 · 勤奋 · 温柔 · 镇定 · 合群</td><td>0.18 / 0.50 / 0.22 / 0.51 / −0.33</td></tr>
-    <tr><td><code>xifeng</code> 王熙凤（红楼梦）</td><td>大胆 · 合群 · 火爆 · 勤奋</td><td>0.275 / 0.20 / 0.45 / 0.15 / 0.0625</td></tr>
-    <tr><td><code>elizabeth</code> 伊丽莎白（傲慢与偏见）</td><td>好奇 · 大胆 · 合群 · 镇定</td><td>0.375 / 0.30 / 0.45 / 0.3625 / −0.2125</td></tr>
-    <tr><td><code>darcy</code> 达西（傲慢与偏见）</td><td>内敛 · 勤奋 · 镇定 · 冷静</td><td>0.125 / 0.55 / −0.075 / 0.375 / −0.2875</td></tr>
-    <tr><td><code>valjean</code> 冉阿让（悲惨世界）</td><td>勤奋 · 温柔 · 镇定 · 合群</td><td>0.20 / 0.5125 / 0.2625 / 0.5375 / −0.2375</td></tr>
-    <tr><td><code>javert</code> 沙威（悲惨世界）</td><td>勤奋 · 镇定 · 内敛 · 火爆</td><td>0.15 / 0.3625 / 0 / 0.1875 / 0.0875</td></tr>
+    <tr><th>预设角色（唯一英文 id）</th><th>描述形容词（× 为中心度权重）</th><th>解析后的 O / C / E / A / N</th></tr>
+    <tr><td><code>sherlock</code> 福尔摩斯</td><td>好奇×3 · 冷静×1.5 · 大胆×1.5 · 内敛×1 · 勤奋×2</td><td>0.3944 / 0.3417 / 0.1722 / 0.2750 / −0.1750</td></tr>
+    <tr><td><code>hermione</code> 赫敏</td><td>勤奋×3 · 好奇×2 · 大胆×1.5 · 合群×1</td><td>0.4000 / 0.4067 / 0.3433 / 0.3033 / −0.1433</td></tr>
+    <tr><td><code>hamlet</code> 哈姆雷特</td><td>情绪化×3 · 内敛×2 · 好奇×1.5 · 冷静×1</td><td>0.4433 / 0.1633 / −0.1533 / 0.3867 / 0.2133</td></tr>
+    <tr><td><code>wukong</code> 孙悟空</td><td>冒险×2.5 · 大胆×2 · 火爆×1.5 · 合群×1.5</td><td>0.4233 / −0.0600 / 0.5833 / 0.0867 / 0.0900</td></tr>
+    <tr><td><code>daiyu</code> 林黛玉</td><td>情绪化×2.5 · 内敛×2 · 温柔×2 · 好奇×1.5</td><td>0.4281 / 0.1688 / −0.1156 / 0.4531 / 0.2125</td></tr>
+    <tr><td><code>spiderman</code> 蜘蛛侠</td><td>合群×2 · 温柔×2 · 大胆×1.5 · 勤奋×2</td><td>0.2800 / 0.3667 / 0.3700 / 0.4367 / −0.1700</td></tr>
+    <tr><td><code>data</code> Data（星际迷航）</td><td>冷静×2 · 勤奋×2 · 好奇×1.5 · 内敛×2</td><td>0.2700 / 0.4167 / −0.0600 / 0.3133 / −0.1733</td></tr>
+    <tr><td><code>zelda</code> 塞尔达</td><td>镇定×2.5 · 好奇×1.5 · 温柔×2 · 勤奋×2</td><td>0.2687 / 0.5375 / 0.1531 / 0.4906 / −0.2438</td></tr>
+    <tr><td><code>baoyu</code> 贾宝玉（红楼梦）</td><td>好奇×2 · 情绪化×2.5 · 温柔×2 · 合群×1.5</td><td>0.4938 / 0.1656 / 0.1844 / 0.5250 / 0.1312</td></tr>
+    <tr><td><code>baochai</code> 薛宝钗（红楼梦）</td><td>冷静×1.5 · 勤奋×2 · 温柔×2 · 镇定×2.5 · 合群×1</td><td>0.1639 / 0.5500 / 0.1722 / 0.5139 / −0.3444</td></tr>
+    <tr><td><code>xifeng</code> 王熙凤（红楼梦）</td><td>大胆×2 · 合群×1.5 · 火爆×2 · 勤奋×2.5</td><td>0.2687 / 0.2375 / 0.4125 / 0.1375 / 0.0563</td></tr>
+    <tr><td><code>elizabeth</code> 伊丽莎白（傲慢与偏见）</td><td>好奇×2 · 大胆×2 · 合群×1.5 · 镇定×1.5</td><td>0.4036 / 0.2750 / 0.4536 / 0.3357 / −0.2000</td></tr>
+    <tr><td><code>darcy</code> 达西（傲慢与偏见）</td><td>内敛×2.5 · 勤奋×2 · 镇定×2 · 冷静×1.5</td><td>0.1281 / 0.5344 / −0.1156 / 0.3625 / −0.2281</td></tr>
+    <tr><td><code>valjean</code> 冉阿让（悲惨世界）</td><td>勤奋×2 · 温柔×2.5 · 镇定×2 · 合群×1.5</td><td>0.1969 / 0.5188 / 0.2250 / 0.5469 / −0.2406</td></tr>
+    <tr><td><code>javert</code> 沙威（悲惨世界）</td><td>勤奋×2.5 · 镇定×2 · 内敛×1.5 · 火爆×2</td><td>0.1531 / 0.4000 / 0.0438 / 0.1969 / 0.0594</td></tr>
   </table>
 
-  <p style="margin-top:18px"><strong>Big Five 是怎么算出来的（以 <code>sherlock</code> 为例）</strong>　每个基础形容词先映射为一个标定向量，再逐维取算术平均；没有玄学，也不需要"读心"。</p>
+  <p style="margin-top:18px"><strong>Big Five 是怎么算出来的（以 <code>sherlock</code> 为例）</strong>　每个基础形容词先映射为一个标定向量，再按「中心度权重」做加权平均：Σ(权重 × 形容词向量) / Σ(权重)。核心形容词权重更高，所以更像角色；没有玄学，也不需要"读心"。</p>
   <table>
-    <tr><th>形容词</th><th>openness O</th><th>conscientiousness C</th><th>extraversion E</th><th>agreeableness A</th><th>neuroticism N</th></tr>
-    <tr><td><code>curious</code> 好奇</td><td>0.75</td><td>0.15</td><td>0.30</td><td>0.30</td><td>0.00</td></tr>
-    <tr><td><code>calm</code> 冷静</td><td>0.10</td><td>0.45</td><td>0.05</td><td>0.40</td><td>−0.70</td></tr>
-    <tr><td><code>bold</code> 大胆</td><td>0.40</td><td>0.10</td><td>0.65</td><td>0.05</td><td>−0.25</td></tr>
-    <tr><td><code>withdrawn</code> 内敛</td><td>0.15</td><td>0.20</td><td>−0.60</td><td>0.20</td><td>0.25</td></tr>
-    <tr><td><code>diligent</code> 勤奋</td><td>0.20</td><td>0.80</td><td>0.10</td><td>0.35</td><td>−0.20</td></tr>
-    <tr><td><strong>算术平均 → <code>sherlock</code></strong></td><td><strong>0.32</strong></td><td><strong>0.34</strong></td><td><strong>0.10</strong></td><td><strong>0.26</strong></td><td><strong>−0.18</strong></td></tr>
+    <tr><th>形容词</th><th>权重 w</th><th>openness O</th><th>conscientiousness C</th><th>extraversion E</th><th>agreeableness A</th><th>neuroticism N</th></tr>
+    <tr><td><code>curious</code> 好奇</td><td>3</td><td>0.75</td><td>0.15</td><td>0.30</td><td>0.30</td><td>0.00</td></tr>
+    <tr><td><code>calm</code> 冷静</td><td>1.5</td><td>0.10</td><td>0.45</td><td>0.05</td><td>0.40</td><td>−0.70</td></tr>
+    <tr><td><code>bold</code> 大胆</td><td>1.5</td><td>0.40</td><td>0.10</td><td>0.65</td><td>0.05</td><td>−0.25</td></tr>
+    <tr><td><code>withdrawn</code> 内敛</td><td>1</td><td>0.15</td><td>0.20</td><td>−0.60</td><td>0.20</td><td>0.25</td></tr>
+    <tr><td><code>diligent</code> 勤奋</td><td>2</td><td>0.20</td><td>0.80</td><td>0.10</td><td>0.35</td><td>−0.20</td></tr>
+    <tr><td><strong>加权平均 → <code>sherlock</code></strong></td><td><strong>Σw=9</strong></td><td><strong>0.3944</strong></td><td><strong>0.3417</strong></td><td><strong>0.1722</strong></td><td><strong>0.2750</strong></td><td><strong>−0.1750</strong></td></tr>
   </table>
-  <p class="sub" style="margin-top:8px">例如 O = (0.75 + 0.10 + 0.40 + 0.15 + 0.20) / 5 = 0.32；N = (0.00 − 0.70 − 0.25 + 0.25 − 0.20) / 5 = −0.18。这是<strong>工程标定 + 透明算术</strong>，不是对任何真实或虚构人物的测量；形容词→向量取自词法假说（Goldberg / Digman 1990）的方向，数值本身是标定值。</p>
+  <p class="sub" style="margin-top:8px">例如 O = (3×0.75 + 1.5×0.10 + 1.5×0.40 + 1×0.15 + 2×0.20) / 9 = 3.55 / 9 = 0.3944；N = (3×0.00 + 1.5×(−0.70) + 1.5×(−0.25) + 1×0.25 + 2×(−0.20)) / 9 = −1.575 / 9 = −0.1750。权重是工程选择，不是实测载荷；这是<strong>加权工程标定 + 透明算术</strong>，不是对任何真实或虚构人物的测量。</p>
   <div class="note" style="margin-bottom:0">
-    <strong>科学边界：</strong>预设角色向量是「形容词→向量」加「角色→形容词」两层工程标定的<strong>创作预设</strong>，不是对任何角色的测量。插件绝不从人物名字推断真人性格——自定义角色的五维必须由你或 agent 明确上报。
+    <strong>科学边界：</strong>预设角色向量是「形容词→向量」+「角色→形容词及权重」两层工程标定的<strong>创作预设</strong>，加权平均不是实测载荷，也不是对任何角色的测量。插件绝不从人物名字推断真人性格——自定义角色的五维必须由你或 agent 明确上报。
   </div>
   </div>
 

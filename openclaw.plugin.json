@@ -66,7 +66,7 @@
         "description": "Capability switch: whether the agent MAY use stickers/emoji. No frequency or emotional prediction."
       },
       "personality": {
-        "description": "One persona at a time. The id form is exactly ONE lowercase English id from the enum below; Chinese names, multi-word spellings and display labels are not ids. The object form is a Big Five vector with all five dimensions and an optional display name label (not an id). Presets are creative approximations, not measurements.",
+        "description": "One persona at a time. The id form is exactly ONE lowercase English id from the enum below; Chinese names, multi-word spellings and display labels are not ids. The object form is a Big Five vector with all five dimensions and an optional display name label (not an id). Preset character vectors are weighted means of descriptive-adjective vectors (more central adjectives count more); creative presets, not measurements.",
         "oneOf": [
           {
             "type": "string",

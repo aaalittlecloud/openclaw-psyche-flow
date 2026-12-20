@@ -46,54 +46,64 @@ export const BASIC_PERSONA_IDS: readonly string[] = Object.freeze(Object.keys(BA
 
 /**
  * Preset CHARACTER personas — well-known FICTIONAL figures only (no real
- * people). Each is approximated by a short list of descriptive adjectives; its
- * vector is the mean of those adjectives' vectors. This is TWO layers of
- * engineering calibration (adjective→vector, then character→adjectives) and is
- * a CREATIVE PRESET, not a measurement of any character. A model/user may
+ * people). Each is approximated by a WEIGHTED mean of descriptive adjective
+ * vectors: a weight is that adjective's centrality to the character (how
+ * diagnostic it is), on an engineering 1..3 scale. The vector is
+ * Σ(weight × adjective vector) / Σ(weight). This is TWO layers of engineering
+ * calibration (adjective→vector, then character→adjective weights) and is a
+ * CREATIVE PRESET, not a measurement of any character. A model/user may
  * override it at any time by supplying { name, O,C,E,A,N } explicitly.
  */
+/** adjective id → centrality weight (1..3, higher = more diagnostic). */
+export type WeightedAdjectives = Readonly<Record<string, number>>;
+
+/** Contextual helper: each adjective map is checked as WeightedAdjectives. */
+const weights = (map: WeightedAdjectives): WeightedAdjectives => map;
+
 export interface CharacterArchetype {
   /** The ONE accepted id: a lowercase English word. */
   id: string;
   /** Display label shown by config_query; never an accepted id. */
   label: string;
-  adjectives: readonly string[];
+  adjectives: WeightedAdjectives;
 }
 
 export const CHARACTER_ARCHETYPES: readonly CharacterArchetype[] = Object.freeze([
-  { id: 'sherlock', label: '福尔摩斯 (Sherlock Holmes)', adjectives: ['curious', 'calm', 'bold', 'withdrawn', 'diligent'] },
-  { id: 'hermione', label: '赫敏 (Hermione Granger)', adjectives: ['diligent', 'curious', 'bold', 'sociable'] },
-  { id: 'hamlet', label: '哈姆雷特 (Hamlet)', adjectives: ['emotional', 'withdrawn', 'curious', 'calm'] },
-  { id: 'wukong', label: '孙悟空 (Sun Wukong)', adjectives: ['adventurous', 'bold', 'fiery', 'sociable'] },
-  { id: 'daiyu', label: '林黛玉 (Lin Daiyu)', adjectives: ['emotional', 'withdrawn', 'gentle', 'curious'] },
-  { id: 'spiderman', label: '蜘蛛侠 (Spider-Man)', adjectives: ['sociable', 'gentle', 'bold', 'diligent'] },
-  { id: 'data', label: 'Data (Star Trek android)', adjectives: ['calm', 'diligent', 'curious', 'withdrawn'] },
-  { id: 'zelda', label: '塞尔达 (Zelda)', adjectives: ['composed', 'curious', 'gentle', 'diligent'] },
+  { id: 'sherlock', label: '福尔摩斯 (Sherlock Holmes)', adjectives: weights({ curious: 3, calm: 1.5, bold: 1.5, withdrawn: 1, diligent: 2 }),},
+  { id: 'hermione', label: '赫敏 (Hermione Granger)', adjectives: weights({ diligent: 3, curious: 2, bold: 1.5, sociable: 1 }),},
+  { id: 'hamlet', label: '哈姆雷特 (Hamlet)', adjectives: weights({ emotional: 3, withdrawn: 2, curious: 1.5, calm: 1 }),},
+  { id: 'wukong', label: '孙悟空 (Sun Wukong)', adjectives: weights({ adventurous: 2.5, bold: 2, fiery: 1.5, sociable: 1.5 }),},
+  { id: 'daiyu', label: '林黛玉 (Lin Daiyu)', adjectives: weights({ emotional: 2.5, withdrawn: 2, gentle: 2, curious: 1.5 }),},
+  { id: 'spiderman', label: '蜘蛛侠 (Spider-Man)', adjectives: weights({ sociable: 2, gentle: 2, bold: 1.5, diligent: 2 }),},
+  { id: 'data', label: 'Data (Star Trek android)', adjectives: weights({ calm: 2, diligent: 2, curious: 1.5, withdrawn: 2 }),},
+  { id: 'zelda', label: '塞尔达 (Zelda)', adjectives: weights({ composed: 2.5, curious: 1.5, gentle: 2, diligent: 2 }),},
   // 红楼梦
-  { id: 'baoyu', label: '贾宝玉 (Jia Baoyu)', adjectives: ['curious', 'emotional', 'gentle', 'sociable'] },
-  { id: 'baochai', label: '薛宝钗 (Xue Baochai)', adjectives: ['calm', 'diligent', 'gentle', 'composed', 'sociable'] },
-  { id: 'xifeng', label: '王熙凤 (Wang Xifeng)', adjectives: ['bold', 'sociable', 'fiery', 'diligent'] },
+  { id: 'baoyu', label: '贾宝玉 (Jia Baoyu)', adjectives: weights({ curious: 2, emotional: 2.5, gentle: 2, sociable: 1.5 }),},
+  { id: 'baochai', label: '薛宝钗 (Xue Baochai)', adjectives: weights({ calm: 1.5, diligent: 2, gentle: 2, composed: 2.5, sociable: 1 }),},
+  { id: 'xifeng', label: '王熙凤 (Wang Xifeng)', adjectives: weights({ bold: 2, sociable: 1.5, fiery: 2, diligent: 2.5 }),},
   // 傲慢与偏见
-  { id: 'elizabeth', label: '伊丽莎白 (Elizabeth Bennet)', adjectives: ['curious', 'bold', 'sociable', 'composed'] },
-  { id: 'darcy', label: '达西 (Mr. Darcy)', adjectives: ['withdrawn', 'diligent', 'composed', 'calm'] },
+  { id: 'elizabeth', label: '伊丽莎白 (Elizabeth Bennet)', adjectives: weights({ curious: 2, bold: 2, sociable: 1.5, composed: 1.5 }),},
+  { id: 'darcy', label: '达西 (Mr. Darcy)', adjectives: weights({ withdrawn: 2.5, diligent: 2, composed: 2, calm: 1.5 }),},
   // 悲惨世界
-  { id: 'valjean', label: '冉阿让 (Jean Valjean)', adjectives: ['diligent', 'gentle', 'composed', 'sociable'] },
-  { id: 'javert', label: '沙威 (Inspector Javert)', adjectives: ['diligent', 'composed', 'withdrawn', 'fiery'] },
+  { id: 'valjean', label: '冉阿让 (Jean Valjean)', adjectives: weights({ diligent: 2, gentle: 2.5, composed: 2, sociable: 1.5 }),},
+  { id: 'javert', label: '沙威 (Inspector Javert)', adjectives: weights({ diligent: 2.5, composed: 2, withdrawn: 1.5, fiery: 2 }),},
 ]);
 
-function characterVector(adjectives: readonly string[]): BigFive {
+function characterVector(adjectives: WeightedAdjectives): BigFive {
   const out = { openness: 0, conscientiousness: 0, extraversion: 0, agreeableness: 0, neuroticism: 0 };
-  const list = adjectives.filter((a) => BASIC_PERSONAS[a]);
-  if (list.length === 0) return out;
-  for (const a of list) {
+  let total = 0;
+  for (const [a, w] of Object.entries(adjectives)) {
     const v = BASIC_PERSONAS[a];
-    out.openness += v.openness;
-    out.conscientiousness += v.conscientiousness;
-    out.extraversion += v.extraversion;
-    out.agreeableness += v.agreeableness;
-    out.neuroticism += v.neuroticism;
+    if (!v || !Number.isFinite(w) || w <= 0) continue;
+    total += w;
+    out.openness += w * v.openness;
+    out.conscientiousness += w * v.conscientiousness;
+    out.extraversion += w * v.extraversion;
+    out.agreeableness += w * v.agreeableness;
+    out.neuroticism += w * v.neuroticism;
   }
-  for (const k of Object.keys(out) as (keyof BigFive)[]) out[k] = +(out[k] / list.length).toFixed(4);
+  if (total === 0) return out;
+  for (const k of Object.keys(out) as (keyof BigFive)[]) out[k] = +(out[k] / total).toFixed(4);
   return out;
 }
 

@@ -235,7 +235,7 @@ list is also available to the model via `psyche_about`, `psyche_config_query` an
 1. **Profile** — one of the six names above.
 2. **Basic persona** — a single adjective: `optimistic`, `calm`, `bold`, `gentle`, `curious`,
    `diligent`, `sociable`, `withdrawn`, `emotional`, `fiery`, `composed`, `adventurous`.
-3. **Character persona** — a preset fictional figure approximated from descriptive adjectives, or a
+3. **Character persona** — a preset fictional figure approximated by a weighted mean of descriptive-adjective vectors, or a
    fully custom `{ "name": "...", "O":…, "C":…, "E":…, "A":…, "N":… }` whose five numbers are
    reported explicitly. Presets: `sherlock`, `hermione`, `hamlet`, `wukong`, `daiyu`, `spiderman`,
    `data` (the android Data from *Star Trek*, not the word "data"), `zelda`; 红楼梦 `baoyu`,
@@ -246,20 +246,24 @@ hypothesis, Goldberg 1990 / Digman 1990, only licenses "an adjective can name a 
 numbers are not measured data). `name` is a display label with no weight in the core — the plugin
 never infers a real person's Big Five from a name. `name` is not an id and is never used for lookup. `config_query` echoes the active persona label and the full valid id list.
 
-**How a preset character vector is computed.** Each adjective maps to a calibrated vector, then the
-five dimensions are averaged. `sherlock` = mean of `curious`, `calm`, `bold`, `withdrawn`, `diligent`:
+**How a preset character vector is computed.** Each adjective maps to a calibrated vector and carries
+a hand-set centrality weight (1..3; higher = more diagnostic of the character). The vector is
+Σ(weight × adjective vector) / Σ(weight). `sherlock`: `curious` ×3, `calm` ×1.5, `bold` ×1.5,
+`withdrawn` ×1, `diligent` ×2 (Σw = 9):
 
-| adjective | O | C | E | A | N |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| curious | 0.75 | 0.15 | 0.30 | 0.30 | 0.00 |
-| calm | 0.10 | 0.45 | 0.05 | 0.40 | −0.70 |
-| bold | 0.40 | 0.10 | 0.65 | 0.05 | −0.25 |
-| withdrawn | 0.15 | 0.20 | −0.60 | 0.20 | 0.25 |
-| diligent | 0.20 | 0.80 | 0.10 | 0.35 | −0.20 |
-| **mean → `sherlock`** | **0.32** | **0.34** | **0.10** | **0.26** | **−0.18** |
+| adjective | weight | O | C | E | A | N |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| curious | 3 | 0.75 | 0.15 | 0.30 | 0.30 | 0.00 |
+| calm | 1.5 | 0.10 | 0.45 | 0.05 | 0.40 | −0.70 |
+| bold | 1.5 | 0.40 | 0.10 | 0.65 | 0.05 | −0.25 |
+| withdrawn | 1 | 0.15 | 0.20 | −0.60 | 0.20 | 0.25 |
+| diligent | 2 | 0.20 | 0.80 | 0.10 | 0.35 | −0.20 |
+| **weighted mean → `sherlock`** | **9** | **0.3944** | **0.3417** | **0.1722** | **0.2750** | **−0.1750** |
 
-For example O = (0.75 + 0.10 + 0.40 + 0.15 + 0.20) / 5 = 0.32; N = (0.00 − 0.70 − 0.25 + 0.25 − 0.20) / 5 = −0.18.
-This is transparent arithmetic over calibrated adjectives, **not** a measurement of any real or fictional person.
+O = (3×0.75 + 1.5×0.10 + 1.5×0.40 + 1×0.15 + 2×0.20) / 9 = 3.55 / 9 = 0.3944;
+N = (3×0.00 + 1.5×(−0.70) + 1.5×(−0.25) + 1×0.25 + 2×(−0.20)) / 9 = −1.575 / 9 = −0.1750.
+Weights are engineering choices, not measured trait loadings; the arithmetic is transparent and the
+result is still **not** a measurement of any real or fictional person. A custom vector overrides it entirely.
 
 ```json
 { "personality": "sherlock" }

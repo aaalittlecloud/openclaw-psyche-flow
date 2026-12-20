@@ -23,12 +23,18 @@ test('basic personas resolve to finite Big-Five vectors with adjective label', (
   }
 });
 
-test('preset characters are adjective means, labeled, and disjoint from basic ids', () => {
+test('preset characters are weighted adjective means, labeled, and disjoint from basic ids', () => {
   for (const c of CHARACTER_ARCHETYPES) {
     const r = resolvePersona(c.id);
     assert.equal(r.kind, 'character', `${c.id} is character`);
     assert.equal(r.label, c.label);
     assert.equal(Object.hasOwn(c, 'aliases'), false, `${c.id} has no aliases`);
+    const entries = Object.entries(c.adjectives);
+    assert.ok(entries.length >= 3, `${c.id} has enough adjectives`);
+    for (const [a, w] of entries) {
+      assert.ok(BASIC_PERSONAS[a], `${c.id}.${a} is a known basic adjective`);
+      assert.ok(Number.isFinite(w) && w >= 1 && w <= 3, `${c.id}.${a} weight in 1..3`);
+    }
   }
   for (const id of CHARACTER_IDS) {
     assert.ok(!BASIC_PERSONA_IDS.includes(id), `${id} not colliding with basic ids`);
@@ -64,14 +70,27 @@ test('classic literature characters are registered and data is the Star Trek and
   assert.equal(resolvePersona('sherlock').label, '福尔摩斯 (Sherlock Holmes)');
 });
 
-test('character vector is the mean of its adjectives (transparent approximation)', () => {
-  const c = CHARACTER_ARCHETYPES.find((x) => x.id === 'wukong');
-  const r = resolvePersona('wukong');
+test('character vector is Σ(weight × adjective) / Σ(weight), for every preset', () => {
   const dims = ['openness', 'conscientiousness', 'extraversion', 'agreeableness', 'neuroticism'];
-  for (const d of dims) {
-    const mean = c.adjectives.reduce((s, a) => s + BASIC_PERSONAS[a][d], 0) / c.adjectives.length;
-    assert.ok(Math.abs(r.vector[d] - mean) < 1e-3, `${d} equals adjective mean`);
+  for (const c of CHARACTER_ARCHETYPES) {
+    const r = resolvePersona(c.id);
+    const entries = Object.entries(c.adjectives);
+    const total = entries.reduce((s, [, w]) => s + w, 0);
+    for (const d of dims) {
+      const weighted = entries.reduce((s, [a, w]) => s + w * BASIC_PERSONAS[a][d], 0) / total;
+      assert.ok(Math.abs(r.vector[d] - weighted) < 1e-3, `${c.id}.${d} equals the weighted mean`);
+    }
   }
+});
+
+test('centrality weights actually change the result (not a disguised simple mean)', () => {
+  const c = CHARACTER_ARCHETYPES.find((x) => x.id === 'sherlock');
+  const entries = Object.entries(c.adjectives);
+  const total = entries.reduce((s, [, w]) => s + w, 0);
+  const plainOpenness = entries.reduce((s, [a]) => s + BASIC_PERSONAS[a].openness, 0) / entries.length;
+  const weightedOpenness = entries.reduce((s, [a, w]) => s + w * BASIC_PERSONAS[a].openness, 0) / total;
+  assert.notEqual(+weightedOpenness.toFixed(4), +plainOpenness.toFixed(4), 'curious weight 3 shifts openness');
+  assert.equal(resolvePersona('sherlock').vector.openness, +weightedOpenness.toFixed(4));
 });
 
 test('custom named character reports its own numbers; name never changes the vector', () => {
