@@ -43,3 +43,5 @@ reports/
 # local simulation / showcase, not part of the plugin source
 showcase.html
 scripts/simulate-3days.mjs
+
+prompt-explorer.html
