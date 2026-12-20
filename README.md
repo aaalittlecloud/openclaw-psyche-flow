@@ -196,6 +196,13 @@ spellings and display labels are not ids. The full closed list is exposed to the
   罪与罚/安娜·卡列尼娜 `raskolnikov`/`anna`; 飘/了不起的盖茨比 `scarlett`/`gatsby`;
   1984/巴黎圣母院 `winston`/`quasimodo`.
 
+**Character personas do not supply a persona prompt.** Setting a personality only loads a Big-Five
+vector that re-derives the model parameters — it never injects "you are X" role-play text, a
+description of the character, or any name/lore into the context. The active label is visible only
+in the read-only `psyche_config_query` result; the injected block carries state readouts (mood,
+energy, friction, relation) and no character narrative. To role-play a character, give the agent
+a separate system prompt — this plugin only shapes inner-state dynamics.
+
 | Whole-vector preset | O | C | E | A | N | Character |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
 | `moderate` (default) | .20 | .30 | .15 | .25 | −.15 | Nonzero mild baseline |

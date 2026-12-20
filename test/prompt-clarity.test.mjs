@@ -66,6 +66,28 @@ test('config_query explains host sender inheritance', async () => {
   assert.match(text, /Age: unset \(optional — no action needed\)/);
 });
 
+/* 2b. A persona is a vector, not role-play text in the injected block. */
+test('injection never carries persona name or role-play text', () => {
+  const cfg = resolveConfig({ whitelist: ['x'], timezone: 'UTC', personality: 'sherlock' });
+  const state = defaultAgentState('x', cfg);
+  const out = renderInjection(state, cfg, Date.now(), {
+    core: {
+      ...state.core,
+      intensities: {},
+      applied: 0,
+      ignored: 0,
+      coreAffect: { valence: 0, arousal: 0 },
+      state: { ...state.core, friction: 0 },
+    },
+    displaySleepiness: 50,
+    regulation: null,
+    relation: null,
+  });
+  assert.equal(cfg.personaLabel, 'Sherlock Holmes', 'label exists in config only');
+  assert.doesNotMatch(out, /Sherlock|Holmes/i, 'no persona label in injected text');
+  assert.doesNotMatch(out, /\byou are\b/i, 'no role-play instruction');
+});
+
 /* 3. Empty schedule is a negative statement, not an activity entity. */
 test('injection states no scheduled activity without naming an entity', () => {
   const cfg = resolveConfig({ whitelist: ['x'], timezone: 'UTC' });

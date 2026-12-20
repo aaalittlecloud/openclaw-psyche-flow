@@ -131,6 +131,21 @@ test('psyche_config_query reports the core model and resolved rates', async () =
   assert.equal(text.includes('disgustCfg'), false);
 });
 
+test('config_query rounds half-lives so binary float tails never leak', async () => {
+  // moderate produces raw values like 0.17450000000000002 and 3.9599999999999995.
+  const f = fixture({ personality: 'moderate' });
+  const r = await runTool(f, 'psyche_config_query');
+  assert.equal(r.details.ok, true);
+  const text = r.content[0].text;
+  // Every printed half-life is `h=<number>h` or `half-life <number>h`, at most 2 decimals.
+  const printed = [...text.matchAll(/(?:h=|half-life )([0-9.]+)h/g)].map((m) => m[1]);
+  assert.ok(printed.length > 0, 'half-lives are printed');
+  for (const v of printed) {
+    assert.match(v, /^\d+(\.\d{1,2})?$/, `half-life ${v} has no float tail`);
+  }
+  assert.equal(text.includes('0000000'), false, 'no binary float tail anywhere');
+});
+
 test('psyche_schedule_set/query round-trip an agent schedule', async () => {
   const f = fixture();
   const add = await runTool(f, 'psyche_schedule_set', {
