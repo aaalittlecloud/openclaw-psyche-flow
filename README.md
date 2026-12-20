@@ -605,4 +605,4 @@ normalization, cross-turn regulation/support, replay determinism and manifest al
 
 ## License
 
-MIT — see [LICENSE](LICENSE). Author [aaaLittleCloud](https://github.com/aaaLittleCloud/openclaw-psyche-flow).
+MIT — see [LICENSE](LICENSE). Author [aaalittlecloud](https://github.com/aaalittlecloud/openclaw-psyche-flow).

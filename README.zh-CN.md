@@ -525,4 +525,4 @@ openclaw plugins inspect psyche-flow --runtime --json
 
 ## 许可证
 
-MIT — 见 [LICENSE](LICENSE)。作者 [aaaLittleCloud](https://github.com/aaaLittleCloud/openclaw-psyche-flow)。
+MIT — 见 [LICENSE](LICENSE)。作者 [aaalittlecloud](https://github.com/aaalittlecloud/openclaw-psyche-flow)。

@@ -4,14 +4,14 @@
   "type": "module",
   "description": "Living inner state for OpenClaw agents: Plutchik emotions in logit space, two-process sleepiness, an independent friction scalar, a daily schedule, cron events and partner-specific relational style, injected each turn and driven by eleven model tools.",
   "license": "MIT",
-  "author": "aaaLittleCloud",
+  "author": "aaalittlecloud",
   "repository": {
     "type": "git",
-    "url": "https://github.com/aaaLittleCloud/openclaw-psyche-flow.git"
+    "url": "https://github.com/aaalittlecloud/openclaw-psyche-flow.git"
   },
-  "homepage": "https://github.com/aaaLittleCloud/openclaw-psyche-flow#readme",
+  "homepage": "https://github.com/aaalittlecloud/openclaw-psyche-flow#readme",
   "bugs": {
-    "url": "https://github.com/aaaLittleCloud/openclaw-psyche-flow/issues"
+    "url": "https://github.com/aaalittlecloud/openclaw-psyche-flow/issues"
   },
   "engines": {
     "node": ">=24.16.0 <25 || >=26.1.0"
