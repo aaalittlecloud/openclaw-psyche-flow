@@ -534,7 +534,7 @@ export function rollEvents(state: AgentState, config: RandomEventsConfigLike, no
       if (Number.isFinite(eff.endsAt) && eff.endsAt > to) eff.endsAt = to;
     }
   }
-  // Newly fired effects are appended after the retired ones; expireEffects drops the retired ones.
+  // Newly fired effects are appended after effects retired this round; expireEffects drops expired effects.
   for (const f of fired) rec.effects.push(f.effect);
   return { fired, activeEffects: rec.effects, eventLastHit: rec.hits, eventLastMinute: rec.minutes };
 }
