@@ -1,8 +1,9 @@
 /**
  * Host-layer persona ids — mutually exclusive ways to name ONE Big-Five vector:
- * a built-in profile, a single-adjective basic persona, or a character (preset
- * or explicitly reported). The core stays untouched: it only ever sees a
- * five-dimension vector. This module is pure translation at the boundary.
+ * a basic persona (whole-vector preset or adjective marker), a character
+ * persona (frozen vector), or an explicitly reported vector. The core stays
+ * untouched: it only ever sees a five-dimension vector. This module is pure
+ * translation at the boundary.
  *
  * Every string persona has exactly ONE canonical id: a lowercase English word.
  * Chinese names, display labels and multi-word spellings are NOT ids and are
@@ -83,23 +84,21 @@ export const BASIC_PERSONA_EVIDENCE: Readonly<Record<string, BasicPersonaEvidenc
   adventurous: { primary: 'openness',         secondary: ['extraversion', 'conscientiousness'], note: 'O+E marker pair; mild low C is a weaker association' },
 });
 
-/** Basic-adjective ids; deliberately disjoint from the six built-in profile ids. */
+/** Adjective-marker ids; disjoint from the six whole-vector basic persona ids. */
 export const BASIC_PERSONA_IDS: readonly string[] = Object.freeze(Object.keys(BASIC_PERSONAS));
 
 /**
- * Preset CHARACTER personas — well-known FICTIONAL figures only (no real
- * people). Each is approximated by a WEIGHTED mean of descriptive adjective
- * vectors: a weight is that adjective's centrality to the character (how
- * diagnostic it is), on an engineering 1..3 scale. The vector is
- * Σ(weight × adjective vector) / Σ(weight). This is TWO layers of engineering
- * calibration (adjective→vector, then character→adjective weights) and is a
- * CREATIVE PRESET, not a measurement of any character. A model/user may
- * override it at any time by supplying { name, O,C,E,A,N } explicitly.
+ * CHARACTER personas — well-known FICTIONAL figures only (no real people).
+ * Their Big-Five vectors are CALIBRATION CONSTANTS: computed once offline from
+ * the adjective vectors and centrality weights recorded in `CHARACTER_DERIVATION`,
+ * then frozen here. Resolution performs no arithmetic and no re-derivation.
+ * These are CREATIVE PRESETS, not measurements of any character. A model/user
+ * may override at any time by supplying { name, O,C,E,A,N } explicitly.
  */
 /** adjective id → centrality weight (1..3, higher = more diagnostic). */
 export type WeightedAdjectives = Readonly<Record<string, number>>;
 
-/** Contextual helper: each adjective map is checked as WeightedAdjectives. */
+/** Contextual helper for the derivation record. */
 const weights = (map: WeightedAdjectives): WeightedAdjectives => map;
 
 export interface CharacterArchetype {
@@ -107,47 +106,53 @@ export interface CharacterArchetype {
   id: string;
   /** Display label shown by config_query; never an accepted id. */
   label: string;
-  adjectives: WeightedAdjectives;
+  /** Frozen vector — the only thing the core consumes. */
+  vector: Readonly<BigFive>;
 }
 
 export const CHARACTER_ARCHETYPES: readonly CharacterArchetype[] = Object.freeze([
-  { id: 'sherlock', label: '福尔摩斯 (Sherlock Holmes)', adjectives: weights({ curious: 3, calm: 1.5, bold: 1.5, withdrawn: 1, diligent: 2 }),},
-  { id: 'hermione', label: '赫敏 (Hermione Granger)', adjectives: weights({ diligent: 3, curious: 2, bold: 1.5, sociable: 1 }),},
-  { id: 'hamlet', label: '哈姆雷特 (Hamlet)', adjectives: weights({ emotional: 3, withdrawn: 2, curious: 1.5, calm: 1 }),},
-  { id: 'wukong', label: '孙悟空 (Sun Wukong)', adjectives: weights({ adventurous: 2.5, bold: 2, fiery: 1.5, sociable: 1.5 }),},
-  { id: 'daiyu', label: '林黛玉 (Lin Daiyu)', adjectives: weights({ emotional: 2.5, withdrawn: 2, gentle: 2, curious: 1.5 }),},
-  { id: 'spiderman', label: '蜘蛛侠 (Spider-Man)', adjectives: weights({ sociable: 2, gentle: 2, bold: 1.5, diligent: 2 }),},
-  { id: 'data', label: 'Data (Star Trek android)', adjectives: weights({ calm: 2, diligent: 2, curious: 1.5, withdrawn: 2 }),},
-  { id: 'zelda', label: '塞尔达 (Zelda)', adjectives: weights({ composed: 2.5, curious: 1.5, gentle: 2, diligent: 2 }),},
+  { id: 'sherlock', label: '福尔摩斯 (Sherlock Holmes)', vector: { openness: 0.25, conscientiousness: 0.1778, extraversion: 0.1, agreeableness: -0.0417, neuroticism: -0.1028 } },
+  { id: 'hermione', label: '赫敏 (Hermione Granger)', vector: { openness: 0.2, conscientiousness: 0.32, extraversion: 0.2933, agreeableness: -0.0233, neuroticism: 0 } },
+  { id: 'hamlet', label: '哈姆雷特 (Hamlet)', vector: { openness: 0.15, conscientiousness: 0, extraversion: -0.24, agreeableness: 0, neuroticism: 0.2533 } },
+  { id: 'wukong', label: '孙悟空 (Sun Wukong)', vector: { openness: 0.2167, conscientiousness: -0.0667, extraversion: 0.5767, agreeableness: -0.1067, neuroticism: 0.14 } },
+  { id: 'daiyu', label: '林黛玉 (Lin Daiyu)', vector: { openness: 0.1406, conscientiousness: 0, extraversion: -0.2125, agreeableness: 0.1875, neuroticism: 0.2344 } },
+  { id: 'spiderman', label: '蜘蛛侠 (Spider-Man)', vector: { openness: 0, conscientiousness: 0.2133, extraversion: 0.34, agreeableness: 0.2033, neuroticism: -0.0533 } },
+  { id: 'data', label: 'Data (Star Trek android)', vector: { openness: 0.15, conscientiousness: 0.2133, extraversion: -0.16, agreeableness: 0, neuroticism: -0.1467 } },
+  { id: 'zelda', label: '塞尔达 (Zelda)', vector: { openness: 0.1406, conscientiousness: 0.2781, extraversion: 0.0375, agreeableness: 0.1875, neuroticism: -0.2687 } },
   // 红楼梦
-  { id: 'baoyu', label: '贾宝玉 (Jia Baoyu)', adjectives: weights({ curious: 2, emotional: 2.5, gentle: 2, sociable: 1.5 }),},
-  { id: 'baochai', label: '薛宝钗 (Xue Baochai)', adjectives: weights({ calm: 1.5, diligent: 2, gentle: 2, composed: 2.5, sociable: 1 }),},
-  { id: 'xifeng', label: '王熙凤 (Wang Xifeng)', adjectives: weights({ bold: 2, sociable: 1.5, fiery: 2, diligent: 2.5 }),},
+  { id: 'baoyu', label: '贾宝玉 (Jia Baoyu)', vector: { openness: 0.1875, conscientiousness: 0, extraversion: 0.1281, agreeableness: 0.225, neuroticism: 0.1844 } },
+  { id: 'baochai', label: '薛宝钗 (Xue Baochai)', vector: { openness: 0, conscientiousness: 0.2472, extraversion: 0.0833, agreeableness: 0.1889, neuroticism: -0.3639 } },
+  { id: 'xifeng', label: '王熙凤 (Wang Xifeng)', vector: { openness: 0, conscientiousness: 0.25, extraversion: 0.3656, agreeableness: -0.125, neuroticism: 0.175 } },
   // 傲慢与偏见
-  { id: 'elizabeth', label: '伊丽莎白 (Elizabeth Bennet)', adjectives: weights({ curious: 2, bold: 2, sociable: 1.5, composed: 1.5 }),},
-  { id: 'darcy', label: '达西 (Mr. Darcy)', adjectives: weights({ withdrawn: 2.5, diligent: 2, composed: 2, calm: 1.5 }),},
+  { id: 'elizabeth', label: '伊丽莎白 (Elizabeth Bennet)', vector: { openness: 0.2143, conscientiousness: 0.0536, extraversion: 0.4179, agreeableness: -0.0286, neuroticism: -0.15 } },
+  { id: 'darcy', label: '达西 (Mr. Darcy)', vector: { openness: 0, conscientiousness: 0.2625, extraversion: -0.2344, agreeableness: 0, neuroticism: -0.2531 } },
   // 悲惨世界
-  { id: 'valjean', label: '冉阿让 (Jean Valjean)', adjectives: weights({ diligent: 2, gentle: 2.5, composed: 2, sociable: 1.5 }),},
-  { id: 'javert', label: '沙威 (Inspector Javert)', adjectives: weights({ diligent: 2.5, composed: 2, withdrawn: 1.5, fiery: 2 }),},
+  { id: 'valjean', label: '冉阿让 (Jean Valjean)', vector: { openness: 0, conscientiousness: 0.2625, extraversion: 0.1406, agreeableness: 0.2719, neuroticism: -0.2375 } },
+  { id: 'javert', label: '沙威 (Inspector Javert)', vector: { openness: 0, conscientiousness: 0.3125, extraversion: -0.0906, agreeableness: -0.1, neuroticism: 0.0375 } },
 ]);
 
-function characterVector(adjectives: WeightedAdjectives): BigFive {
-  const out = { openness: 0, conscientiousness: 0, extraversion: 0, agreeableness: 0, neuroticism: 0 };
-  let total = 0;
-  for (const [a, w] of Object.entries(adjectives)) {
-    const v = BASIC_PERSONAS[a];
-    if (!v || !Number.isFinite(w) || w <= 0) continue;
-    total += w;
-    out.openness += w * v.openness;
-    out.conscientiousness += w * v.conscientiousness;
-    out.extraversion += w * v.extraversion;
-    out.agreeableness += w * v.agreeableness;
-    out.neuroticism += w * v.neuroticism;
-  }
-  if (total === 0) return out;
-  for (const k of Object.keys(out) as (keyof BigFive)[]) out[k] = +(out[k] / total).toFixed(4);
-  return out;
-}
+/**
+ * Offline derivation record for the frozen vectors above: how each character
+ * was calibrated from adjective vectors and centrality weights. NOT used at
+ * runtime; tests verify the frozen values still match this record.
+ */
+export const CHARACTER_DERIVATION: Readonly<Record<string, WeightedAdjectives>> = Object.freeze({
+  sherlock: weights({ curious: 3, calm: 1.5, bold: 1.5, withdrawn: 1, diligent: 2 }),
+  hermione: weights({ diligent: 3, curious: 2, bold: 1.5, sociable: 1 }),
+  hamlet: weights({ emotional: 3, withdrawn: 2, curious: 1.5, calm: 1 }),
+  wukong: weights({ adventurous: 2.5, bold: 2, fiery: 1.5, sociable: 1.5 }),
+  daiyu: weights({ emotional: 2.5, withdrawn: 2, gentle: 2, curious: 1.5 }),
+  spiderman: weights({ sociable: 2, gentle: 2, bold: 1.5, diligent: 2 }),
+  data: weights({ calm: 2, diligent: 2, curious: 1.5, withdrawn: 2 }),
+  zelda: weights({ composed: 2.5, curious: 1.5, gentle: 2, diligent: 2 }),
+  baoyu: weights({ curious: 2, emotional: 2.5, gentle: 2, sociable: 1.5 }),
+  baochai: weights({ calm: 1.5, diligent: 2, gentle: 2, composed: 2.5, sociable: 1 }),
+  xifeng: weights({ bold: 2, sociable: 1.5, fiery: 2, diligent: 2.5 }),
+  elizabeth: weights({ curious: 2, bold: 2, sociable: 1.5, composed: 1.5 }),
+  darcy: weights({ withdrawn: 2.5, diligent: 2, composed: 2, calm: 1.5 }),
+  valjean: weights({ diligent: 2, gentle: 2.5, composed: 2, sociable: 1.5 }),
+  javert: weights({ diligent: 2.5, composed: 2, withdrawn: 1.5, fiery: 2 }),
+});
 
 const CHARACTER_BY_ID: ReadonlyMap<string, CharacterArchetype> = new Map(
   CHARACTER_ARCHETYPES.map((c) => [c.id, c] as const),
@@ -181,7 +186,7 @@ export type PersonaKind = 'profile' | 'basic' | 'character' | 'vector';
 export interface ResolvedPersona {
   /** The ONLY thing the core consumes. */
   vector: BigFive;
-  /** Display label for config_query: profile name, adjective, or character name. */
+  /** Display label for config_query: basic persona id or character name. */
   label: string | null;
   kind: PersonaKind;
 }
@@ -204,7 +209,7 @@ export function personaName(raw: unknown): string | null {
 
 /**
  * Resolve any accepted personality input into one vector + display label.
- * Precedence: built-in profile > basic adjective > named character > plain vector.
+ * Precedence: whole-vector preset > adjective marker > character > plain vector.
  * Returns null only when the input cannot name a complete personality.
  */
 export function resolvePersona(raw: unknown): ResolvedPersona | null {
@@ -219,7 +224,7 @@ export function resolvePersona(raw: unknown): ResolvedPersona | null {
     }
     const char = CHARACTER_BY_ID.get(key);
     if (char) {
-      return { vector: characterVector(char.adjectives), label: char.label, kind: 'character' };
+      return { vector: { ...char.vector }, label: char.label, kind: 'character' };
     }
     return null;
   }

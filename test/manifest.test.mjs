@@ -30,7 +30,7 @@ test('config schema uses the current model fields only', () => {
   for (const key of ['personality', 'dynamics', 'affect', 'sleep', 'friction']) {
     assert.ok(props[key], `missing ${key}`);
   }
-  // Named personas: profiles + basic adjectives + preset characters, then a custom named vector.
+  // Named personas: basic personas + character personas, then a custom named vector.
   const profile = props.personality.oneOf[0];
   for (const id of ['moderate', 'balanced', 'resilient', 'reactive', 'steady', 'sensitive']) {
     assert.ok(profile.enum.includes(id), `profile ${id} present`);

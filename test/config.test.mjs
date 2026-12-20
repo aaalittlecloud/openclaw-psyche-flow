@@ -47,7 +47,7 @@ test('resolveForAgent: Big Five override re-derives dynamics and affect', () => 
   const g = resolveConfig({ personality: 'balanced' });
   const eff = resolveForAgent(g, { personality: 'reactive' });
   assert.ok(eff.core.personality.neuroticism > g.core.personality.neuroticism);
-  // A profile change re-derives model fields from the new vector.
+  // A basic-persona change re-derives model fields from the new vector.
   assert.notEqual(eff.core.affect.gain, g.core.affect.gain, 'personality must move affect.gain');
   assert.notEqual(eff.core.friction.halfLifeHours, g.core.friction.halfLifeHours, 'personality must move friction half-life');
   const emo = 'fear';
@@ -61,7 +61,7 @@ test('personality short aliases O/C/E/A/N resolve and full vectors pass through'
   assert.equal(short.core.personality.neuroticism, 0.5);
 });
 
-test('config patch accepts every core profile name, including the default moderate', () => {
+test('config patch accepts every whole-vector basic persona id, including the default moderate', () => {
   for (const profile of PROFILE_IDS) {
     const r = validateConfigPatch({ personality: profile });
     assert.equal(r.error, undefined, `${profile} is accepted`);
@@ -79,7 +79,7 @@ test('validateConfigPatch keeps new fields, reports ignored keys and rejects dir
   assert.equal(r.error, undefined);
   assert.deepEqual(r.ignored, ['bogus']);
   assert.equal(r.filtered.dynamics.joy.halfLifeHours, 9);
-  assert.match(validateConfigPatch({ personality: 'bogus' }).error ?? '', /profile|vector/);
+  assert.match(validateConfigPatch({ personality: 'bogus' }).error ?? '', /persona id|vector/);
   assert.match(validateConfigPatch('nope').error ?? '', /object/);
   // Direct state writes are gone: not in the whitelist, so ignored.
   const direct = validateConfigPatch({ sleepiness: 50 });

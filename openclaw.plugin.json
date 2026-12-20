@@ -79,7 +79,7 @@
       "dynamics": {
         "type": "object",
         "additionalProperties": false,
-        "description": "Per-emotion resting intensity and characteristic half-life. Intensities are independent (not normalized to sum to 1). Keys are the eight Plutchik primaries; omitted keys keep the profile's values.",
+        "description": "Per-emotion resting intensity and characteristic half-life. Intensities are independent (not normalized to sum to 1). Keys are the eight Plutchik primaries; omitted keys keep the basic persona's values.",
         "properties": {
           "joy": { "$ref": "#/definitions/emotionDynamics" },
           "trust": { "$ref": "#/definitions/emotionDynamics" },
@@ -94,7 +94,7 @@
       "affect": {
         "type": "object",
         "additionalProperties": false,
-        "description": "Affect dynamics from the scientific core: wheel coupling, biphasic fast/slow split, tanh damping and mood-drift terms. Explicit fields override the profile.",
+        "description": "Affect dynamics from the scientific core: wheel coupling, biphasic fast/slow split, tanh damping and mood-drift terms. Explicit fields override the basic persona.",
         "properties": {
           "coupling": { "type": "number", "minimum": 0, "maximum": 1, "description": "Wheel-coupling scale for the off-diagonal cos(theta_i-theta_j) kernel (0 = independent, 1 = full Plutchik structure)." },
           "fastWeight": { "type": "number", "minimum": 0, "maximum": 1, "description": "Fraction of an impulse routed to the fast onset phase." },

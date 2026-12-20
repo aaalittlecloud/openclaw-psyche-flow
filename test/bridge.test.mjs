@@ -299,7 +299,7 @@ test('facade.advance forwards localHour so circadian sleepiness varies', () => {
 });
 
 /* ------------------------------------------------ config map */
-test('toCoreConfig maps profile then overrides without host field names', () => {
+test('toCoreConfig maps a basic persona then overrides without host field names', () => {
   const c = toCoreConfig({ personality: 'reactive', affect: { coupling: 0.2 } });
   assert.equal(c.affect.coupling, 0.2);
   assert.equal(c.personality.neuroticism > 0, true);

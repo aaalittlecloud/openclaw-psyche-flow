@@ -260,7 +260,7 @@ test('Big Five: E→positive baseline, N→negative baseline and slower recovery
   assert.ok(profileLine('resilient').startsWith('Big Five:'), 'reporting uses Big Five');
 });
 
-test('profile trajectories are distinguishable by Big-Five coordinates', () => {
+test('basic-persona trajectories are distinguishable by Big-Five coordinates', () => {
   const sample = (id) => {
     const c = coreConfigFor(id);
     const s = step(initialState(c, 0), 0, c, [{ kind: 'affect', emotion: 'sadness', magnitude: 1 }]).state;

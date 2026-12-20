@@ -115,7 +115,7 @@ const data = frames.map((f) => ({
 
 const out = {
   meta: {
-    profile: 'moderate',
+    basicPersona: 'moderate',
     hours: frames.length,
     personality: cfg.personality,
     tauWake: cfg.sleep.tauWake,

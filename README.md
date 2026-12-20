@@ -179,7 +179,7 @@ The one thing tools can never change is the whitelist.
 
 | Field | Default | Meaning |
 | --- | --- | --- |
-| `personality` | `moderate` | Big Five profile name, or an object with all five dimensions in −1..1 (full names or short keys `O/C/E/A/N`). Default `moderate` is a nonzero mild profile; `balanced` is the explicit all-zero reference. A different profile/vector re-derives baselines, affect dynamics and friction. |
+| `personality` | `moderate` | Basic persona id, or an object with all five dimensions in −1..1 (full names or short keys `O/C/E/A/N`). Default `moderate` is a nonzero mild basic persona; `balanced` is the explicit all-zero reference. A different basic persona/vector re-derives baselines, affect dynamics and friction. |
 | `dynamics.<emotion>.baseline` | see below | Resting intensity in (0,1); independent, not normalized |
 | `dynamics.<emotion>.halfLifeHours` | see below | Slow half-life; scales both decay phases |
 | `affect.coupling` | `0.6` | Off-diagonal scale of the wheel kernel `cos(θᵢ−θⱼ)`; 0 = independent, 1 = full wheel |
@@ -210,14 +210,16 @@ Default half-lives in hours: surprise 0.20 · fear 0.50 · disgust 0.60 · anger
 
 ### 7.3 Personality
 
-`personality` is a parameter preset, not extra state and not a personality “type”. Supply a profile name
+`personality` is a parameter preset, not extra state and not a personality “type”. Supply a basic persona id
 or a Big Five object with all five dimensions (full names or short keys `O/C/E/A/N`); incomplete vectors
 are rejected. Switching it re-derives the baselines, affect dynamics and friction parameters; explicit
-group fields in the same patch override those derived values. The default `moderate` is a nonzero mild profile; `balanced` is the explicit all-zero reference,
+group fields in the same patch override those derived values. The default `moderate` is a nonzero mild basic persona; `balanced` is the explicit all-zero reference,
 so querying it correctly reports five zeros. Switching it does not touch current logits, slow phases, `S`
 or friction — existing state simply relaxes toward the new baseline.
 
-| Profile | O | C | E | A | N | Character |
+Six whole-vector basic personas (the other twelve are adjective markers below):
+
+| Basic persona (whole-vector) | O | C | E | A | N | Character |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
 | `moderate` (default) | 0.20 | 0.30 | 0.15 | 0.25 | −0.15 | Nonzero mild baseline |
 | `balanced` | 0 | 0 | 0 | 0 | 0 | Neutral reference (explicit) |
@@ -226,19 +228,20 @@ or friction — existing state simply relaxes toward the new baseline.
 | `steady` | −.2 | .8 | .1 | .6 | −.4 | Consistent, low noise |
 | `sensitive` | .8 | −.2 | −.3 | .7 | .6 | Open and affect-sensitive |
 
-**One persona at a time.** `personality` accepts three equivalent, mutually exclusive forms.
+**One persona at a time.** `personality` accepts two equivalent, mutually exclusive forms.
 Every string persona has exactly **one canonical lowercase English id**; the ids below are a closed
 list. Chinese names, multi-word spellings and display labels are not ids and are rejected. A new
 value replaces the active persona (no mixing), and only its resolved Big-Five vector reaches the
 core. The full list is also available to the model via `psyche_about`, `psyche_config_query` and
 validation errors:
 
-1. **Profile** — one of the six names above.
-2. **Basic persona** — a single adjective: `optimistic`, `calm`, `bold`, `gentle`, `curious`,
+1. **Basic persona** — 18 ids, all directly defined Big-Five vectors: the six whole-vector presets
+   above, plus twelve adjective markers: `optimistic`, `calm`, `bold`, `gentle`, `curious`,
    `diligent`, `sociable`, `withdrawn`, `emotional`, `fiery`, `composed`, `adventurous`.
-3. **Character persona** — a preset fictional figure approximated by a weighted mean of descriptive-adjective vectors, or a
-   fully custom `{ "name": "...", "O":…, "C":…, "E":…, "A":…, "N":… }` whose five numbers are
-   reported explicitly. Presets: `sherlock`, `hermione`, `hamlet`, `wukong`, `daiyu`, `spiderman`,
+2. **Character persona** — 15 ids whose vectors are frozen calibration constants derived offline
+   from weighted adjective means, or a fully custom
+   `{ "name": "...", "O":…, "C":…, "E":…, "A":…, "N":… }` whose five numbers are reported
+   explicitly. Presets: `sherlock`, `hermione`, `hamlet`, `wukong`, `daiyu`, `spiderman`,
    `data` (the android Data from *Star Trek*, not the word "data"), `zelda`; 红楼梦 `baoyu`,
    `baochai`, `xifeng`; 傲慢与偏见 `elizabeth`, `darcy`; 悲惨世界 `valjean`, `javert`.
 
@@ -269,10 +272,11 @@ dimension must be primary or secondary).
 from a name. `name` is not an id and is never used for lookup. `config_query` echoes the active persona
 label and the full valid id list.
 
-**How a preset character vector is computed.** Each adjective maps to a marker-based vector above and
-carries a hand-set centrality weight (1..3; higher = more diagnostic of the character). The vector is
-Σ(weight × adjective vector) / Σ(weight). `sherlock`: `curious` ×3, `calm` ×1.5, `bold` ×1.5,
-`withdrawn` ×1, `diligent` ×2 (Σw = 9):
+**How a character vector was calibrated.** The 15 vectors are frozen constants in code, not recomputed
+per turn. Each was computed offline from marker-based adjective vectors and a hand-set centrality
+weight (1..3; higher = more diagnostic): Σ(weight × adjective vector) / Σ(weight). The weights are
+kept in `CHARACTER_DERIVATION` as a derivation record and tested against the frozen values.
+`sherlock`: `curious` ×3, `calm` ×1.5, `bold` ×1.5, `withdrawn` ×1, `diligent` ×2 (Σw = 9):
 
 | adjective | weight | O | C | E | A | N |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |

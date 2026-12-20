@@ -97,7 +97,7 @@ const BASE_BASELINES: Readonly<Record<EmotionId, number>> = Object.freeze({
   sadness: 0.10, disgust: 0.09, anger: 0.09, anticipation: 0.13,
 });
 
-/** Resolve a profile name, a partial Big-Five vector, or anything → a full vector. */
+/** Resolve a whole-vector preset id, a partial Big-Five vector, or anything → a full vector. */
 export function personalityOf(raw: unknown): BigFive {
   if (raw === undefined || raw === null || raw === '') {
     return { ...PROFILES.moderate };
@@ -173,7 +173,7 @@ export function normalizeBigFive(raw: unknown): Record<string, unknown> {
   return out;
 }
 
-/** Produce a complete core config from a profile name or a Big-Five vector. */
+/** Produce a complete core config from a preset id or a Big-Five vector. */
 export function coreConfigFor(input: unknown): CoreConfig {
   const personality = personalityOf(input);
   return { personality, ...shapeOf(personality) };
@@ -249,7 +249,7 @@ export function sanitizeFriction(raw: unknown): FrictionConfig {
   };
 }
 
-/** One-line Big-Five report for a profile name or vector. */
+/** One-line Big-Five report for a preset id or vector. */
 export function profileLine(id: unknown): string {
   const p = personalityOf(id);
   return `Big Five: O ${p.openness.toFixed(2)}, C ${p.conscientiousness.toFixed(2)}, `

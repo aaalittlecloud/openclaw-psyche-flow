@@ -46,7 +46,7 @@ function fixture(over = {}) {
 }
 
 /* 1. An all-zero Big Five is reported as the balanced reference, not a fault. */
-test('config_query labels the balanced all-zero profile as valid', async () => {
+test('config_query labels the balanced all-zero basic persona as valid', async () => {
   const tool = fixture({ whitelist: ['main'], personality: 'balanced' });
   const result = await tool.execute('call-1', {});
   const text = result.content[0].text;
@@ -93,7 +93,7 @@ test('injection states no scheduled activity without naming an entity', () => {
 test('tool descriptions explain normal states and optional regulation', () => {
   assert.match(TOOL_DESCRIPTIONS.configQuery, /normal states — do not treat them as faults/i);
   assert.match(TOOL_DESCRIPTIONS.configSet, /leaving it unset is normal/i);
-  assert.match(TOOL_DESCRIPTIONS.configSet, /balanced profile is the all-zero reference/i);
+  assert.match(TOOL_DESCRIPTIONS.configSet, /balanced basic persona is the all-zero reference/i);
   assert.match(TOOL_DESCRIPTIONS.regulation, /not calling it is the correct default/i);
   assert.match(TOOL_DESCRIPTIONS.regulation, /do not call it to make the state change/i);
 });
@@ -133,7 +133,7 @@ test('psyche_about explains the loop and every value that looks wrong but is nor
   const text = result.content[0].text;
   assert.match(text, /How it works/i, 'causal chain present');
   assert.match(text, /psyche_feel/i, 'tool responsibilities present');
-  assert.match(text, /all zeros/i, 'balanced profile explained');
+  assert.match(text, /all zeros/i, 'balanced basic persona explained');
   assert.match(text, /Age: unset/i, 'unset age explained');
   assert.match(text, /trustHostSender/i, 'whitelist inheritance explained');
   assert.match(text, /no scheduled activity/i, 'empty schedule explained');

@@ -143,7 +143,7 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 | `psyche_feel` | 上报真实的情绪变化。`deltas` 最多三个变化的情绪，取值 −1..1。它经门面提交 `affectDelta`；轮环耦合会缓释对立情绪并抬升邻近情绪。没有 `calm`、困倦或烦躁键。 |
 | `psyche_schedule_set` / `psyche_schedule_query` | 维护与查询日程（每周或单次）。新增时必须给 `title/start/end/kind` 以及 `weekday/date` 二选一；可选 `intensity`（0..1）；更新/删除只需 `id`。`scope=global` 写入共享主日程。`kind` 是**可观察的活动类型**（`sleep`/`rest`/`work`/`exercise`/`meal`/`social`/`light`/`screen`），不是让模型编造的生理速率：`sleep` 显式切换到睡眠模式；清醒时所有活动都按 τw 累积压力，费力的工作/运动缩短 τw、安静休息延长 τw（`intensity` 缩放），**清醒期压力只会上升、不会下降**；`meal`/`social`/`exercise`/`light` 在开始时还作为昼夜授时线索 |
 | `psyche_event_set` / `psyche_event_query` | 维护与查询定时任务。`emotionDelta` 最多三个 Plutchik id，转成 `affectDelta`；`sleepinessDelta` 是有符号稳态剂量——正值加压、负值缓解。查询会显示 `cooldownDays` 与 `exclusiveGroup`。cron 顺序为 `分 时 日 月 周`（周 1-7，1=周一，与日互斥）。 |
-| `psyche_config_set` / `psyche_config_query` | 修改与查看安全配置。`scope=global` 写入共享的新智能体默认值。未知字段、非有限数字与直接状态写入会被拒绝；模型数值的声明范围由内核净化器处理。`config_query` 显示生效配置，并标注看似异常但合法的状态：全零 Big Five 是 `balanced` 参考档案，`age` 未设置表示可选且未知，宿主 allowlist 的 sender 自动准入、不会出现在插件白名单中。 |
+| `psyche_config_set` / `psyche_config_query` | 修改与查看安全配置。`scope=global` 写入共享的新智能体默认值。未知字段、非有限数字与直接状态写入会被拒绝；模型数值的声明范围由内核净化器处理。`config_query` 显示生效配置，并标注看似异常但合法的状态：全零 Big Five 是 `balanced` 基础人格参考，`age` 未设置表示可选且未知，宿主 allowlist 的 sender 自动准入、不会出现在插件白名单中。 |
 | `psyche_state_reset` | 重置全部动态状态或单个子系统：情绪、困倦、烦躁、日程、事件、配置。 |
 | `psyche_relation` | 声明/查询/移除会话对象，并上报关系事件。`define` 提供 `partnerId` 与可选 `label`、`model`、`anxiety`、`avoidance`；`event` 提供 `partnerId` 与 `support` / `presence` / `conflict` / `rejection` / `disclosure` / `affection`；`select` 切换当前对象，`query` 列出，`remove` 遗忘。关系只改变表达风格与合法内核脉冲，不做文本推断。详见 §8.2.1。 |
 | `psyche_regulation` | 可选：仅当本轮确实使用了调节策略时上报——不调用才是默认正确行为。`strategy=reappraisal` 附带 `strength`（0..1）在冲动进入内核前门控本轮情绪（先行关注）；单独调用时缓和已形成的负性反应；`strategy=suppression` 只改表达、不碰内核状态（反应关注）。 |
@@ -173,7 +173,7 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 
 | 字段 | 默认值 | 含义 |
 | --- | --- | --- |
-| `personality` | `moderate` | Big Five 档案名，或含全部五维的 −1..1 对象（完整名称或短键 `O/C/E/A/N`）。默认 `moderate` 是非零温和档案；`balanced` 是全零中性基准（显式指定）。换档案/向量会重新推导情绪基线、affect 动力学与摩擦参数。 |
+| `personality` | `moderate` | 基础人格 id，或含全部五维的 −1..1 对象（完整名称或短键 `O/C/E/A/N`）。默认 `moderate` 是非零温和基础人格；`balanced` 是全零中性基准（显式指定）。换基础人格/向量会重新推导情绪基线、affect 动力学与摩擦参数。 |
 | `dynamics.<情绪>.baseline` | 见下 | (0,1) 内的静息强度；各情绪独立，不归一化 |
 | `dynamics.<情绪>.halfLifeHours` | 见下 | 慢半衰期；同时缩放快慢两相 |
 | `affect.coupling` | `0.6` | 轮环核 `cos(θᵢ−θⱼ)` 的非对角缩放；0 = 独立，1 = 完整轮环 |
@@ -201,10 +201,12 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 
 ### 7.3 人格
 
-`personality` 是一组参数预设，不是新的状态维度，也不是人格“类型”。可给档案名或含全部五维的 Big Five 对象（完整名称或短键 `O/C/E/A/N`）；缺维度会被拒绝。设置后会重新推导情绪基线、affect 动力学与摩擦参数，同一补丁中的显式分组字段会覆盖这些推导值。默认 `moderate` 是非零温和档案，查询显示具体数值属正常；`balanced` 是全零中性基准，仅在显式指定时出现。
+`personality` 是一组参数预设，不是新的状态维度，也不是人格“类型”。可给基础人格 id 或含全部五维的 Big Five 对象（完整名称或短键 `O/C/E/A/N`）；缺维度会被拒绝。设置后会重新推导情绪基线、affect 动力学与摩擦参数，同一补丁中的显式分组字段会覆盖这些推导值。默认 `moderate` 是非零温和基础人格，查询显示具体数值属正常；`balanced` 是全零中性基准，仅在显式指定时出现。
 切换时不会改动当前 logit、慢相、`S` 或烦躁值——已有状态只是改为向新基线松弛。
 
-| 档案 | O | C | E | A | N | 特征 |
+基础人格中的 6 个整包坐标（另外 12 个是形容词标记词）：
+
+| 基础人格（整包坐标） | O | C | E | A | N | 特征 |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
 | `moderate`（默认） | 0.20 | 0.30 | 0.15 | 0.25 | −0.15 | 非零温和基线 |
 | `balanced` | 0 | 0 | 0 | 0 | 0 | 中性参考（显式） |
@@ -213,13 +215,12 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 | `steady` | −.2 | .8 | .1 | .6 | −.4 | 稳定、低波动 |
 | `sensitive` | .8 | −.2 | −.3 | .7 | .6 | 开放、情感敏感 |
 
-**一次只选一个人格。** `personality` 接受三种等价、互斥的形式；新值替换当前值（不混合），只有解析后的 Big Five 向量进入内核。
+**一次只选一个人格。** `personality` 接受两类等价、互斥的形式；新值替换当前值（不混合），只有解析后的 Big Five 向量进入内核。
 每个字符串人格只有**一个唯一的小写英文 id**，下面是封闭列表；中文名、多词拼写和显示标签都不是 id，会被拒绝。
 完整列表同时通过 `psyche_about`、`psyche_config_query` 和校验错误信息暴露给模型，避免猜填：
 
-1. **档案**——上面六个名字之一。
-2. **基础人格**——单一形容词：`optimistic`、`calm`、`bold`、`gentle`、`curious`、`diligent`、`sociable`、`withdrawn`、`emotional`、`fiery`、`composed`、`adventurous`。
-3. **角色人格**——由描述形容词向量加权平均近似的预设虚构角色，或完全自定义的 `{ "name": "...", "O":…, "C":…, "E":…, "A":…, "N":… }`，五维值须明确上报。预设：`sherlock`、`hermione`、`hamlet`、`wukong`、`daiyu`、`spiderman`、`data`（《星际迷航》中的安卓角色 Data，不是通用的"数据"一词）、`zelda`；红楼梦 `baoyu`、`baochai`、`xifeng`；傲慢与偏见 `elizabeth`、`darcy`；悲惨世界 `valjean`、`javert`。
+1. **基础人格**——18 个 id，全部是直接定义的 Big Five 向量：上面的 6 个整包坐标，加 12 个形容词标记词：`optimistic`、`calm`、`bold`、`gentle`、`curious`、`diligent`、`sociable`、`withdrawn`、`emotional`、`fiery`、`composed`、`adventurous`。
+2. **角色人格**——15 个 id，向量是离线按形容词加权均值算好后固化在代码里的常量；也可完全自定义 `{ "name": "...", "O":…, "C":…, "E":…, "A":…, "N":… }`，五维值须明确上报。预设：`sherlock`、`hermione`、`hamlet`、`wukong`、`daiyu`、`spiderman`、`data`（《星际迷航》中的安卓角色 Data，不是通用的"数据"一词）、`zelda`；红楼梦 `baoyu`、`baochai`、`xifeng`；傲慢与偏见 `elizabeth`、`darcy`；悲惨世界 `valjean`、`javert`。
 
 **基础人格按文献标记词构建，不是随意填数。** 每个形容词有一个 🟢 主因子——它在词汇学上标记该因子（Goldberg 1990；Digman 1990；Costa & McCrae 1992 的 facets 定义），最多两个 🟡 较弱但有文献可能性的关联，数值本身是 🔴 工程标定。没有文献支持的维度**精确为 0**。同一结构以 `BASIC_PERSONA_EVIDENCE` 导出到 `src/persona.ts`，所以 🟢/🟡/🔴 在代码里可见且可被测试检查（主因子必须是绝对值最大的维度，所有非零维度必须是主因子或次关联）。
 
@@ -240,7 +241,7 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 
 `name` 只是显示标签，不是 id，也不参与查找，在内核中没有权重——插件绝不从名字推断真人的 Big Five。`config_query` 会回显当前人格标签和完整合法 id 列表。
 
-**预设角色向量怎么算。** 每个形容词先映射成上面的标记词向量，并带一个手工设定的「中心度权重」（1..3，越高表示该形容词对这个角色越有代表性）。向量 = Σ(权重 × 形容词向量) / Σ(权重)。`sherlock`：`curious`×3、`calm`×1.5、`bold`×1.5、`withdrawn`×1、`diligent`×2（Σw = 9）：
+**角色向量是怎么标定的。** 15 个向量在代码里是固化常量，运行时不重算。每个向量离线由上面的标记词向量和手工设定的「中心度权重」（1..3，越高表示该形容词对这个角色越有代表性）算出：Σ(权重 × 形容词向量) / Σ(权重)。权重保存在 `CHARACTER_DERIVATION` 作为推导记录，测试会核对固化值。`sherlock`：`curious`×3、`calm`×1.5、`bold`×1.5、`withdrawn`×1、`diligent`×2（Σw = 9）：
 
 | 形容词 | 权重 | O | C | E | A | N |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |

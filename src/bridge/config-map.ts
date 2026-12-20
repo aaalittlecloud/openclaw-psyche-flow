@@ -1,7 +1,7 @@
 /**
  * PsycheFlow bridge — host config -> CoreConfig.
  *
- * The host expresses personality as a named Big-Five profile or a raw five-vector,
+ * The host expresses personality as a named whole-vector preset or a raw five-vector,
  * plus optional per-system overrides. The core receives ONLY a complete CoreConfig.
  * Field names match the core: personality / dynamics / affect / sleep / friction.
  */
@@ -9,7 +9,7 @@ import { coreConfigFor, mergeCoreConfig, type CoreConfig } from '../core/index.j
 
 /** Host-facing model configuration, all names aligned with the core. */
 export interface ModelConfigInput {
-  /** ProfileId or a partial/full Big Five vector. */
+  /** Whole-vector preset id or a partial/full Big Five vector. */
   personality?: unknown;
   /** Per-emotion baseline / half-life overrides. */
   dynamics?: unknown;
@@ -21,7 +21,7 @@ export interface ModelConfigInput {
   friction?: unknown;
 }
 
-/** Resolve a profile or vector into a full CoreConfig, then apply explicit overrides. */
+/** Resolve a preset or vector into a full CoreConfig, then apply explicit overrides. */
 export function toCoreConfig(input: ModelConfigInput, base?: CoreConfig): CoreConfig {
   const seed = base ?? coreConfigFor(input.personality);
   return mergeCoreConfig(seed, {

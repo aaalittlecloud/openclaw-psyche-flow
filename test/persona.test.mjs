@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {
   resolvePersona, isPersonaInput, personaName,
   BASIC_PERSONAS, BASIC_PERSONA_IDS, BASIC_PERSONA_EVIDENCE,
-  CHARACTER_ARCHETYPES, CHARACTER_IDS, PERSONA_IDS, PERSONA_ID_GROUPS,
+  CHARACTER_ARCHETYPES, CHARACTER_IDS, CHARACTER_DERIVATION,
+  PERSONA_IDS, PERSONA_ID_GROUPS,
 } from '../src/persona.ts';
 import { resolveConfig, resolveForAgent } from '../src/config.ts';
 import { validateConfigPatch } from '../src/config-patch.ts';
@@ -39,13 +40,15 @@ test('basic personas resolve to finite Big-Five vectors with adjective label', (
   }
 });
 
-test('preset characters are weighted adjective means, labeled, and disjoint from basic ids', () => {
+test('character vectors are frozen constants with a derivation record, disjoint from basic ids', () => {
+  assert.deepEqual(Object.keys(CHARACTER_DERIVATION).sort(), [...CHARACTER_IDS].sort());
   for (const c of CHARACTER_ARCHETYPES) {
     const r = resolvePersona(c.id);
     assert.equal(r.kind, 'character', `${c.id} is character`);
     assert.equal(r.label, c.label);
     assert.equal(Object.hasOwn(c, 'aliases'), false, `${c.id} has no aliases`);
-    const entries = Object.entries(c.adjectives);
+    assert.equal(fmt(r.vector), fmt(c.vector), `${c.id} returns the frozen vector`);
+    const entries = Object.entries(CHARACTER_DERIVATION[c.id]);
     assert.ok(entries.length >= 3, `${c.id} has enough adjectives`);
     for (const [a, w] of entries) {
       assert.ok(BASIC_PERSONAS[a], `${c.id}.${a} is a known basic adjective`);
@@ -86,22 +89,20 @@ test('classic literature characters are registered and data is the Star Trek and
   assert.equal(resolvePersona('sherlock').label, '福尔摩斯 (Sherlock Holmes)');
 });
 
-test('character vector is Σ(weight × adjective) / Σ(weight), for every preset', () => {
+test('frozen vector still matches its offline derivation record', () => {
   const dims = ['openness', 'conscientiousness', 'extraversion', 'agreeableness', 'neuroticism'];
   for (const c of CHARACTER_ARCHETYPES) {
-    const r = resolvePersona(c.id);
-    const entries = Object.entries(c.adjectives);
+    const entries = Object.entries(CHARACTER_DERIVATION[c.id]);
     const total = entries.reduce((s, [, w]) => s + w, 0);
     for (const d of dims) {
       const weighted = entries.reduce((s, [a, w]) => s + w * BASIC_PERSONAS[a][d], 0) / total;
-      assert.ok(Math.abs(r.vector[d] - weighted) < 1e-3, `${c.id}.${d} equals the weighted mean`);
+      assert.ok(Math.abs(c.vector[d] - weighted) < 1e-3, `${c.id}.${d} frozen value matches derivation`);
     }
   }
 });
 
 test('centrality weights actually change the result (not a disguised simple mean)', () => {
-  const c = CHARACTER_ARCHETYPES.find((x) => x.id === 'sherlock');
-  const entries = Object.entries(c.adjectives);
+  const entries = Object.entries(CHARACTER_DERIVATION.sherlock);
   const total = entries.reduce((s, [, w]) => s + w, 0);
   const plainOpenness = entries.reduce((s, [a]) => s + BASIC_PERSONAS[a].openness, 0) / entries.length;
   const weightedOpenness = entries.reduce((s, [a, w]) => s + w * BASIC_PERSONAS[a].openness, 0) / total;

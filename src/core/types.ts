@@ -104,12 +104,12 @@ export interface FrictionConfig {
   saturationScale: number;
 }
 
-/** Named Big-Five profiles are conveniences for simulation, not personality types. */
+/** Named whole-vector Big-Five presets are conveniences, not personality types. */
 export type ProfileId = 'moderate' | 'balanced' | 'resilient' | 'reactive' | 'steady' | 'sensitive';
 
 /** A complete core configuration. Every field is a number or a plain record. */
 export interface CoreConfig {
-  /** The resolved Big Five vector actually in force (never a profile label). */
+  /** The resolved Big Five vector actually in force (never a preset label). */
   personality: BigFive;
   dynamics: DynamicsMap;
   affect: AffectConfig;

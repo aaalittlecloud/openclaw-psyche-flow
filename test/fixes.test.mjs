@@ -7,7 +7,7 @@ import { authorizeInjection, authorizeTool } from '../src/whitelist.ts';
 import { renderInjection } from '../src/injection.ts';
 import { defaultAgentState } from '../src/state.ts';
 
-/* 1. Big Five default is a nonzero, initialized-looking profile. */
+/* 1. Big Five default is a nonzero, initialized-looking basic persona. */
 test('default personality is nonzero moderate; balanced remains explicit zero', () => {
   const cfg = resolveConfig({});
   const p = cfg.core.personality;

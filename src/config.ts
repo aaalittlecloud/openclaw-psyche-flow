@@ -85,7 +85,7 @@ export interface ResolvedConfig {
   randomEvents: RandomEvent[];
   /** The ONE scientific configuration object; no parallel model fields. */
   core: CoreConfig;
-  /** Display label of the active persona (profile / adjective / character name); null for a raw vector. */
+  /** Display label of the active persona (basic persona / character persona); null for a raw vector. */
   personaLabel: string | null;
   /** Host-side output metering rates, resolved from `sleep.fatigueRates` / `friction.rates`. */
   outputRates: OutputRateSet;
@@ -151,7 +151,7 @@ export function resolveConfig(raw: unknown): ResolvedConfig {
 /**
  * Merge per-agent overrides over global config → effective config for one agent.
  * Only keys the agent actually set are merged; a new `personality` re-derives
- * dynamics/affect/friction from the new profile unless explicitly overridden.
+ * dynamics/affect/friction from the new basic persona unless explicitly overridden.
  */
 export function resolveForAgent(global: ResolvedConfig, overrides: unknown): ResolvedConfig {
   const o = (overrides && typeof overrides === 'object' && !Array.isArray(overrides))
