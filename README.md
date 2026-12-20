@@ -8,7 +8,7 @@ the only path from host inputs into that core; the rendered prompt consumes one 
 result. There is no second set of mathematics in the host layer.
 
 > [!NOTE]
-> Version: 3.1.2; state schema v4. Affect is eight independent Plutchik intensities on a Russell
+> Version: 3.1.3; state schema v4. Affect is eight independent Plutchik intensities on a Russell
 > valence–arousal geometry (sigmoid, each in (0,1), coexisting), with biphasic decay and a smooth
 > wheel-coupling kernel. Sleep is Borbély/Daan two-process. Mood drift declines linearly in waking
 > rest (Jangraw et al. 2023) and recovers exponentially in sleep. Personality is Big Five.
@@ -74,9 +74,9 @@ openclaw plugins inspect psyche-flow --runtime --json   # loaded means success
 ```bash
 npm install
 npm run build
-npm pack                       # → openclaw-psyche-flow-3.1.2.tgz
+npm pack                       # → openclaw-psyche-flow-3.1.3.tgz
 
-openclaw plugins install npm-pack:./openclaw-psyche-flow-3.1.2.tgz --force --accept-capabilities
+openclaw plugins install npm-pack:./openclaw-psyche-flow-3.1.3.tgz --force --accept-capabilities
 openclaw plugins enable psyche-flow
 openclaw plugins inspect psyche-flow --runtime --json
 ```
@@ -226,11 +226,12 @@ or friction — existing state simply relaxes toward the new baseline.
 | `steady` | −.2 | .8 | .1 | .6 | −.4 | Consistent, low noise |
 | `sensitive` | .8 | −.2 | −.3 | .7 | .6 | Open and affect-sensitive |
 
-**One persona at a time.** `personality` accepts three equivalent, mutually exclusive forms; a new
-value replaces the old (no mixing), and only its resolved Big-Five vector reaches the core.
+**One persona at a time.** `personality` accepts three equivalent, mutually exclusive forms.
 Every string persona has exactly **one canonical lowercase English id**; the ids below are a closed
-list. Chinese names, multi-word spellings and display labels are not ids and are rejected. The full
-list is also available to the model via `psyche_about`, `psyche_config_query` and validation errors:
+list. Chinese names, multi-word spellings and display labels are not ids and are rejected. A new
+value replaces the active persona (no mixing), and only its resolved Big-Five vector reaches the
+core. The full list is also available to the model via `psyche_about`, `psyche_config_query` and
+validation errors:
 
 1. **Profile** — one of the six names above.
 2. **Basic persona** — a single adjective: `optimistic`, `calm`, `bold`, `gentle`, `curious`,
@@ -244,8 +245,8 @@ list is also available to the model via `psyche_about`, `psyche_config_query` an
 **Basic personas are marker-based, not arbitrary.** Each adjective has one 🟢 primary Big-Five factor
 it lexically marks (Goldberg 1990; Digman 1990; Costa & McCrae 1992 facet definitions), at most two 🟡
 weaker literature-plausible links, and 🔴 engineering magnitudes. Dimensions with no supported link are
-exactly 0 — the previous all-five-dimensions fill-in was not literature-faithful. The same structure is
-exported as `BASIC_PERSONA_EVIDENCE` in `src/persona.ts`, so the 🟢/🟡/🔴 distinction is visible in code
+exactly 0. The same structure is exported as `BASIC_PERSONA_EVIDENCE` in `src/persona.ts`, so the
+🟢/🟡/🔴 distinction is visible in code
 and machine-checked by tests (`primary` must be the largest-magnitude dimension; every nonzero
 dimension must be primary or secondary).
 

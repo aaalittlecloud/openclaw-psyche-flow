@@ -68,13 +68,12 @@ test('cron schema describes the standard field order', () => {
   assert.match(cron, /minute hour day-of-month month day-of-week/);
 });
 
-test('no retired emotion ids survive in the manifest', () => {
+test('manifest emotion keys are the eight current ids', () => {
   const text = readFileSync(resolve(root, 'openclaw.plugin.json'), 'utf8');
   for (const gone of ['contempt', 'emotionGrowth', 'target:']) {
-    assert.equal(text.includes(gone), false, `stale term ${gone}`);
+    assert.equal(text.includes(gone), false, `unexpected term ${gone}`);
   }
-  // "calm" is a retired emotion id but a valid basic-persona adjective; check
-  // it is absent as an emotion key, not as a persona name.
+  // "calm" is a valid basic-persona adjective but not an emotion key.
   const dyn = manifest.configSchema.properties.dynamics;
   assert.ok(!dyn || !dyn.properties || dyn.properties.calm === undefined, 'calm is not an emotion in dynamics');
 });

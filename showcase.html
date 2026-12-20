@@ -111,7 +111,7 @@
   </div>
 
   <h3>人格一次只选一个：两类等价选项</h3>
-  <p class="sub">除了上面六个档位，还有两类等价选项，新值直接替换旧值（不混合）。三类最终都解析成同一个 Big Five 向量交给内核，<code>name</code> 只是显示标签、不进内核。每个字符串人格只有<strong>一个唯一的小写英文 id</strong>，中文名仅作显示、不是 id；完整 id 列表由 <code>psyche_about</code> 和 <code>psyche_config_query</code> 提供给模型，杜绝猜填。</p>
+  <p class="sub">除了上面六个档位，还有两类等价选项，新值替换当前值（不混合）。三类最终都解析成同一个 Big Five 向量交给内核，<code>name</code> 只是显示标签、不进内核。每个字符串人格只有<strong>一个唯一的小写英文 id</strong>，中文名仅作显示、不是 id；完整 id 列表由 <code>psyche_about</code> 和 <code>psyche_config_query</code> 提供给模型，杜绝猜填。</p>
   <div class="card">
   <p style="margin-top:0"><strong>基础人格（单一形容词）</strong>　按词汇学标记词构建，而不是五维随意填数：🟢 主因子 = 该形容词在文献中标记的 Big Five 维度（Goldberg 1990；Digman 1990；Costa &amp; McCrae 1992），🟡 最多两个有文献可能性的弱关联，🔴 数值为工程标定。没有文献支持的维度精确为 0。证据表 <code>BASIC_PERSONA_EVIDENCE</code> 在源码里逐项可见，并由测试约束「主因子必须是绝对值最大维度、非零维度必须是主因子或次关联」。</p>
   <table>

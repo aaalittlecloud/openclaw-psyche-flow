@@ -7,7 +7,7 @@
 宿主层不存在第二套数学。
 
 > [!NOTE]
-> 版本：3.1.2；状态结构 v4。情绪是 Russell 效价–唤醒几何上的八个独立 Plutchik 强度（sigmoid，各在 (0,1)，可共存），
+> 版本：3.1.3；状态结构 v4。情绪是 Russell 效价–唤醒几何上的八个独立 Plutchik 强度（sigmoid，各在 (0,1)，可共存），
 > 采用双相衰减与平滑的轮环耦合核。困倦采用 Borbély/Daan 双过程模型。心境漂移在清醒静息时线性下降（Jangraw 等 2023），
 > 睡眠时向中性指数恢复。人格采用 Big Five。所有状态变化都经过唯一的 `advance()` 门面，每轮只执行一次内核 `step()`。
 
@@ -71,9 +71,9 @@ openclaw plugins inspect psyche-flow --runtime --json   # loaded 表示成功
 ```bash
 npm install
 npm run build
-npm pack                       # → openclaw-psyche-flow-3.1.2.tgz
+npm pack                       # → openclaw-psyche-flow-3.1.3.tgz
 
-openclaw plugins install npm-pack:./openclaw-psyche-flow-3.1.2.tgz --force --accept-capabilities
+openclaw plugins install npm-pack:./openclaw-psyche-flow-3.1.3.tgz --force --accept-capabilities
 openclaw plugins enable psyche-flow
 openclaw plugins inspect psyche-flow --runtime --json
 ```
@@ -213,7 +213,7 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 | `steady` | −.2 | .8 | .1 | .6 | −.4 | 稳定、低波动 |
 | `sensitive` | .8 | −.2 | −.3 | .7 | .6 | 开放、情感敏感 |
 
-**一次只选一个人格。** `personality` 接受三种等价、互斥的形式；新值替换旧值（不混合），只有解析后的 Big Five 向量进入内核。
+**一次只选一个人格。** `personality` 接受三种等价、互斥的形式；新值替换当前值（不混合），只有解析后的 Big Five 向量进入内核。
 每个字符串人格只有**一个唯一的小写英文 id**，下面是封闭列表；中文名、多词拼写和显示标签都不是 id，会被拒绝。
 完整列表同时通过 `psyche_about`、`psyche_config_query` 和校验错误信息暴露给模型，避免猜填：
 
@@ -221,7 +221,7 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 2. **基础人格**——单一形容词：`optimistic`、`calm`、`bold`、`gentle`、`curious`、`diligent`、`sociable`、`withdrawn`、`emotional`、`fiery`、`composed`、`adventurous`。
 3. **角色人格**——由描述形容词向量加权平均近似的预设虚构角色，或完全自定义的 `{ "name": "...", "O":…, "C":…, "E":…, "A":…, "N":… }`，五维值须明确上报。预设：`sherlock`、`hermione`、`hamlet`、`wukong`、`daiyu`、`spiderman`、`data`（《星际迷航》中的安卓角色 Data，不是通用的"数据"一词）、`zelda`；红楼梦 `baoyu`、`baochai`、`xifeng`；傲慢与偏见 `elizabeth`、`darcy`；悲惨世界 `valjean`、`javert`。
 
-**基础人格按文献标记词构建，不是随意填数。** 每个形容词有一个 🟢 主因子——它在词汇学上标记该因子（Goldberg 1990；Digman 1990；Costa & McCrae 1992 的 facets 定义），最多两个 🟡 较弱但有文献可能性的关联，数值本身是 🔴 工程标定。没有文献支持的维度**精确为 0**；之前五维全填非零值的做法并不符合文献。同一结构以 `BASIC_PERSONA_EVIDENCE` 导出到 `src/persona.ts`，所以 🟢/🟡/🔴 在代码里可见且可被测试检查（主因子必须是绝对值最大的维度，所有非零维度必须是主因子或次关联）。
+**基础人格按文献标记词构建，不是随意填数。** 每个形容词有一个 🟢 主因子——它在词汇学上标记该因子（Goldberg 1990；Digman 1990；Costa & McCrae 1992 的 facets 定义），最多两个 🟡 较弱但有文献可能性的关联，数值本身是 🔴 工程标定。没有文献支持的维度**精确为 0**。同一结构以 `BASIC_PERSONA_EVIDENCE` 导出到 `src/persona.ts`，所以 🟢/🟡/🔴 在代码里可见且可被测试检查（主因子必须是绝对值最大的维度，所有非零维度必须是主因子或次关联）。
 
 | id | 🟢 主因子 | 🟡 次关联 | O | C | E | A | N |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |

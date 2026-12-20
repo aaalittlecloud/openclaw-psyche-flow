@@ -47,7 +47,7 @@ test('resolveForAgent: Big Five override re-derives dynamics and affect', () => 
   const g = resolveConfig({ personality: 'balanced' });
   const eff = resolveForAgent(g, { personality: 'reactive' });
   assert.ok(eff.core.personality.neuroticism > g.core.personality.neuroticism);
-  // A profile change must re-derive model fields, not keep the previous profile's values.
+  // A profile change re-derives model fields from the new vector.
   assert.notEqual(eff.core.affect.gain, g.core.affect.gain, 'personality must move affect.gain');
   assert.notEqual(eff.core.friction.halfLifeHours, g.core.friction.halfLifeHours, 'personality must move friction half-life');
   const emo = 'fear';
