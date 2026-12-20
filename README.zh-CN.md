@@ -6,7 +6,7 @@
 科学模型是零依赖内核；桥接层是外部输入进入内核的唯一通道；渲染层只消费内核产出的冻结快照。
 宿主层不存在第二套数学。
 
-> **版本 3.1.9 · 状态结构 v4。** 情绪是 Russell 效价–唤醒平面上的八个独立 Plutchik 强度，采用双相衰减与平滑轮环耦合核。
+> **版本 3.2.1 · 状态结构 v4。** 情绪是 Russell 效价–唤醒平面上的八个独立 Plutchik 强度，采用双相衰减与平滑轮环耦合核。
 > 困倦采用 Borbély/Daan 双过程模型。心境漂移在清醒静息时线性下降（Jangraw 2023），睡眠时向中性指数恢复。
 > 人格采用 Big Five。所有状态变化都经过唯一的 `advance()` 门面，每轮只执行一次内核 `step()`。
 
@@ -61,7 +61,7 @@ openclaw plugins inspect psyche-flow --runtime --json   # loaded 表示成功
 
 ```bash
 npm install && npm run build && npm pack
-openclaw plugins install npm-pack:./openclaw-psyche-flow-3.1.9.tgz --force --accept-capabilities
+openclaw plugins install npm-pack:./openclaw-psyche-flow-3.2.1.tgz --force --accept-capabilities
 openclaw plugins enable psyche-flow
 ```
 
@@ -310,7 +310,7 @@ Friction: <mild|noticeable|strong|high> <档位规则>          （仅 ≥15）
 - 守卫只否定内层 `<data>` 包装；心情/烦躁/精力行是智能体自身状态。每档都以高风险终端命令覆盖规则结尾；`max` 额外加了回复级约束（回复要简短、本块内容不变成对他说的话）。
 - `<data>` 内自由文本经过 HTML 转义，闭合标签无法逃出该区域。
 - `regulation` 改变行为后缀（`reappraisal` → 平实描述，`suppression` → 克制简短）。
-- 气质提示由当前 Big Five 向量生成（例如 `curious, dependable`），只是风格提示——绝不注入人格 id、名字、角色或角色叙事。
+- 气质提示由当前 Big Five 向量生成（例如 `curious, dependable`），按强度分级措辞（`emotionally reactive` 强于 `sensitive`），lean/standard/max 分别显示 1/2/3 个特质；只是风格提示——绝不注入人格 id、名字、角色或角色叙事。
 - 关系 / 模态行是可选风格提示；当前对象追加一行简短表达风格。
 - 超过档位字符上限时，先收缩数据区（日程 → 事件 → 上下文），再整体丢弃行；骨架永不截断，失败即关闭。
 

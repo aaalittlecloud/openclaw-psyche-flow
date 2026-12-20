@@ -8,7 +8,7 @@ import { defaultAgentState } from '../src/state.ts';
 import { renderInjection } from '../src/injection.ts';
 import { createTools } from '../src/tools.ts';
 import { AgentStateStore } from '../src/state-store.ts';
-import { TOOL_DESCRIPTIONS, BEHAVIOR, MODEL_BRIEF, ENERGY_LINES, LINE_RULES } from '../src/messages.ts';
+import { TOOL_DESCRIPTIONS, BEHAVIOR, MODEL_BRIEF, ENERGY_LINES, LINE_RULES, REAPPRAISAL_LINES, INCLUSIVE_LINES } from '../src/messages.ts';
 import { PERSONA_IDS } from '../src/persona.ts';
 import { validateConfigPatch } from '../src/config-patch.ts';
 
@@ -168,6 +168,16 @@ test('all model-facing segments escalate lean < standard < max', () => {
   // max reply-level constraint is explicit and the total rule stays terser than the old paragraph.
   assert.match(BEHAVIOR.max, /keep replies brief/i);
   assert.match(BEHAVIOR.max, /never the topic/i);
+});
+
+test('reappraisal and inclusive wording escalate across the three tiers', () => {
+  for (const lines of [REAPPRAISAL_LINES, INCLUSIVE_LINES]) {
+    assert.ok(lines.lean.length > 0);
+    assert.ok(lines.standard.length > lines.lean.length);
+    assert.ok(lines.max.length > lines.standard.length);
+  }
+  assert.match(REAPPRAISAL_LINES.max, /do not dwell/i);
+  assert.match(INCLUSIVE_LINES.max, /use inclusive/i);
 });
 
 /* 6. psyche_about is a read-only, model-facing explanation of the whole loop. */

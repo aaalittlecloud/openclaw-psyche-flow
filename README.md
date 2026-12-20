@@ -7,7 +7,7 @@ the agent itself through model tools. A zero-dependency scientific core owns the
 bridge is the only input path; rendering consumes a single frozen snapshot. There is no second set of
 mathematics in the host layer.
 
-> **Version 3.1.9 · state schema v4.** Eight independent Plutchik intensities on a Russell
+> **Version 3.2.1 · state schema v4.** Eight independent Plutchik intensities on a Russell
 > valence–arousal plane, biphasic decay and a smooth wheel-coupling kernel. Borbély/Daan two-process
 > sleep. Mood drift declines linearly in waking rest (Jangraw 2023) and recovers exponentially in sleep.
 > Big Five personality. Every change flows through one `advance()` facade and exactly one core `step()`.
@@ -64,7 +64,7 @@ startup with `Plugin entry is outside its captured source package`):
 
 ```bash
 npm install && npm run build && npm pack
-openclaw plugins install npm-pack:./openclaw-psyche-flow-3.1.9.tgz --force --accept-capabilities
+openclaw plugins install npm-pack:./openclaw-psyche-flow-3.2.1.tgz --force --accept-capabilities
 openclaw plugins enable psyche-flow
 ```
 
@@ -385,8 +385,9 @@ Friction: <mild|noticeable|strong|high> <tier rule>          (only ≥15)
   (brief replies, none of the block becomes words you speak).
 - `<data>` free text is HTML-escaped, so a close tag in a note cannot escape the region.
 - `regulation` changes the behavior suffix (`reappraisal` → even-handed, `suppression` → restrained).
-- The temperament hint is derived from the active Big-Five vector (e.g. `curious, dependable`). It is a
-  style cue only — no persona id, name, role or character narrative is ever injected.
+- The temperament hint is derived from the active Big-Five vector (e.g. `curious, dependable`), with
+  strength-graded wording (`emotionally reactive` vs `sensitive`) and 1/2/3 traits on lean/standard/max.
+  It is a style cue only — no persona id, name, role or character narrative is ever injected.
 - Relation / modality lines are optional style hints; the active partner adds one compact line.
 - Over the tier ceiling, data shrinks first (schedule → events → context), then whole lines drop;
   the skeleton never truncates — it fails closed.

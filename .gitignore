@@ -43,5 +43,24 @@ reports/
 # local simulation / showcase, not part of the plugin source
 showcase.html
 scripts/simulate-3days.mjs
+scripts/validate-behavior.mjs
+scripts/validate-direct.mts
+scripts/capture-context.mjs
+captured-openclaw-request.jsonl
+openclaw-runtime-context.txt
+openclaw-workspace-context.txt
+openclaw-system-prompt.txt
+openclaw-runtime-message.txt
+openclaw-tools.json
+ab-*.jsonl
+direct-*.jsonl
+diag-*.jsonl
+diag-*.txt
+direct-*.txt
 
 prompt-explorer.html
+
+scripts/compare-personas.mts
+persona-compare-data.json
+persona-compare.html
+scripts/build-persona-page.py

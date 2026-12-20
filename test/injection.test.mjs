@@ -110,6 +110,18 @@ test('temperamentLine has three tiers and never names a persona', () => {
   assert.equal(temperamentLine({ openness: 0, conscientiousness: 0, extraversion: 0, agreeableness: 0, neuroticism: 0 }, 'standard'), '');
 });
 
+test('temperamentLine grades trait strength and shows 1/2/3 traits per tier', () => {
+  const strong = { openness: 0, conscientiousness: 0, extraversion: 0, agreeableness: 0, neuroticism: 0.9 };
+  const mild = { openness: 0, conscientiousness: 0, extraversion: 0, agreeableness: 0, neuroticism: 0.3 };
+  assert.match(temperamentLine(strong, 'standard'), /emotionally reactive/);
+  assert.match(temperamentLine(mild, 'standard'), /sensitive/);
+  const multi = { openness: 0.8, conscientiousness: 0.6, extraversion: 0.5, agreeableness: 0, neuroticism: 0 };
+  const words = (t) => (t.match(/^Temperament: (.+?)\./) ?? [])[1]?.split(', ').length ?? 0;
+  assert.equal(words(temperamentLine(multi, 'lean')), 1);
+  assert.equal(words(temperamentLine(multi, 'standard')), 2);
+  assert.equal(words(temperamentLine(multi, 'max')), 3);
+});
+
 test('relationBehavior is silent without a partner and style-aware with one', () => {
   assert.equal(relationBehavior(null), '');
   const close = {

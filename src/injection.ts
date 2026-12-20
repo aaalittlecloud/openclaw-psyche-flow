@@ -21,7 +21,8 @@ import { EMOTION_NAMES } from './core/index.js';
 import type { EmotionId } from './core/index.js';
 import { activeEvents } from './events.js';
 import {
-  DATA_GUARDS, LABELS, ENERGY_LINES, BEHAVIOR, LINE_RULES, relationBehavior, temperamentLine,
+  DATA_GUARDS, LABELS, ENERGY_LINES, BEHAVIOR, LINE_RULES, REAPPRAISAL_LINES,
+  relationBehavior, temperamentLine,
 } from './messages.js';
 import { INJECTION_LIMITS, type InjectionMode, type ResolvedConfig } from './config.js';
 import { modalityHint } from './modality.js';
@@ -169,7 +170,7 @@ function regulatedBehavior(config: ResolvedConfig, regulation: BridgeOutput['reg
   const temperament = temperamentLine(config.core.personality, config.injectionMode);
   if (temperament) base = `${base} ${temperament}`;
   if (regulation === 'suppression') return `${base} Keep emotional expression restrained and brief.`;
-  if (regulation === 'reappraisal') return `${base} Describe feelings even-handedly and matter-of-fact.`;
+  if (regulation === 'reappraisal') return `${base}${REAPPRAISAL_LINES[config.injectionMode] ?? REAPPRAISAL_LINES.standard}`;
   return base;
 }
 

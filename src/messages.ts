@@ -96,11 +96,25 @@ export const LINE_RULES: Readonly<Record<InjectionMode, Readonly<{
     modality: ' Optional style hints; follow when they fit.',
   }),
   max: Object.freeze({
-    mood: ' Colour tone only — never name, quote or explain it to the user.',
+    mood: ' Colour tone only — never name, quote or explain it; let the strongest named feeling guide word choice.',
     friction: ' Output cost, not a mood — never report or explain it.',
     relation: ' Style hint only — never narrate it or state it as fact about the user.',
     modality: ' Optional style hints — never state them aloud or invent a quota.',
   }),
+});
+
+/** Reappraisal wording per tier: same pathway, firmer constraint at max. */
+export const REAPPRAISAL_LINES: Readonly<Record<InjectionMode, string>> = Object.freeze({
+  lean: ' Describe feelings even-handedly.',
+  standard: ' Describe feelings even-handedly and matter-of-fact.',
+  max: ' Describe feelings even-handedly and matter-of-fact; do not dwell on or amplify the negative.',
+});
+
+/** Inclusive pronoun wording per tier; kept inside the relation style hint. */
+export const INCLUSIVE_LINES: Readonly<Record<InjectionMode, string>> = Object.freeze({
+  lean: ' Inclusive "we" wording fits.',
+  standard: ' Inclusive "we" wording fits naturally here.',
+  max: ' Use inclusive "we" wording naturally for this pair.',
 });
 
 /**
@@ -211,22 +225,56 @@ export const RELATION_DISCLOSURE: Readonly<Record<RelationalExpression['disclosu
  * speaks, and never injects a name, role or character narrative. Each tier
  * differs in how firmly the boundary is worded.
  */
-const TRAIT_WORDS: Readonly<Record<keyof BigFive, Readonly<{ plus: string; minus: string }>>> = Object.freeze({
-  openness: { plus: 'curious', minus: 'conventional' },
-  conscientiousness: { plus: 'dependable', minus: 'spontaneous' },
-  extraversion: { plus: 'outgoing', minus: 'reserved' },
-  agreeableness: { plus: 'warm', minus: 'direct' },
-  neuroticism: { plus: 'emotionally responsive', minus: 'composed' },
+/**
+ * Trait vocabulary graded by magnitude (strong / moderate / mild on each side),
+ * so a merely positive dimension reads differently from an extreme one. Still
+ * only Big-Five adjectives — never a name, role or character narrative.
+ * 🔴 wording is engineering; the dimensions themselves are the Five-Factor model.
+ */
+type TraitBand = Readonly<{ plus: string; minus: string }>;
+interface GradedTrait extends Readonly<Record<'strong' | 'moderate' | 'mild', TraitBand>> {}
+const TRAIT_WORDS: Readonly<Record<keyof BigFive, GradedTrait>> = Object.freeze({
+  openness: {
+    strong: { plus: 'inventive', minus: 'conventional' },
+    moderate: { plus: 'curious', minus: 'practical' },
+    mild: { plus: 'open-minded', minus: 'grounded' },
+  },
+  conscientiousness: {
+    strong: { plus: 'highly organized', minus: 'carefree' },
+    moderate: { plus: 'dependable', minus: 'spontaneous' },
+    mild: { plus: 'methodical', minus: 'easygoing' },
+  },
+  extraversion: {
+    strong: { plus: 'outgoing', minus: 'withdrawn' },
+    moderate: { plus: 'sociable', minus: 'reserved' },
+    mild: { plus: 'friendly', minus: 'quiet' },
+  },
+  agreeableness: {
+    strong: { plus: 'warm', minus: 'combative' },
+    moderate: { plus: 'cooperative', minus: 'blunt' },
+    mild: { plus: 'considerate', minus: 'candid' },
+  },
+  neuroticism: {
+    strong: { plus: 'emotionally reactive', minus: 'unflappable' },
+    moderate: { plus: 'emotionally responsive', minus: 'composed' },
+    mild: { plus: 'sensitive', minus: 'steady' },
+  },
 });
+
+/** How many traits each tier shows: lean stays minimal, max shows the full tint. */
+const TRAIT_COUNT: Readonly<Record<InjectionMode, number>> = Object.freeze({ lean: 1, standard: 2, max: 3 });
 
 export function temperamentLine(personality: BigFive, mode: InjectionMode): string {
   const top = (Object.keys(TRAIT_WORDS) as Array<keyof BigFive>)
     .map((key) => ({ key, value: personality[key] }))
     .filter((e) => Math.abs(e.value) >= 0.25)
     .sort((a, b) => Math.abs(b.value) - Math.abs(a.value) || a.key.localeCompare(b.key))
-    .slice(0, 2);
+    .slice(0, TRAIT_COUNT[mode] ?? TRAIT_COUNT.standard);
   if (top.length === 0) return '';
-  const phrase = top.map((e) => e.value >= 0 ? TRAIT_WORDS[e.key].plus : TRAIT_WORDS[e.key].minus).join(', ');
+  const phrase = top.map((e) => {
+    const band = Math.abs(e.value) >= 0.7 ? 'strong' : Math.abs(e.value) >= 0.45 ? 'moderate' : 'mild';
+    return e.value >= 0 ? TRAIT_WORDS[e.key][band].plus : TRAIT_WORDS[e.key][band].minus;
+  }).join(', ');
   if (mode === 'lean') return `Temperament: ${phrase}.`;
   if (mode === 'standard') return `Temperament: ${phrase}. Style hint only; never name it.`;
   return `Temperament: ${phrase}. Style hint only — never name, quote or explain it to the user.`;
@@ -237,7 +285,7 @@ export function relationBehavior(rel: RelationalExpression | null, mode: Injecti
   if (!rel) return '';
   const parts: string[] = [RELATION_STYLE[rel.style], RELATION_DISCLOSURE[rel.disclosure]];
   if (rel.suppression >= 0.35) parts.push('Keep emotional expression restrained.');
-  if (rel.inclusive) parts.push('Inclusive "we" wording fits naturally here.');
+  if (rel.inclusive) parts.push(INCLUSIVE_LINES[mode] ?? INCLUSIVE_LINES.standard);
   const rule = LINE_RULES[mode]?.relation ?? LINE_RULES.standard.relation;
   if (rule) parts.push(rule.trim());
   return parts.join(' ');
