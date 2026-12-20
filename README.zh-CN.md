@@ -213,13 +213,15 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 | `steady` | −.2 | .8 | .1 | .6 | −.4 | 稳定、低波动 |
 | `sensitive` | .8 | −.2 | −.3 | .7 | .6 | 开放、情感敏感 |
 
-**一次只选一个人格。** `personality` 接受三种等价、互斥的形式；新值替换旧值（不混合），只有解析后的 Big Five 向量进入内核：
+**一次只选一个人格。** `personality` 接受三种等价、互斥的形式；新值替换旧值（不混合），只有解析后的 Big Five 向量进入内核。
+每个字符串人格只有**一个唯一的小写英文 id**，下面是封闭列表；中文名、多词拼写和显示标签都不是 id，会被拒绝。
+完整列表同时通过 `psyche_about`、`psyche_config_query` 和校验错误信息暴露给模型，避免猜填：
 
 1. **档案**——上面六个名字之一。
 2. **基础人格**——单一形容词：`optimistic`、`calm`、`bold`、`gentle`、`curious`、`diligent`、`sociable`、`withdrawn`、`emotional`、`fiery`、`composed`、`adventurous`。
 3. **角色人格**——由描述形容词近似的预设虚构角色（`sherlock`、`hermione`、`hamlet`、`wukong`、`daiyu`、`spiderman`、`data`、`zelda`），或完全自定义的 `{ "name": "...", "O":…, "C":…, "E":…, "A":…, "N":… }`，五维值须明确上报。
 
-基础人格与预设角色的向量是**工程标定 / 创作预设**（词法假说，Goldberg 1990 / Digman 1990，只说明"一个形容词可以命名人格"，数值并非实测数据）。`name` 只是显示标签，在内核中没有权重——插件绝不从名字推断真人的 Big Five。`config_query` 会回显当前人格标签。
+基础人格与预设角色的向量是**工程标定 / 创作预设**（词法假说，Goldberg 1990 / Digman 1990，只说明"一个形容词可以命名人格"，数值并非实测数据）。`name` 只是显示标签，不是 id，也不参与查找，在内核中没有权重——插件绝不从名字推断真人的 Big Five。`config_query` 会回显当前人格标签和完整合法 id 列表。
 
 ```json
 { "personality": "sherlock" }

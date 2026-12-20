@@ -227,7 +227,10 @@ or friction — existing state simply relaxes toward the new baseline.
 | `sensitive` | .8 | −.2 | −.3 | .7 | .6 | Open and affect-sensitive |
 
 **One persona at a time.** `personality` accepts three equivalent, mutually exclusive forms; a new
-value replaces the old (no mixing), and only its resolved Big-Five vector reaches the core:
+value replaces the old (no mixing), and only its resolved Big-Five vector reaches the core.
+Every string persona has exactly **one canonical lowercase English id**; the ids below are a closed
+list. Chinese names, multi-word spellings and display labels are not ids and are rejected. The full
+list is also available to the model via `psyche_about`, `psyche_config_query` and validation errors:
 
 1. **Profile** — one of the six names above.
 2. **Basic persona** — a single adjective: `optimistic`, `calm`, `bold`, `gentle`, `curious`,
@@ -239,7 +242,7 @@ value replaces the old (no mixing), and only its resolved Big-Five vector reache
 Basic and preset-character vectors are **engineering calibrations / creative presets** (the lexical
 hypothesis, Goldberg 1990 / Digman 1990, only licenses "an adjective can name a personality"; the
 numbers are not measured data). `name` is a display label with no weight in the core — the plugin
-never infers a real person's Big Five from a name. `config_query` echoes the active persona label.
+never infers a real person's Big Five from a name. `name` is not an id and is never used for lookup. `config_query` echoes the active persona label and the full valid id list.
 
 ```json
 { "personality": "sherlock" }

@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 import { resolveConfig } from '../src/config.ts';
 import { defaultAgentState } from '../src/state.ts';
@@ -7,6 +9,12 @@ import { renderInjection } from '../src/injection.ts';
 import { createTools } from '../src/tools.ts';
 import { AgentStateStore } from '../src/state-store.ts';
 import { TOOL_DESCRIPTIONS, BEHAVIOR, MODEL_BRIEF } from '../src/messages.ts';
+import { PERSONA_IDS } from '../src/persona.ts';
+import { validateConfigPatch } from '../src/config-patch.ts';
+
+const manifest = JSON.parse(readFileSync(
+  fileURLToPath(new URL('../openclaw.plugin.json', import.meta.url)), 'utf8',
+));
 
 function memoryBackend(initial = new Map()) {
   return {
@@ -138,4 +146,32 @@ test('MODEL_BRIEF names only labels the renderer prints', () => {
   assert.doesNotMatch(MODEL_BRIEF, /"calm"/i);
   assert.doesNotMatch(MODEL_BRIEF, /free time now/i);
   assert.match(MODEL_BRIEF, /nothing you say is read back as emotion/i, 'no text inference stated');
+});
+
+/* 8. The full closed id list reaches the model wherever it could set a persona. */
+test('every valid persona id is visible to the model, from one source', async () => {
+  for (const id of PERSONA_IDS) {
+    assert.ok(TOOL_DESCRIPTIONS.configSet.includes(id), `configSet lists ${id}`);
+    assert.ok(MODEL_BRIEF.includes(id), `psyche_about lists ${id}`);
+  }
+  assert.match(TOOL_DESCRIPTIONS.configSet, /exactly ONE lowercase English id/i);
+  assert.match(MODEL_BRIEF, /exactly ONE lowercase English id/i);
+  assert.match(TOOL_DESCRIPTIONS.configSet, /display labels are not ids/i);
+
+  const tool = fixture({ whitelist: ['main'], timezone: 'UTC' });
+  const result = await tool.execute('call-1', {});
+  const text = result.content[0].text;
+  for (const id of PERSONA_IDS) assert.match(text, new RegExp(`\\b${id}\\b`), `config_query lists ${id}`);
+  assert.match(text, /use exactly ONE; display labels are not ids/i);
+
+  const enumIds = manifest.configSchema.properties.personality.oneOf[0].enum;
+  assert.deepEqual(enumIds, PERSONA_IDS, 'manifest enum matches the closed id list');
+});
+
+/* 9. Invalid persona ids are rejected with the list, so the model can self-correct. */
+test('invalid persona ids fail with the full list and no state change', () => {
+  const bad = validateConfigPatch({ personality: '福尔摩斯' });
+  assert.match(bad.error ?? '', /personality/);
+  for (const id of PERSONA_IDS) assert.match(bad.error ?? '', new RegExp(`\\b${id}\\b`));
+  assert.match(bad.error ?? '', /lowercase English persona id/i);
 });

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   resolvePersona, isPersonaInput, personaName,
   BASIC_PERSONAS, BASIC_PERSONA_IDS, CHARACTER_ARCHETYPES, CHARACTER_IDS,
+  PERSONA_IDS, PERSONA_ID_GROUPS,
 } from '../src/persona.ts';
 import { resolveConfig, resolveForAgent } from '../src/config.ts';
 import { validateConfigPatch } from '../src/config-patch.ts';
@@ -27,15 +28,29 @@ test('preset characters are adjective means, labeled, and disjoint from basic id
     const r = resolvePersona(c.id);
     assert.equal(r.kind, 'character', `${c.id} is character`);
     assert.equal(r.label, c.label);
-    // every alias (id / Chinese / English) resolves to the same vector
-    for (const alias of c.aliases) {
-      const byAlias = resolvePersona(alias);
-      assert.equal(byAlias.kind, 'character', `${alias} is a character`);
-      assert.equal(fmt(byAlias.vector), fmt(r.vector), `${alias} resolves identically`);
-    }
+    assert.equal(Object.hasOwn(c, 'aliases'), false, `${c.id} has no aliases`);
   }
   for (const id of CHARACTER_IDS) {
     assert.ok(!BASIC_PERSONA_IDS.includes(id), `${id} not colliding with basic ids`);
+  }
+});
+
+test('each persona has exactly ONE lowercase English id; display names are not ids', () => {
+  assert.equal(PERSONA_IDS.length, new Set(PERSONA_IDS).size, 'ids are unique');
+  assert.deepEqual(
+    [...PERSONA_ID_GROUPS.profile, ...PERSONA_ID_GROUPS.basic, ...PERSONA_ID_GROUPS.character],
+    PERSONA_IDS,
+    'groups cover the full closed list once',
+  );
+  for (const id of PERSONA_IDS) {
+    assert.match(id, /^[a-z][a-z0-9_]*$/, `${id} is a lowercase English id`);
+    assert.ok(resolvePersona(id), `${id} resolves`);
+    assert.equal(isPersonaInput(id), true, `${id} accepted`);
+  }
+  const rejected = ['福尔摩斯', '蜘蛛侠', 'sherlock holmes', 'Sherlock', 'SHERLOCK', 'shoyo_hinata', 'sherlock,calm', ''];
+  for (const bad of rejected) {
+    assert.equal(resolvePersona(bad), null, `${JSON.stringify(bad)} is not an id`);
+    assert.equal(isPersonaInput(bad), false, `${JSON.stringify(bad)} rejected by validation`);
   }
 });
 

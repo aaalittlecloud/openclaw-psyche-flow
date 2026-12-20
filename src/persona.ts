@@ -1,8 +1,12 @@
 /**
- * Host-layer personality aliases — mutually exclusive ways to name ONE Big-Five
- * vector: a built-in profile, a single-adjective basic persona, or a character
- * (preset or explicitly reported). The core stays untouched: it only ever sees
- * a five-dimension vector. This module is pure translation at the boundary.
+ * Host-layer persona ids — mutually exclusive ways to name ONE Big-Five vector:
+ * a built-in profile, a single-adjective basic persona, or a character (preset
+ * or explicitly reported). The core stays untouched: it only ever sees a
+ * five-dimension vector. This module is pure translation at the boundary.
+ *
+ * Every string persona has exactly ONE canonical id: a lowercase English word.
+ * Chinese names, display labels and multi-word spellings are NOT ids and are
+ * never accepted as such. `PERSONA_IDS` is the complete, closed list.
  *
  * 1. BASIC personas — a single everyday adjective ("optimistic", "calm", ...).
  *    The lexical hypothesis (Goldberg 1990; Digman 1990) is why a single
@@ -15,7 +19,7 @@
  *    { name, O,C,E,A,N } whose five numbers are reported explicitly by the
  *    model/user. The plugin never infers a real person's psychology from a
  *    name — that would be an unscientific guess. `name` is a display label
- *    only; it carries no weight in the core.
+ *    only, not an id; it carries no weight in the core.
  *
  * All forms resolve to the same shape; exactly one is in force at a time.
  */
@@ -49,24 +53,22 @@ export const BASIC_PERSONA_IDS: readonly string[] = Object.freeze(Object.keys(BA
  * override it at any time by supplying { name, O,C,E,A,N } explicitly.
  */
 export interface CharacterArchetype {
-  /** Canonical machine id (lowercase ascii). */
+  /** The ONE accepted id: a lowercase English word. */
   id: string;
-  /** Display label shown by config_query. */
+  /** Display label shown by config_query; never an accepted id. */
   label: string;
-  /** All accepted string spellings: id, Chinese name, English name. */
-  aliases: readonly string[];
   adjectives: readonly string[];
 }
 
 export const CHARACTER_ARCHETYPES: readonly CharacterArchetype[] = Object.freeze([
-  { id: 'sherlock', label: '福尔摩斯 (Sherlock Holmes)', aliases: ['sherlock', '福尔摩斯', 'sherlock holmes'], adjectives: ['curious', 'calm', 'bold', 'withdrawn', 'diligent'] },
-  { id: 'hermione', label: '赫敏 (Hermione Granger)', aliases: ['hermione', '赫敏', 'hermione granger'], adjectives: ['diligent', 'curious', 'bold', 'sociable'] },
-  { id: 'hamlet', label: '哈姆雷特 (Hamlet)', aliases: ['hamlet', '哈姆雷特'], adjectives: ['emotional', 'withdrawn', 'curious', 'calm'] },
-  { id: 'wukong', label: '孙悟空 (Sun Wukong)', aliases: ['wukong', '孙悟空', 'sun wukong'], adjectives: ['adventurous', 'bold', 'fiery', 'sociable'] },
-  { id: 'daiyu', label: '林黛玉 (Lin Daiyu)', aliases: ['daiyu', '林黛玉', 'lin daiyu'], adjectives: ['emotional', 'withdrawn', 'gentle', 'curious'] },
-  { id: 'spiderman', label: '蜘蛛侠 (Spider-Man)', aliases: ['spiderman', '蜘蛛侠', 'spider-man', 'spider man'], adjectives: ['sociable', 'gentle', 'bold', 'diligent'] },
-  { id: 'data', label: 'Data (Star Trek)', aliases: ['data', '皮卡德数据', 'star trek data'], adjectives: ['calm', 'diligent', 'curious', 'withdrawn'] },
-  { id: 'zelda', label: '塞尔达 (Zelda)', aliases: ['zelda', '塞尔达'], adjectives: ['composed', 'curious', 'gentle', 'diligent'] },
+  { id: 'sherlock', label: '福尔摩斯 (Sherlock Holmes)', adjectives: ['curious', 'calm', 'bold', 'withdrawn', 'diligent'] },
+  { id: 'hermione', label: '赫敏 (Hermione Granger)', adjectives: ['diligent', 'curious', 'bold', 'sociable'] },
+  { id: 'hamlet', label: '哈姆雷特 (Hamlet)', adjectives: ['emotional', 'withdrawn', 'curious', 'calm'] },
+  { id: 'wukong', label: '孙悟空 (Sun Wukong)', adjectives: ['adventurous', 'bold', 'fiery', 'sociable'] },
+  { id: 'daiyu', label: '林黛玉 (Lin Daiyu)', adjectives: ['emotional', 'withdrawn', 'gentle', 'curious'] },
+  { id: 'spiderman', label: '蜘蛛侠 (Spider-Man)', adjectives: ['sociable', 'gentle', 'bold', 'diligent'] },
+  { id: 'data', label: 'Data (Star Trek)', adjectives: ['calm', 'diligent', 'curious', 'withdrawn'] },
+  { id: 'zelda', label: '塞尔达 (Zelda)', adjectives: ['composed', 'curious', 'gentle', 'diligent'] },
 ]);
 
 function characterVector(adjectives: readonly string[]): BigFive {
@@ -86,10 +88,31 @@ function characterVector(adjectives: readonly string[]): BigFive {
 }
 
 const CHARACTER_BY_ID: ReadonlyMap<string, CharacterArchetype> = new Map(
-  CHARACTER_ARCHETYPES.flatMap((c) => c.aliases.map((a) => [a.toLowerCase(), c] as const)),
+  CHARACTER_ARCHETYPES.map((c) => [c.id, c] as const),
 );
 
 export const CHARACTER_IDS: readonly string[] = Object.freeze(CHARACTER_ARCHETYPES.map((c) => c.id));
+
+/**
+ * The complete closed list of accepted string persona ids. One id per persona,
+ * lowercase English only. Exposed to models through tool descriptions,
+ * psyche_about, config_query and validation errors so ids are never guessed.
+ */
+export const PERSONA_IDS: readonly string[] = Object.freeze([
+  ...PROFILE_IDS,
+  ...BASIC_PERSONA_IDS,
+  ...CHARACTER_IDS,
+]);
+
+/** Grouped view of the same ids, for model-facing explanations and docs. */
+export const PERSONA_ID_GROUPS = Object.freeze({
+  profile: PROFILE_IDS,
+  basic: BASIC_PERSONA_IDS,
+  character: CHARACTER_IDS,
+});
+
+/** Canonical id shape: one lowercase English word, optional digits/underscores. */
+const PERSONA_ID_RE = /^[a-z][a-z0-9_]*$/;
 
 export type PersonaKind = 'profile' | 'basic' | 'character' | 'vector';
 
@@ -110,7 +133,7 @@ function asBigFive(raw: unknown): BigFive | null {
   return personalityOf(n);
 }
 
-/** Sanitize a display name for a character persona. */
+/** Sanitize a display label for a custom vector; it is not a persona id. */
 export function personaName(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
   const s = raw.trim();
@@ -124,7 +147,8 @@ export function personaName(raw: unknown): string | null {
  */
 export function resolvePersona(raw: unknown): ResolvedPersona | null {
   if (typeof raw === 'string') {
-    const key = raw.trim().toLowerCase();
+    const key = raw.trim();
+    if (!PERSONA_ID_RE.test(key)) return null;
     if ((PROFILE_IDS as readonly string[]).includes(key)) {
       return { vector: personalityOf(key), label: key, kind: 'profile' };
     }
@@ -155,10 +179,8 @@ export function resolvePersona(raw: unknown): ResolvedPersona | null {
  */
 export function isPersonaInput(raw: unknown): boolean {
   if (typeof raw === 'string') {
-    const key = raw.trim().toLowerCase();
-    return (PROFILE_IDS as readonly string[]).includes(key)
-      || BASIC_PERSONA_IDS.includes(key)
-      || CHARACTER_BY_ID.has(key);
+    const key = raw.trim();
+    return PERSONA_ID_RE.test(key) && (PERSONA_IDS as readonly string[]).includes(key);
   }
   if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
     const n = normalizeBigFive(raw);

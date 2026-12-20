@@ -7,7 +7,7 @@
  * core's sanitizers at resolve time; here we enforce patch shape and ranges.
  */
 import { EMOTION_IDS, normalizeBigFive } from './core/index.js';
-import { isPersonaInput, personaName } from './persona.js';
+import { isPersonaInput, personaName, PERSONA_IDS } from './persona.js';
 import { ensureEventIds, sanitizeEvents, validateEventEntry, validateEventGroups } from './events.js';
 import { isValidTimezone } from './schedule.js';
 
@@ -68,7 +68,7 @@ export function validateConfigPatch(raw: unknown, maxEntries = 50): ConfigPatchV
     const p = filtered.personality;
     if (!isPersonaInput(p)) {
       return { filtered, ignored, error: invalid('personality', p,
-        'a profile name, a basic-adjective persona, a named character with all five dimensions (name + O,C,E,A,N), or a vector with O, C, E, A, N') };
+        `exactly ONE lowercase English persona id from: ${PERSONA_IDS.join(', ')}; or a complete custom vector with all five dimensions (O,C,E,A,N) and an optional display name`) };
     }
     if (p && typeof p === 'object' && !Array.isArray(p)) {
       const vec = normalizeBigFive(p);
