@@ -16,7 +16,9 @@ test('energyIndex maps 0..100 to 10 tiers', () => {
   assert.equal(energyIndex(95), 0);
   assert.equal(energyIndex(50), 4);
   assert.equal(energyIndex(5), 9);
-  assert.equal(ENERGY_LINES.length, 10);
+  for (const mode of ['lean', 'standard', 'max']) {
+    assert.equal(ENERGY_LINES[mode].length, 10, `${mode}: ten energy tiers`);
+  }
 });
 
 test('moodLine shows top emotions in qualitative bands, never fake precision', () => {

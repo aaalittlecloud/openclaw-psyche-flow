@@ -8,7 +8,7 @@ import { defaultAgentState } from '../src/state.ts';
 import { renderInjection } from '../src/injection.ts';
 import { createTools } from '../src/tools.ts';
 import { AgentStateStore } from '../src/state-store.ts';
-import { TOOL_DESCRIPTIONS, BEHAVIOR, MODEL_BRIEF } from '../src/messages.ts';
+import { TOOL_DESCRIPTIONS, BEHAVIOR, MODEL_BRIEF, ENERGY_LINES } from '../src/messages.ts';
 import { PERSONA_IDS } from '../src/persona.ts';
 import { validateConfigPatch } from '../src/config-patch.ts';
 
@@ -111,19 +111,25 @@ test('behavior rules explain interpretation and priority at every tier', () => {
   }
 });
 
-/* 5b. standard/max: Energy may be voiced briefly but never acted out or explained. */
-test('standard and max allow a brief energy mention but forbid acting it out', () => {
-  for (const mode of ['standard', 'max']) {
-    const rule = BEHAVIOR[mode];
-    assert.match(rule, /mention being tired in one (brief|short) phrase/i,
-      `${mode}: energy can be voiced, but as one brief phrase`);
-    assert.match(rule, /never claim you will sleep, nap, doze off or stop replying/i,
-      `${mode}: no invented rest/stop behaviour`);
-    assert.match(rule, /never explain it, never quote the line/i,
-      `${mode}: no explanation or quoting of the readout`);
+/* 5b. Energy lines are per-tier and carry the constraint on the line itself. */
+test('every tier has ten energy lines; richer tiers forbid acting out rest', () => {
+  for (const mode of ['lean', 'standard', 'max']) {
+    assert.equal(ENERGY_LINES[mode].length, 10, `${mode}: ten tiers`);
   }
-  // lean stays a bare rule — the expanded wording belongs only to richer tiers.
-  assert.doesNotMatch(BEHAVIOR.lean, /mention being tired/i);
+  // The low-energy lines (index 0..4) must bound the voice and forbid invented
+  // rest/stop behaviour; this travels with the line, not the behavior paragraph.
+  for (const mode of ['standard', 'max']) {
+    for (const i of [0, 1]) {
+      assert.match(ENERGY_LINES[mode][i], /one short phrase/i,
+        `${mode}[${i}]: may be voiced in one short phrase`);
+      assert.match(ENERGY_LINES[mode][i], /claim you will sleep/i,
+        `${mode}[${i}]: no invented sleep/stop behaviour`);
+    }
+  }
+  assert.match(ENERGY_LINES.max[0], /never explain it, quote this line/i,
+    'max: no explanation or quoting');
+  // lean stays a bare tone cue — the expanded rule belongs only to richer tiers.
+  assert.doesNotMatch(ENERGY_LINES.lean[0], /sleep|nap|explain/i);
 });
 
 /* 6. psyche_about is a read-only, model-facing explanation of the whole loop. */

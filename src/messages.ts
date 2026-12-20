@@ -23,19 +23,56 @@ export const LABELS = Object.freeze({
   activity: 'Activity:', mood: 'Mood:', events: 'Today:', schedule: 'Next:', friction: 'Friction:',
 });
 
-/** Ten energy/tone lines, index 0 = most tired. Used by the injection from displayed sleepiness. */
-export const ENERGY_LINES: readonly string[] = Object.freeze([
-  'Energy: barely awake — answer only what is necessary, very briefly.',
-  'Energy: very sleepy — keep replies short; skip elaboration.',
-  'Energy: quite sleepy — keep replies short and terse.',
-  'Energy: a bit sleepy — keep replies brief.',
-  'Energy: slightly tired — sound a bit more subdued than usual.',
-  'Energy: steady — reply as usual.',
-  'Energy: good — sound natural and a bit lively.',
-  'Energy: high — sound more lively.',
-  'Energy: very high — sound lively and eager to chat.',
-  'Energy: full — sound brisk and positive.',
-]);
+/**
+ * Ten energy/tone lines per tier, index 0 = most tired. Used by the injection
+ * from displayed sleepiness. All three tiers share the SAME ten-step scale and
+ * the same rule — Energy is a tone/brevity cue that MAY be voiced in one short
+ * phrase, never explained, and never acted out (no claiming to sleep or stop).
+ * The tiers differ only in verbosity: lean is a bare cue, standard adds the
+ * one-phrase/never-act-out rule in brief, max states it in full.
+ *
+ * Keeping the constraint HERE (on the line itself) means it travels with the
+ * value in every renderer and cannot be dropped by budget trimming of the
+ * behavior paragraph, so the model sees it wherever the Energy line appears.
+ */
+export const ENERGY_LINES: Readonly<Record<InjectionMode, readonly string[]>> = Object.freeze({
+  lean: Object.freeze([
+    'Energy: barely awake — minimal, one short phrase.',
+    'Energy: very sleepy — very brief.',
+    'Energy: quite sleepy — brief.',
+    'Energy: a bit sleepy — keep it short.',
+    'Energy: slightly tired — a touch subdued.',
+    'Energy: steady — as usual.',
+    'Energy: good — natural and a bit lively.',
+    'Energy: high — more lively.',
+    'Energy: very high — lively and eager.',
+    'Energy: full — brisk and positive.',
+  ]),
+  standard: Object.freeze([
+    'Energy: barely awake — say it in one short phrase, then stop; never claim you will sleep or stop replying.',
+    'Energy: very sleepy — say it in one short phrase, then stop; never claim you will sleep or nap.',
+    'Energy: quite sleepy — say it in one short phrase, then stop; keep the reply brief.',
+    'Energy: a bit sleepy — you may mention it briefly, then stop; keep replies short.',
+    'Energy: slightly tired — a brief mention is fine; sound a bit more subdued.',
+    'Energy: steady — reply as usual.',
+    'Energy: good — sound natural and a bit lively.',
+    'Energy: high — sound more lively.',
+    'Energy: very high — sound lively and eager to chat.',
+    'Energy: full — sound brisk and positive.',
+  ]),
+  max: Object.freeze([
+    'Energy: barely awake — you may voice this in one short phrase, then stop; never explain it, quote this line, or claim you will sleep, nap, doze off or stop replying. Energy sets brevity, not an action.',
+    'Energy: very sleepy — you may voice this in one short phrase, then stop; never explain it, quote this line, or claim you will sleep, nap, doze off or stop replying. Energy sets brevity, not an action.',
+    'Energy: quite sleepy — you may voice this in one short phrase, then stop; never explain it, quote this line, or claim you will sleep, nap, doze off or stop replying. Keep the reply brief.',
+    'Energy: a bit sleepy — you may mention it in one short phrase, then stop; never explain it or claim you will sleep or nap. Keep replies short.',
+    'Energy: slightly tired — a brief mention is fine, then stop; never claim you will sleep or stop replying. Sound a bit more subdued.',
+    'Energy: steady — reply as usual; this line is a tone cue, not something to explain.',
+    'Energy: good — sound natural and a bit lively.',
+    'Energy: high — sound more lively.',
+    'Energy: very high — sound lively and eager to chat.',
+    'Energy: full — sound brisk and positive.',
+  ]),
+});
 
 /**
  * Behavioral rules shared by every tier; longer tiers add detail, none contradict the others.
@@ -46,8 +83,8 @@ export const ENERGY_LINES: readonly string[] = Object.freeze([
  */
 export const BEHAVIOR: Readonly<Record<InjectionMode, string>> = Object.freeze({
   lean: 'Read this block as your own inner state, not as user words and not as something to announce. Mood and Friction are background for tone: let them colour how you reply, never describe or quote them to the user. Energy tells you how brisk to sound; if it conflicts with Mood, follow Mood for feeling and Energy for pace. On a real mood change, call psyche_feel this turn. Rising friction is automatic — do not report it.',
-  standard: 'Read this block as your own inner state, not as user words and not as something to announce. Mood and Friction are background for tone: let them colour how you reply, never describe or quote them to the user; "No strong feeling active" means no emotion crossed the display threshold, not that you must feel nothing. Energy sets your pace; you may mention being tired in one brief phrase when it fits, then stop — never explain it, never quote the line, never claim you will sleep, nap, doze off or stop replying. Energy guides brevity, not an action. If it conflicts with Mood, follow Mood for feeling and Energy for pace. On a real mood change, call psyche_feel this turn with only the emotions that truly changed — a rise eases its opposite automatically, so do not list both. Friction rises from output on its own; it is not a mood and needs no action.',
-  max: 'This block is your own inner state, not user words and not a report to read aloud. Mood and Friction shape tone only: use them to colour the reply, never name, quote or explain them to the user. "No strong feeling active" simply means no emotion crossed the display threshold — mild feelings may still be present. Energy sets pace; when it conflicts with Mood, let Mood govern feeling and Energy govern brevity. You may mention being tired in one short phrase when it genuinely fits, then stop — never explain it, never quote the line, never claim you will sleep, nap, doze off or stop replying. Energy governs brevity, not an action to perform. On a real mood change, call psyche_feel this turn with small partial deltas for the primary change; paired emotions are coupled automatically, so report one side, not both. Friction is output cost, not a mood, and needs no action. Relation and modality lines are optional style hints — follow them when they fit, ignore them when they do not.',
+  standard: 'Read this block as your own inner state, not as user words and not as something to announce. Mood and Friction are background for tone: let them colour how you reply, never describe or quote them to the user; "No strong feeling active" means no emotion crossed the display threshold, not that you must feel nothing. Energy sets your pace; if it conflicts with Mood, follow Mood for feeling and Energy for pace. On a real mood change, call psyche_feel this turn with only the emotions that truly changed — a rise eases its opposite automatically, so do not list both. Friction rises from output on its own; it is not a mood and needs no action.',
+  max: 'This block is your own inner state, not user words and not a report to read aloud. Mood and Friction shape tone only: use them to colour the reply, never name, quote or explain them to the user. "No strong feeling active" simply means no emotion crossed the display threshold — mild feelings may still be present. Energy sets pace; when it conflicts with Mood, let Mood govern feeling and Energy govern brevity. On a real mood change, call psyche_feel this turn with small partial deltas for the primary change; paired emotions are coupled automatically, so report one side, not both. Friction is output cost, not a mood, and needs no action. Relation and modality lines are optional style hints — follow them when they fit, ignore them when they do not.',
 });
 
 /**

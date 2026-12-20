@@ -23,7 +23,7 @@ import { activeEvents } from './events.js';
 import {
   DATA_GUARDS, LABELS, ENERGY_LINES, BEHAVIOR, relationBehavior,
 } from './messages.js';
-import { INJECTION_LIMITS, type ResolvedConfig } from './config.js';
+import { INJECTION_LIMITS, type InjectionMode, type ResolvedConfig } from './config.js';
 import { modalityHint } from './modality.js';
 import type { AgentState } from './types.js';
 import type { BridgeOutput } from './bridge/index.js';
@@ -145,8 +145,9 @@ export function buildInjection(p: Parts): string {
   return live().join('\n\n');
 }
 
-export function energyLine(sleepiness: unknown): string {
-  return ENERGY_LINES[energyIndex(sleepiness)];
+export function energyLine(sleepiness: unknown, mode: InjectionMode = 'standard'): string {
+  const lines = ENERGY_LINES[mode] ?? ENERGY_LINES.standard;
+  return lines[energyIndex(sleepiness)];
 }
 
 /** Regulation style tweak on the behavior line (expression layer only). */
@@ -186,7 +187,7 @@ export function renderInjection(
     : '';
 
   const sleepiness = output.displaySleepiness;
-  const energy = ENERGY_LINES[energyIndex(sleepiness)];
+  const energy = energyLine(sleepiness, config.injectionMode);
   // Relational guidance is expression-layer only: it changes HOW the frozen
   // inner state is rendered, never the state itself. Absent partner -> no text.
   const relText = relationBehavior(output.relation ?? null);
