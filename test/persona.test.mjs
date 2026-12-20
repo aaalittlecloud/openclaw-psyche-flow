@@ -31,9 +31,25 @@ test('a string id resolves through one lookup with no category dispatch', () => 
     assert.equal(fmt(r.vector), fmt(PERSONAS[id].vector), `${id} returns its hardcoded vector`);
     assert.equal(r.label, PERSONAS[id].label ?? id, `${id} label`);
   }
-  assert.equal(resolvePersona('sherlock').label, '福尔摩斯 (Sherlock Holmes)');
+  assert.equal(resolvePersona('sherlock').label, 'Sherlock Holmes');
   assert.equal(resolvePersona('data').label, 'Data (Star Trek android)');
   assert.equal(resolvePersona('moderate').label, 'moderate');
+});
+
+test('labels are English-first; Chinese appears only in parentheses for Chinese-origin characters', () => {
+  const CJK = /[\u4e00-\u9fff]/;
+  const chineseOrigin = new Set(['wukong', 'daiyu', 'baoyu', 'baochai', 'xifeng']);
+  for (const id of PERSONA_IDS) {
+    const label = PERSONAS[id].label ?? id;
+    // The part before any parenthesis must be pure English (ASCII).
+    const head = label.split(' (')[0];
+    assert.match(head, /^[\x20-\x7e]+$/, `${id}: label head is English`);
+    assert.equal(CJK.test(head), false, `${id}: no CJK in the label head`);
+    // CJK is allowed only inside parentheses, and only for Chinese-origin characters.
+    const hasCjk = CJK.test(label);
+    assert.equal(hasCjk, chineseOrigin.has(id), `${id}: CJK only for Chinese-origin characters`);
+    if (hasCjk) assert.match(label, /\([^)]*[\u4e00-\u9fff][^)]*\)$/, `${id}: CJK sits in parentheses`);
+  }
 });
 
 test('unknown ids, Chinese names and multi-word spellings are rejected', () => {

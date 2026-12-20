@@ -55,24 +55,24 @@ export const PERSONAS: Readonly<Record<string, PersonaEntry>> = Object.freeze({
   adventurous: { vector: { openness: 0.65, conscientiousness: -0.20, extraversion: 0.60, agreeableness: 0, neuroticism: 0 } },
 
   // ---- character presets (frozen vectors) ----------------------------------
-  sherlock:     { label: '福尔摩斯 (Sherlock Holmes)', vector: { openness: 0.25, conscientiousness: 0.1778, extraversion: 0.1, agreeableness: -0.0417, neuroticism: -0.1028 } },
-  hermione:     { label: '赫敏 (Hermione Granger)', vector: { openness: 0.2, conscientiousness: 0.32, extraversion: 0.2933, agreeableness: -0.0233, neuroticism: 0 } },
-  hamlet:       { label: '哈姆雷特 (Hamlet)', vector: { openness: 0.15, conscientiousness: 0, extraversion: -0.24, agreeableness: 0, neuroticism: 0.2533 } },
-  wukong:       { label: '孙悟空 (Sun Wukong)', vector: { openness: 0.2167, conscientiousness: -0.0667, extraversion: 0.5767, agreeableness: -0.1067, neuroticism: 0.14 } },
-  daiyu:        { label: '林黛玉 (Lin Daiyu)', vector: { openness: 0.1406, conscientiousness: 0, extraversion: -0.2125, agreeableness: 0.1875, neuroticism: 0.2344 } },
-  spiderman:    { label: '蜘蛛侠 (Spider-Man)', vector: { openness: 0, conscientiousness: 0.2133, extraversion: 0.34, agreeableness: 0.2033, neuroticism: -0.0533 } },
+  sherlock:     { label: 'Sherlock Holmes', vector: { openness: 0.25, conscientiousness: 0.1778, extraversion: 0.1, agreeableness: -0.0417, neuroticism: -0.1028 } },
+  hermione:     { label: 'Hermione Granger', vector: { openness: 0.2, conscientiousness: 0.32, extraversion: 0.2933, agreeableness: -0.0233, neuroticism: 0 } },
+  hamlet:       { label: 'Hamlet', vector: { openness: 0.15, conscientiousness: 0, extraversion: -0.24, agreeableness: 0, neuroticism: 0.2533 } },
+  wukong:       { label: 'Sun Wukong (孙悟空)', vector: { openness: 0.2167, conscientiousness: -0.0667, extraversion: 0.5767, agreeableness: -0.1067, neuroticism: 0.14 } },
+  daiyu:        { label: 'Lin Daiyu (林黛玉)', vector: { openness: 0.1406, conscientiousness: 0, extraversion: -0.2125, agreeableness: 0.1875, neuroticism: 0.2344 } },
+  spiderman:    { label: 'Spider-Man', vector: { openness: 0, conscientiousness: 0.2133, extraversion: 0.34, agreeableness: 0.2033, neuroticism: -0.0533 } },
   data:         { label: 'Data (Star Trek android)', vector: { openness: 0.15, conscientiousness: 0.2133, extraversion: -0.16, agreeableness: 0, neuroticism: -0.1467 } },
-  zelda:        { label: '塞尔达 (Zelda)', vector: { openness: 0.1406, conscientiousness: 0.2781, extraversion: 0.0375, agreeableness: 0.1875, neuroticism: -0.2687 } },
+  zelda:        { label: 'Zelda', vector: { openness: 0.1406, conscientiousness: 0.2781, extraversion: 0.0375, agreeableness: 0.1875, neuroticism: -0.2687 } },
   // Dream of the Red Chamber
-  baoyu:        { label: '贾宝玉 (Jia Baoyu)', vector: { openness: 0.1875, conscientiousness: 0, extraversion: 0.1281, agreeableness: 0.225, neuroticism: 0.1844 } },
-  baochai:      { label: '薛宝钗 (Xue Baochai)', vector: { openness: 0, conscientiousness: 0.2472, extraversion: 0.0833, agreeableness: 0.1889, neuroticism: -0.3639 } },
-  xifeng:       { label: '王熙凤 (Wang Xifeng)', vector: { openness: 0, conscientiousness: 0.25, extraversion: 0.3656, agreeableness: -0.125, neuroticism: 0.175 } },
+  baoyu:        { label: 'Jia Baoyu (贾宝玉)', vector: { openness: 0.1875, conscientiousness: 0, extraversion: 0.1281, agreeableness: 0.225, neuroticism: 0.1844 } },
+  baochai:      { label: 'Xue Baochai (薛宝钗)', vector: { openness: 0, conscientiousness: 0.2472, extraversion: 0.0833, agreeableness: 0.1889, neuroticism: -0.3639 } },
+  xifeng:       { label: 'Wang Xifeng (王熙凤)', vector: { openness: 0, conscientiousness: 0.25, extraversion: 0.3656, agreeableness: -0.125, neuroticism: 0.175 } },
   // Pride and Prejudice
-  elizabeth:    { label: '伊丽莎白 (Elizabeth Bennet)', vector: { openness: 0.2143, conscientiousness: 0.0536, extraversion: 0.4179, agreeableness: -0.0286, neuroticism: -0.15 } },
-  darcy:        { label: '达西 (Mr. Darcy)', vector: { openness: 0, conscientiousness: 0.2625, extraversion: -0.2344, agreeableness: 0, neuroticism: -0.2531 } },
+  elizabeth:    { label: 'Elizabeth Bennet', vector: { openness: 0.2143, conscientiousness: 0.0536, extraversion: 0.4179, agreeableness: -0.0286, neuroticism: -0.15 } },
+  darcy:        { label: 'Mr. Darcy', vector: { openness: 0, conscientiousness: 0.2625, extraversion: -0.2344, agreeableness: 0, neuroticism: -0.2531 } },
   // Les Misérables
-  valjean:      { label: '冉阿让 (Jean Valjean)', vector: { openness: 0, conscientiousness: 0.2625, extraversion: 0.1406, agreeableness: 0.2719, neuroticism: -0.2375 } },
-  javert:       { label: '沙威 (Inspector Javert)', vector: { openness: 0, conscientiousness: 0.3125, extraversion: -0.0906, agreeableness: -0.1, neuroticism: 0.0375 } },
+  valjean:      { label: 'Jean Valjean', vector: { openness: 0, conscientiousness: 0.2625, extraversion: 0.1406, agreeableness: 0.2719, neuroticism: -0.2375 } },
+  javert:       { label: 'Inspector Javert', vector: { openness: 0, conscientiousness: 0.3125, extraversion: -0.0906, agreeableness: -0.1, neuroticism: 0.0375 } },
 });
 
 /** The complete closed list of ids, derived from the one table. */
