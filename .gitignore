@@ -39,3 +39,7 @@ Thumbs.db
 clawhub-scan-*/
 clawhub-scan-*.zip
 reports/
+
+# local simulation / showcase, not part of the plugin source
+showcase.html
+scripts/simulate-3days.mjs

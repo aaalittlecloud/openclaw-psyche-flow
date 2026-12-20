@@ -248,10 +248,8 @@ validation errors:
 **Basic personas are marker-based, not arbitrary.** Each adjective has one 🟢 primary Big-Five factor
 it lexically marks (Goldberg 1990; Digman 1990; Costa & McCrae 1992 facet definitions), at most two 🟡
 weaker literature-plausible links, and 🔴 engineering magnitudes. Dimensions with no supported link are
-exactly 0. The same structure is exported as `BASIC_PERSONA_EVIDENCE` in `src/persona.ts`, so the
-🟢/🟡/🔴 distinction is visible in code
-and machine-checked by tests (`primary` must be the largest-magnitude dimension; every nonzero
-dimension must be primary or secondary).
+exactly 0. All 33 personas live in ONE hardcoded `PERSONAS` table in `src/persona.ts`; the
+🟢/🟡/🔴 distinction is written in its comments, not encoded as a category in code.
 
 | id | 🟢 primary | 🟡 secondary | O | C | E | A | N |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -275,7 +273,7 @@ label and the full valid id list.
 **How a character vector was calibrated.** The 15 vectors are frozen constants in code, not recomputed
 per turn. Each was computed offline from marker-based adjective vectors and a hand-set centrality
 weight (1..3; higher = more diagnostic): Σ(weight × adjective vector) / Σ(weight). The weights are
-kept in `CHARACTER_DERIVATION` as a derivation record and tested against the frozen values.
+recorded in the source comments next to the table; tests check the frozen values are bounded.
 `sherlock`: `curious` ×3, `calm` ×1.5, `bold` ×1.5, `withdrawn` ×1, `diligent` ×2 (Σw = 9):
 
 | adjective | weight | O | C | E | A | N |

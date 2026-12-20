@@ -222,7 +222,7 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 1. **基础人格**——18 个 id，全部是直接定义的 Big Five 向量：上面的 6 个整包坐标，加 12 个形容词标记词：`optimistic`、`calm`、`bold`、`gentle`、`curious`、`diligent`、`sociable`、`withdrawn`、`emotional`、`fiery`、`composed`、`adventurous`。
 2. **角色人格**——15 个 id，向量是离线按形容词加权均值算好后固化在代码里的常量；也可完全自定义 `{ "name": "...", "O":…, "C":…, "E":…, "A":…, "N":… }`，五维值须明确上报。预设：`sherlock`、`hermione`、`hamlet`、`wukong`、`daiyu`、`spiderman`、`data`（《星际迷航》中的安卓角色 Data，不是通用的"数据"一词）、`zelda`；红楼梦 `baoyu`、`baochai`、`xifeng`；傲慢与偏见 `elizabeth`、`darcy`；悲惨世界 `valjean`、`javert`。
 
-**基础人格按文献标记词构建，不是随意填数。** 每个形容词有一个 🟢 主因子——它在词汇学上标记该因子（Goldberg 1990；Digman 1990；Costa & McCrae 1992 的 facets 定义），最多两个 🟡 较弱但有文献可能性的关联，数值本身是 🔴 工程标定。没有文献支持的维度**精确为 0**。同一结构以 `BASIC_PERSONA_EVIDENCE` 导出到 `src/persona.ts`，所以 🟢/🟡/🔴 在代码里可见且可被测试检查（主因子必须是绝对值最大的维度，所有非零维度必须是主因子或次关联）。
+**基础人格按文献标记词构建，不是随意填数。** 每个形容词有一个 🟢 主因子——它在词汇学上标记该因子（Goldberg 1990；Digman 1990；Costa & McCrae 1992 的 facets 定义），最多两个 🟡 较弱但有文献可能性的关联，数值本身是 🔴 工程标定。没有文献支持的维度**精确为 0**。全部 33 个人格写在 `src/persona.ts` 的一张 `PERSONAS` 表里；🟢/🟡/🔴 只写在注释里，代码里不分类、不按类别分派。
 
 | id | 🟢 主因子 | 🟡 次关联 | O | C | E | A | N |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -241,7 +241,7 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 
 `name` 只是显示标签，不是 id，也不参与查找，在内核中没有权重——插件绝不从名字推断真人的 Big Five。`config_query` 会回显当前人格标签和完整合法 id 列表。
 
-**角色向量是怎么标定的。** 15 个向量在代码里是固化常量，运行时不重算。每个向量离线由上面的标记词向量和手工设定的「中心度权重」（1..3，越高表示该形容词对这个角色越有代表性）算出：Σ(权重 × 形容词向量) / Σ(权重)。权重保存在 `CHARACTER_DERIVATION` 作为推导记录，测试会核对固化值。`sherlock`：`curious`×3、`calm`×1.5、`bold`×1.5、`withdrawn`×1、`diligent`×2（Σw = 9）：
+**角色向量是怎么标定的。** 15 个向量在代码里是固化常量，运行时不重算。每个向量离线由上面的标记词向量和手工设定的「中心度权重」（1..3，越高表示该形容词对这个角色越有代表性）算出：Σ(权重 × 形容词向量) / Σ(权重)。权重写在源码表的注释里作为推导记录，测试只核对固化值在合法范围内。`sherlock`：`curious`×3、`calm`×1.5、`bold`×1.5、`withdrawn`×1、`diligent`×2（Σw = 9）：
 
 | 形容词 | 权重 | O | C | E | A | N |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
