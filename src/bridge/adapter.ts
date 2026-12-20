@@ -40,6 +40,7 @@ import {
 import {
   emptyBridgeRuntime,
 } from './state-map.js';
+import { MAX_PHASE_OFFSET_HOURS } from './types.js';
 import {
   gateRelations, applyNegativeBuffer,
   SUPPORT_BUFFER_HALFLIFE_HOURS, SUPPORT_RECOVERY_FRACTION,
@@ -69,8 +70,6 @@ export const REPEAT_WINDOW_MS = 2 * 60 * 60 * 1000;
 export const CBT_NADIR_HOUR = 5;
 /** Base phase amplitude in hours at full intensity for a light cue. 🔴 engineering. */
 export const PRC_AMPLITUDE_HOURS = 0.5;
-/** Max accumulated phase drift (hours) — bounds physiological plausibility. 🔴 engineering. */
-export const MAX_PHASE_OFFSET_HOURS = 4;
 /** Immediate alerting (masking) points at full light intensity; lowers displayed sleepiness. 🔴 engineering. */
 export const MASKING_MAX_POINTS = 8;
 /** Relative entrainment strength by cue type. 🟢 ordering (light >> social), 🔴 ratios. */
@@ -248,7 +247,13 @@ export function adapt(
   const supportDecayed = supportPrev * Math.exp(-Math.LN2 * elapsedH / SUPPORT_BUFFER_HALFLIFE_HOURS);
   const supportGain = clamp(num(rel.supportGain, 0, 0, 1), 0, 1);
   const supportBuffer = clamp(supportDecayed + (1 - supportDecayed) * supportGain, 0, 1);
-  const supportAt = supportGain > 0 ? now : supportAtPrev;
+  // The DECAYED value is written back on every turn, so the anchor must advance
+  // on every turn too. Keeping the last-cue timestamp while storing an already
+  // decayed value re-applies the full elapsed decay each turn (double decay):
+  // the resource then vanishes far faster than its half-life. Advancing the
+  // anchor makes the decay semigroup-exact across turns, like the core's
+  // friction/drift clocks.
+  const supportAt = now;
   const negativeKeep = 1 - supportBuffer;
   if (supportGain > 0) {
     // A fresh support cue also eases an already-formed negative response;

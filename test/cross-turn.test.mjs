@@ -6,6 +6,7 @@ import {
 import {
   adapt, advance, emptyBridgeRuntime, initialCoreState,
 } from '../src/bridge/index.ts';
+import { SUPPORT_BUFFER_HALFLIFE_HOURS } from '../src/bridge/relation.ts';
 import { buildInjection } from '../src/injection.ts';
 
 const cfg = coreConfigFor('balanced');
@@ -94,6 +95,31 @@ test('support buffer decays and never becomes a mood lift', () => {
   assert.ok(later.runtime.supportBuffer < supported.runtime.supportBuffer * 0.1, 'half-life decay');
   assert.ok(later.events.every((e) => e.kind !== 'affectRecovery'), 'passive time does not repeatedly ease mood');
   assert.ok(later.events.every((e) => e.kind !== 'affectSet'), 'support alone adds no positive affect');
+});
+
+test('support buffer decay is semigroup-exact across idle turns', () => {
+  // The decayed value is persisted every turn; the anchor must advance with it.
+  // Six 1-hour idle turns must equal one 6-hour idle turn (one half-life).
+  const H = 3_600_000;
+  const t0 = 0;
+  const seed = adapt(
+    [{ kind: 'relationEvent', partnerId: 'alice', type: 'support', intensity: 1 }],
+    emptyBridgeRuntime(), { now: t0, localHour: 12 },
+  );
+  const start = seed.runtime.supportBuffer;
+
+  let stepped = seed.runtime;
+  for (let h = 1; h <= 6; h += 1) {
+    stepped = adapt([], stepped, { now: t0 + h * H, localHour: 12 }).runtime;
+  }
+  const once = adapt([], seed.runtime, { now: t0 + 6 * H, localHour: 12 }).runtime;
+
+  const expected = start * Math.exp(-Math.LN2 * 6 / SUPPORT_BUFFER_HALFLIFE_HOURS);
+  assert.ok(Math.abs(stepped.supportBuffer - expected) < 1e-9,
+    `six idle steps (${stepped.supportBuffer}) equal the exact half-life value (${expected})`);
+  assert.ok(Math.abs(stepped.supportBuffer - once.supportBuffer) < 1e-9,
+    'same elapsed time, same decay regardless of intermediate turns');
+  assert.equal(stepped.supportAt, t0 + 6 * H, 'decay anchor advances to the current turn');
 });
 
 /* ------------------------------------------- injection: rule-first budget */

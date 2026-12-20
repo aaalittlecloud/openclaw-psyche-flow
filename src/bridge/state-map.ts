@@ -7,7 +7,7 @@ import {
   type CoreState, type CoreConfig,
 } from '../core/index.js';
 import { sanitizeRelations, sanitizePartnerId } from './relation.js';
-import type { BridgeRuntimeState, HabituationRecord } from './types.js';
+import { MAX_PHASE_OFFSET_HOURS, type BridgeRuntimeState, type HabituationRecord } from './types.js';
 
 /** Fresh bridge runtime: no history, no partners, no cue ledger, no support. */
 export function emptyBridgeRuntime(now = Date.now()): BridgeRuntimeState {
@@ -51,7 +51,8 @@ export function sanitizeBridgeRuntime(raw: unknown): BridgeRuntimeState {
   const supportAt = Number(r.supportAt);
   return {
     version: 4,
-    phaseOffset: Number.isFinite(phase) ? Math.max(-12, Math.min(12, phase)) : 0,
+    phaseOffset: Number.isFinite(phase)
+      ? Math.max(-MAX_PHASE_OFFSET_HOURS, Math.min(MAX_PHASE_OFFSET_HOURS, phase)) : 0,
     habituation,
     relations,
     activePartnerId,

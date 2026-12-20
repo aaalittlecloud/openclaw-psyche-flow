@@ -169,6 +169,13 @@ export interface HabituationRecord {
 }
 
 /**
+ * Max accumulated PRC phase drift (hours) — bounds physiological plausibility. 🔴 engineering.
+ * Single source of truth: the runtime guard and the persistence sanitizer must
+ * agree, otherwise a stored value can exceed the bound the PRC respects.
+ */
+export const MAX_PHASE_OFFSET_HOURS = 4;
+
+/**
  * Extra host-side runtime the core does not own. Persisted beside CoreState so
  * circadian phase history and report-repeat counts survive restarts.
  */
@@ -183,7 +190,7 @@ export interface BridgeRuntimeState {
    * Cohen & Wills 1985). Never a mood lift.
    */
   supportBuffer: number;
-  /** Timestamp of the last support cue, for exponential decay (ms). */
+  /** Timestamp of the last support decay anchor — advances every turn (ms). */
   supportAt: number;
   /** Per-emotion recency/count for the repeat-report gate. */
   habituation: Record<string, HabituationRecord>;

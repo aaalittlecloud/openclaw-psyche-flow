@@ -494,8 +494,10 @@ is literature-anchored, the half-life is 🔴 engineering. Signed valence matter
 mood, unpleasant events depress it, and relieving an unpleasant emotion lifts it. Keeping drift out of
 the logits preserves the exact semigroup property within each state.
 
-`coreAffect` is the intensity-weighted circumplex centroid, mean-centered by the unweighted mean of the
-eight conventional anchors. There is no extra V-shape term and no ad-hoc offset.
+`coreAffect` is the intensity-weighted circumplex centroid, centered by the **baseline-weighted** mean
+of the eight conventional anchors, so a resting agent reads exactly `(0, 0)` — valence and arousal mean
+deviation from this persona's own neutral point, not an absolute coordinate. There is no extra V-shape
+term and no ad-hoc offset.
 
 ### 8.4 Sleepiness — two-process model
 

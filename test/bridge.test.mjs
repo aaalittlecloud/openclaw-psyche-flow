@@ -5,6 +5,7 @@ import {
   phaseDelta, maskingOf, adapt,
   activityPlan, isCueOnset,
   CBT_NADIR_HOUR, ZEITGEBER_WEIGHT, REPEAT_DISCOUNT_RHO, REAPPRAISAL_RECOVERY_FRACTION,
+  MAX_PHASE_OFFSET_HOURS,
   emptyBridgeRuntime, sanitizeBridgeRuntime, toCoreState, initialCoreState,
   toCoreConfig, advance,
 } from '../src/bridge/index.ts';
@@ -73,7 +74,8 @@ test('masking is display-only negative correction, light strongest, social zero'
 test('sanitizeBridgeRuntime clamps phase and filters records', () => {
   const habituation = JSON.parse('{"joy":{"at":1,"count":2},"__proto__":{"at":1,"count":1}}');
   const s = sanitizeBridgeRuntime({ phaseOffset: 999, habituation });
-  assert.ok(s.phaseOffset <= 12);
+  assert.equal(s.phaseOffset, MAX_PHASE_OFFSET_HOURS, 'sanitizer uses the same bound as the PRC');
+  assert.equal(sanitizeBridgeRuntime({ phaseOffset: -999 }).phaseOffset, -MAX_PHASE_OFFSET_HOURS);
   assert.ok(s.habituation.joy);
   assert.equal(Object.hasOwn(s.habituation, '__proto__'), false, 'proto key filtered');
   assert.deepEqual(sanitizeBridgeRuntime(null), emptyBridgeRuntime());

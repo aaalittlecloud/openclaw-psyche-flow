@@ -26,7 +26,8 @@
  *   3. PULSES   — each pulse damped independently (tanh) and wheel-coupled;
  *                homeostatic/friction doses add through saturating maps.
  *   4. OBSERVE  — intensities = sigmoid(logit + drift·valence projection);
- *               coreAffect = intensity-weighted circumplex centroid, mean-centered;
+ *               coreAffect = intensity-weighted circumplex centroid, centered
+ *               on the baseline-weighted anchor mean (rest reads (0,0));
  *               sleepiness = clamp(S − circadian alerting). Arousal uses each
  *               emotion's conventional circumplex anchor directly — no second
  *               V-shape term (that would double-count the anchor's arousal).
@@ -259,19 +260,30 @@ function applyPulse(w: Work, ev: CoreEvent, cfg: CoreConfig): Work {
 }
 
 /**
- * Circumplex origin: the unweighted mean of the conventional affect anchors.
- * Subtracting it makes "all emotions equally active" map to (0, 0), so the
- * reported core-affect is a centered centroid with no ad-hoc offsets.
+ * Circumplex origin: the BASELINE-WEIGHTED centroid of the conventional anchors.
+ * Subtracting it makes the RESTING state — every emotion at its own baseline —
+ * read as exactly (0, 0). An unweighted mean would report a spurious +valence
+ * at rest whenever baselines are unequal (as they are for every persona), so
+ * valence/arousal would not mean "deviation from neutral".
+ *
+ * Baseline is config-derived (personality), so the origin is computed per step;
+ * it is a fixed reference for that config, not a moving function of the current
+ * state — drift and pulses still move the read-out away from it.
  */
-const CIRCUMPLEX_ORIGIN: Readonly<{ valence: number; arousal: number }> = (() => {
+function circumplexOrigin(cfg: CoreConfig): Readonly<{ valence: number; arousal: number }> {
   let v = 0;
   let ar = 0;
+  let mass = 0;
   for (const id of EMOTION_IDS) {
-    v += AFFECT_POSITIONS[id].valence;
-    ar += AFFECT_POSITIONS[id].arousal;
+    const b = cfg.dynamics[id].baseline;
+    v += AFFECT_POSITIONS[id].valence * b;
+    ar += AFFECT_POSITIONS[id].arousal * b;
+    mass += b;
   }
-  return Object.freeze({ valence: v / EMOTION_IDS.length, arousal: ar / EMOTION_IDS.length });
-})();
+  return mass > 0
+    ? Object.freeze({ valence: v / mass, arousal: ar / mass })
+    : Object.freeze({ valence: 0, arousal: 0 });
+}
 
 /**
  * The single transition. `now` must be monotonic; clocks never move backwards.
@@ -381,10 +393,12 @@ export function step(state: CoreState, now: number, cfg: CoreConfig, events: Cor
     vSum += pos.valence * intensity;
     arSum += pos.arousal * intensity;
   }
-  // Intensity-weighted circumplex centroid, mean-centered: no ad-hoc offsets,
-  // and drift influences valence through ONE channel only (the readout above).
-  const valence = mass > 0 ? clamp(vSum / mass - CIRCUMPLEX_ORIGIN.valence, -1, 1) : 0;
-  const arousal = mass > 0 ? clamp(arSum / mass - CIRCUMPLEX_ORIGIN.arousal, -1, 1) : 0;
+  // Intensity-weighted circumplex centroid relative to the config's own resting
+  // baseline: no ad-hoc offsets, rest reads (0,0), and drift influences valence
+  // through ONE channel only (the readout above).
+  const origin = circumplexOrigin(cfg);
+  const valence = mass > 0 ? clamp(vSum / mass - origin.valence, -1, 1) : 0;
+  const arousal = mass > 0 ? clamp(arSum / mass - origin.arousal, -1, 1) : 0;
 
   // Circadian alerting peaks at alertPeakHour → sleepiness minimal then, maximal 12h later.
   const circ = circadian(w.localHour, cfg.sleep.alertPeakHour);

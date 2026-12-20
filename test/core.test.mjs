@@ -225,7 +225,12 @@ test('Russell coordinates: measured arousal signs, no second V-shape term', () =
   assert.ok(!('vShape' in sanitizeAffect({})), 'no Kuppens V term is re-applied to measured positions');
   // Read-out arousal must be exactly the intensity-weighted measured coordinate.
   const out = step(initialState(cfg, 0), 0, cfg);
-  const origin = EMOTION_IDS.reduce((a, id) => a + AFFECT_POSITIONS[id].arousal, 0) / EMOTION_IDS.length;
+  // Origin is the baseline-weighted centroid of anchors, so a resting state
+  // reads (0,0); the read-out is the intensity-weighted centroid minus it.
+  const bMass = EMOTION_IDS.reduce((a, id) => a + cfg.dynamics[id].baseline, 0);
+  const origin = EMOTION_IDS.reduce(
+    (a, id) => a + AFFECT_POSITIONS[id].arousal * cfg.dynamics[id].baseline, 0,
+  ) / bMass;
   let weighted = 0;
   let mass = 0;
   for (const id of EMOTION_IDS) {
@@ -234,6 +239,7 @@ test('Russell coordinates: measured arousal signs, no second V-shape term', () =
   }
   assert.ok(Math.abs(out.coreAffect.arousal - (weighted / mass - origin)) < 1e-12,
     'arousal comes from measured coordinates only');
+  assert.ok(Math.abs(out.coreAffect.arousal) < 1e-12, 'resting arousal reads exactly neutral');
 });
 
 test('Big Five: E→positive baseline, N→negative baseline and slower recovery', () => {
@@ -365,10 +371,10 @@ test('affect and affectSet forms are interchangeable for a single impulse', () =
   }
 });
 
-test('coreAffect is a mean-centered intensity-weighted centroid (no ad-hoc offsets)', () => {
+test('coreAffect is a baseline-centered intensity-weighted centroid (no ad-hoc offsets)', () => {
   const out = step(initialState(cfg, 0), 0, cfg);
-  assert.ok(Math.abs(out.coreAffect.valence) < 0.35, `valence ${out.coreAffect.valence} near center`);
-  assert.ok(Math.abs(out.coreAffect.arousal) < 0.35, `arousal ${out.coreAffect.arousal} near center`);
+  assert.ok(Math.abs(out.coreAffect.valence) < 1e-12, `resting valence ${out.coreAffect.valence} is exactly neutral`);
+  assert.ok(Math.abs(out.coreAffect.arousal) < 1e-12, `resting arousal ${out.coreAffect.arousal} is exactly neutral`);
   const rested = step(initialState(cfg, 0), 0.4 * H, cfg);
   assert.ok(rested.coreAffect.valence < out.coreAffect.valence, 'rest pulls valence down via readout only');
 });
