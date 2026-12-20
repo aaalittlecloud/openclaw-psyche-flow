@@ -38,6 +38,8 @@
  * not predictions about this agent's feelings, and the model may ignore them.
  */
 import type { RelationalExpression } from './bridge/index.js';
+import type { InjectionMode } from './config.js';
+import { LINE_RULES } from './messages.js';
 
 /** Evidence grade attached to each rule, surfaced for tests and documentation. */
 export const MODALITY_EVIDENCE = Object.freeze({
@@ -69,7 +71,7 @@ const clamp = (v: unknown, lo: number, hi: number): number => {
  * Produce a short, qualitative modality hint, or '' when nothing applies.
  * No counts, no probabilities, no per-message rates — only style guidance.
  */
-export function modalityHint(ctx: ModalityContext): string {
+export function modalityHint(ctx: ModalityContext, mode: InjectionMode = 'standard'): string {
   const parts: string[] = [];
   const v = clamp(ctx.valence, -1, 1);
   const close = ctx.relation !== null && ctx.relation.closeness >= 0.5;
@@ -104,5 +106,8 @@ export function modalityHint(ctx: ModalityContext): string {
     parts.push('Voice is available when a message truly benefits from tone of voice; otherwise text is fine.');
   }
 
+  if (parts.length === 0) return '';
+  const rule = LINE_RULES[mode]?.modality ?? LINE_RULES.standard.modality;
+  if (rule) parts.push(rule.trim());
   return parts.join(' ');
 }

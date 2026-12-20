@@ -21,7 +21,7 @@ import { EMOTION_NAMES } from './core/index.js';
 import type { EmotionId } from './core/index.js';
 import { activeEvents } from './events.js';
 import {
-  DATA_GUARDS, LABELS, ENERGY_LINES, BEHAVIOR, relationBehavior,
+  DATA_GUARDS, LABELS, ENERGY_LINES, BEHAVIOR, LINE_RULES, relationBehavior,
 } from './messages.js';
 import { INJECTION_LIMITS, type InjectionMode, type ResolvedConfig } from './config.js';
 import { modalityHint } from './modality.js';
@@ -79,16 +79,21 @@ export function moodPhrase(intensities: Readonly<Partial<Record<EmotionId, numbe
   return top.map((e) => `${NAMES[e.id]} ${intensityBand(e.intensity)}`).join(' · ');
 }
 
-export function moodLine(intensities: Readonly<Partial<Record<EmotionId, number>>>): string {
-  return `${LABELS.mood} ${moodPhrase(intensities)}.`;
+export function moodLine(
+  intensities: Readonly<Partial<Record<EmotionId, number>>>,
+  mode: InjectionMode = 'standard',
+): string {
+  const rule = LINE_RULES[mode]?.mood ?? LINE_RULES.standard.mood;
+  return `${LABELS.mood} ${moodPhrase(intensities)}.${rule}`;
 }
 
 /** Friction line: a soft description of the core's friction scalar. */
-export function frictionLine(friction: unknown): string {
+export function frictionLine(friction: unknown, mode: InjectionMode = 'standard'): string {
   const v = Number.isFinite(friction as number) ? clamp(Number(friction), 0, 100) : 0;
   if (v < 15) return '';
   const word = v < 35 ? 'mild' : v < 60 ? 'noticeable' : v < 85 ? 'strong' : 'high';
-  return `${LABELS.friction} ${word}.`;
+  const rule = LINE_RULES[mode]?.friction ?? LINE_RULES.standard.friction;
+  return `${LABELS.friction} ${word}.${rule}`;
 }
 
 interface Parts {
@@ -190,7 +195,7 @@ export function renderInjection(
   const energy = energyLine(sleepiness, config.injectionMode);
   // Relational guidance is expression-layer only: it changes HOW the frozen
   // inner state is rendered, never the state itself. Absent partner -> no text.
-  const relText = relationBehavior(output.relation ?? null);
+  const relText = relationBehavior(output.relation ?? null, config.injectionMode);
   // Modality guidance is qualitative and optional: the model decides whether
   // to send anything. No quota, no probability, no emotion->frequency map.
   const modText = modalityHint({
@@ -199,12 +204,12 @@ export function renderInjection(
     stickersEnabled: config.stickersOutput,
     age: config.age,
     relation: output.relation ?? null,
-  });
+  }, config.injectionMode);
   return buildInjection({
     guardText: DATA_GUARDS[config.injectionMode],
     contextText, eventsText, scheduleText,
-    moodText: moodLine(output.core.intensities),
-    frictionText: frictionLine(output.core.state.friction),
+    moodText: moodLine(output.core.intensities, config.injectionMode),
+    frictionText: frictionLine(output.core.state.friction, config.injectionMode),
     // Behavioral rules are protected; the other three lines are optional
     // style guidance and are dropped whole before the rules are touched.
     instructionText: regulatedBehavior(config, output.regulation),

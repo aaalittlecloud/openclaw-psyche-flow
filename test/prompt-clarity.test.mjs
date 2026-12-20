@@ -8,7 +8,7 @@ import { defaultAgentState } from '../src/state.ts';
 import { renderInjection } from '../src/injection.ts';
 import { createTools } from '../src/tools.ts';
 import { AgentStateStore } from '../src/state-store.ts';
-import { TOOL_DESCRIPTIONS, BEHAVIOR, MODEL_BRIEF, ENERGY_LINES } from '../src/messages.ts';
+import { TOOL_DESCRIPTIONS, BEHAVIOR, MODEL_BRIEF, ENERGY_LINES, LINE_RULES } from '../src/messages.ts';
 import { PERSONA_IDS } from '../src/persona.ts';
 import { validateConfigPatch } from '../src/config-patch.ts';
 
@@ -130,6 +130,20 @@ test('every tier has ten energy lines; richer tiers forbid acting out rest', () 
     'max: no explanation or quoting');
   // lean stays a bare tone cue — the expanded rule belongs only to richer tiers.
   assert.doesNotMatch(ENERGY_LINES.lean[0], /sleep|nap|explain/i);
+});
+
+/* 5c. Every readout segment is differentiated across the three tiers. */
+test('all model-facing segments escalate lean < standard < max', () => {
+  for (const key of ['mood', 'friction', 'relation', 'modality']) {
+    assert.equal(LINE_RULES.lean[key], '', `${key}: lean is a bare cue`);
+    assert.ok(LINE_RULES.standard[key].length > 0, `${key}: standard has a short rule`);
+    assert.ok(LINE_RULES.max[key].length >= LINE_RULES.standard[key].length,
+      `${key}: max is at least as explicit as standard`);
+    assert.match(LINE_RULES.max[key], /never/i, `${key}: max adds a hard constraint`);
+  }
+  // max reply-level constraint is explicit and the total rule stays terser than the old paragraph.
+  assert.match(BEHAVIOR.max, /keep replies brief/i);
+  assert.match(BEHAVIOR.max, /never the topic/i);
 });
 
 /* 6. psyche_about is a read-only, model-facing explanation of the whole loop. */

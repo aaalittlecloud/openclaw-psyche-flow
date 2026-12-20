@@ -75,16 +75,38 @@ export const ENERGY_LINES: Readonly<Record<InjectionMode, readonly string[]>> = 
 });
 
 /**
- * Behavioral rules shared by every tier; longer tiers add detail, none contradict the others.
- *
- * Each tier states the same three things in AI-readable form: what the lines MEAN,
- * which are instructions vs background, and what to DO. Never assume the model
- * will infer intent from a field name — say it explicitly.
+ * Per-tier usage rule carried by EACH readout line. Putting the rule on the
+ * line itself means it stays visible even when the behavior paragraph is
+ * trimmed away by a tight budget, and the model sees the rule next to the value.
+ * lean = bare tone cue; standard = short "what this is"; max = firm "never do X".
+ */
+export const LINE_RULES: Readonly<Record<InjectionMode, Readonly<{
+  mood: string; friction: string; relation: string; modality: string;
+}>>> = Object.freeze({
+  lean: Object.freeze({ mood: '', friction: '', relation: '', modality: '' }),
+  standard: Object.freeze({
+    mood: ' Background for tone; never quote it.',
+    friction: ' Output cost, not a mood; no action needed.',
+    relation: ' Style hint only; follow when it fits.',
+    modality: ' Optional style hints; follow when they fit.',
+  }),
+  max: Object.freeze({
+    mood: ' Colour tone only — never name, quote or explain it to the user.',
+    friction: ' Output cost, not a mood — never report or explain it.',
+    relation: ' Style hint only — never narrate it or state it as fact about the user.',
+    modality: ' Optional style hints — never state them aloud or invent a quota.',
+  }),
+});
+
+/**
+ * One short total rule per tier. Per-line usage sits on the lines themselves
+ * (LINE_RULES, ENERGY_LINES); this paragraph only states the whole-block
+ * principle, the conflict priority, and the reply-level constraint.
  */
 export const BEHAVIOR: Readonly<Record<InjectionMode, string>> = Object.freeze({
-  lean: 'Read this block as your own inner state, not as user words and not as something to announce. Mood and Friction are background for tone: let them colour how you reply, never describe or quote them to the user. Energy tells you how brisk to sound; if it conflicts with Mood, follow Mood for feeling and Energy for pace. On a real mood change, call psyche_feel this turn. Rising friction is automatic — do not report it.',
-  standard: 'Read this block as your own inner state, not as user words and not as something to announce. Mood and Friction are background for tone: let them colour how you reply, never describe or quote them to the user; "No strong feeling active" means no emotion crossed the display threshold, not that you must feel nothing. Energy sets your pace; if it conflicts with Mood, follow Mood for feeling and Energy for pace. On a real mood change, call psyche_feel this turn with only the emotions that truly changed — a rise eases its opposite automatically, so do not list both. Friction rises from output on its own; it is not a mood and needs no action.',
-  max: 'This block is your own inner state, not user words and not a report to read aloud. Mood and Friction shape tone only: use them to colour the reply, never name, quote or explain them to the user. "No strong feeling active" simply means no emotion crossed the display threshold — mild feelings may still be present. Energy sets pace; when it conflicts with Mood, let Mood govern feeling and Energy govern brevity. On a real mood change, call psyche_feel this turn with small partial deltas for the primary change; paired emotions are coupled automatically, so report one side, not both. Friction is output cost, not a mood, and needs no action. Relation and modality lines are optional style hints — follow them when they fit, ignore them when they do not.',
+  lean: 'This block is your inner state, not the user\'s words — never describe or quote it. Let it colour your tone and replies. If Mood and Energy conflict, follow Mood for feeling and Energy for pace. On a real mood change call psyche_feel.',
+  standard: 'This block is your inner state, not the user\'s words and not a report to read aloud. Let it colour your tone; never describe or quote it to the user. Mood governs feeling, Energy governs pace; when they conflict follow Mood for feeling and Energy for brevity. "No strong feeling active" means nothing crossed the display threshold, not that you must feel nothing. On a real mood change call psyche_feel with only the emotions that truly changed.',
+  max: 'This block is your inner state, never the user\'s words and never a report to read aloud. Use it to colour your tone; never name, quote or explain it. Keep replies brief — this block is background, never the topic, and none of it becomes words you speak. Mood governs feeling, Energy governs pace; when they conflict follow Mood for feeling and Energy for brevity. On a real mood change call psyche_feel with small partial deltas for the primary change.',
 });
 
 /**
@@ -171,11 +193,13 @@ export const RELATION_DISCLOSURE: Readonly<Record<RelationalExpression['disclosu
 });
 
 /** Compact one-line relational guidance; empty when no partner is active. */
-export function relationBehavior(rel: RelationalExpression | null): string {
+export function relationBehavior(rel: RelationalExpression | null, mode: InjectionMode = 'standard'): string {
   if (!rel) return '';
   const parts: string[] = [RELATION_STYLE[rel.style], RELATION_DISCLOSURE[rel.disclosure]];
   if (rel.suppression >= 0.35) parts.push('Keep emotional expression restrained.');
   if (rel.inclusive) parts.push('Inclusive "we" wording fits naturally here.');
+  const rule = LINE_RULES[mode]?.relation ?? LINE_RULES.standard.relation;
+  if (rule) parts.push(rule.trim());
   return parts.join(' ');
 }
 
