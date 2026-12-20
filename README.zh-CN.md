@@ -6,7 +6,7 @@
 科学模型是零依赖内核；桥接层是外部输入进入内核的唯一通道；渲染层只消费内核产出的冻结快照。
 宿主层不存在第二套数学。
 
-> **版本 3.1.8 · 状态结构 v4。** 情绪是 Russell 效价–唤醒平面上的八个独立 Plutchik 强度，采用双相衰减与平滑轮环耦合核。
+> **版本 3.1.9 · 状态结构 v4。** 情绪是 Russell 效价–唤醒平面上的八个独立 Plutchik 强度，采用双相衰减与平滑轮环耦合核。
 > 困倦采用 Borbély/Daan 双过程模型。心境漂移在清醒静息时线性下降（Jangraw 2023），睡眠时向中性指数恢复。
 > 人格采用 Big Five。所有状态变化都经过唯一的 `advance()` 门面，每轮只执行一次内核 `step()`。
 
@@ -61,7 +61,7 @@ openclaw plugins inspect psyche-flow --runtime --json   # loaded 表示成功
 
 ```bash
 npm install && npm run build && npm pack
-openclaw plugins install npm-pack:./openclaw-psyche-flow-3.1.8.tgz --force --accept-capabilities
+openclaw plugins install npm-pack:./openclaw-psyche-flow-3.1.9.tgz --force --accept-capabilities
 openclaw plugins enable psyche-flow
 ```
 
@@ -325,6 +325,20 @@ openclaw plugins inspect psyche-flow --runtime --json
 ```
 
 `inspect` 应显示 `hookNames` 包含 `before_prompt_build` 与 `agent_end`，以及十一个工具。
+
+### 10.1 验证边界
+
+测试只检查**内部一致性**：转移纯净、取值有界、睡眠压力单调、向基线松弛、同输入同轨迹、清洗器与工具/清单契约。它**不**证明外部有效性——即注入的状态是否真的让模型语气或行为朝预期方向变化。所有科学系数都是工程标定；文献锚定的是形式与方向，不是 AI 的参数值。
+
+可供未来 A/B 检验的可证伪假设（尚未验证）：
+
+1. 相同提示词下，显示困倦高时回复比困倦低时更短。
+2. 烦躁高时措辞更直接、少铺陈，且不会把数值说出口。
+3. 同轮调用 `psyche_regulation` 重评后，负性词比例低于不调用工具的对照。
+4. 内容相同时，亲密的共有关系比市场关系更多使用包含式“我们”。
+5. 明显的喜悦脉冲后，下一条回复的积极词比例高于无脉冲对照。
+
+需要用固定 transcript、随机顺序并报告效应量来跑这些实验。在此之前，请把本插件当作**状态模拟器**，而不是经过验证的人格模型或临床工具。
 
 ---
 

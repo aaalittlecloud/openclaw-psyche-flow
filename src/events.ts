@@ -192,8 +192,15 @@ export function recentCronMinuteKey(
   const parsed = parseCron(cron);
   if (!parsed) return null;
   const base = Number.isFinite(now as number) ? Number(now) : Date.now();
+  if (typeof cron === 'string' && cron.trim() === '* * * * *') return Math.floor(base / 60_000);
   const grace = Math.max(0, Math.floor(Number.isFinite(graceMinutes) ? graceMinutes : 0));
+  // Pre-filter by the cron minute field before the full timezone conversion.
+  // The +30 tolerance covers rare half-hour DST shifts without changing the
+  // exact check below; wildcard crons already returned above.
+  const baseMinute = timeInZone(base, timezone).minutes;
   for (let i = 0; i <= grace; i += 1) {
+    const minute = ((baseMinute - i) % 60 + 60) % 60;
+    if (!parsed[0].includes(minute) && !parsed[0].includes((minute + 30) % 60)) continue;
     const t = base - i * 60_000;
     if (cronMatchesParsed(parsed, t, timezone)) return Math.floor(t / 60_000);
   }

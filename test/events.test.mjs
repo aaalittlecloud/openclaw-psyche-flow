@@ -33,6 +33,16 @@ test('recentCronMinuteKey returns the cron target, not the hook clock', () => {
   assert.equal(EVENT_CATCHUP_GRACE_MINUTES, 60);
 });
 
+test('recentCronMinuteKey: wildcard is immediate, minute-field filter keeps catch-up exact', () => {
+  const now = Date.UTC(2026, 0, 5, 7, 30);
+  assert.equal(recentCronMinuteKey('* * * * *', now, 'UTC'), Math.floor(now / 60_000));
+  assert.equal(recentCronMinuteKey('0 7 * * *', now, 'UTC'),
+    Math.floor(Date.UTC(2026, 0, 5, 7, 0) / 60_000));
+  assert.equal(recentCronMinuteKey('15 7 * * *', now, 'UTC'),
+    Math.floor(Date.UTC(2026, 0, 5, 7, 15) / 60_000));
+  assert.equal(recentCronMinuteKey('45 7 * * *', now, 'UTC'), null, 'future minute is not a catch-up target');
+});
+
 test('rollEvents catches up a missed minute once, then stops', () => {
   const ev = { id: 'morning', name: 'M', text: 't', cron: '0 7 * * *', probability: 1,
     cooldownDays: 0, durationMinutes: 60, exclusiveGroup: '', emotionDelta: {}, sleepinessDelta: 0 };

@@ -76,12 +76,35 @@ export function mergeTemplateConfig(
   return merged;
 }
 
+/** Serialize writes to one store key; later values wait for earlier writes. */
+function serializedWriter<T>(
+  backend: KeyedStoreBackend<T>, key: string, log: Logger, label: string,
+) {
+  let tail: Promise<void> = Promise.resolve();
+  return {
+    save(value: T): Promise<void> {
+      const run = tail.then(async () => {
+        try { await backend.register(key, value); }
+        catch (error) { log.error(`${label} persist failed: ${error instanceof Error ? error.message : String(error)}`); }
+      });
+      tail = run;
+      return run;
+    },
+    async flush(timeoutMs = 1500): Promise<void> {
+      await Promise.race([tail, new Promise<void>((resolve) => setTimeout(resolve, timeoutMs))]);
+    },
+  };
+}
+
 export class TemplateStore {
+  private readonly writer: ReturnType<typeof serializedWriter<TemplateState>>;
   constructor(
     private readonly backend: KeyedStoreBackend<TemplateState>,
     private readonly key = 'config:template',
     private readonly log: Logger = noopLog,
-  ) {}
+  ) {
+    this.writer = serializedWriter(backend, key, log, 'template');
+  }
 
   async load(): Promise<TemplateState | null> {
     try {
@@ -94,19 +117,21 @@ export class TemplateStore {
     }
   }
 
-  async save(template: TemplateState): Promise<void> {
-    try { await this.backend.register(this.key, template); }
-    catch (error) { this.log.error(`template persist failed: ${error instanceof Error ? error.message : String(error)}`); }
-  }
+  save(template: TemplateState): Promise<void> { return this.writer.save(template); }
+  flush(timeoutMs?: number): Promise<void> { return this.writer.flush(timeoutMs); }
 }
 
 export class ScheduleStore {
   private readonly key: string;
+  private readonly writer: ReturnType<typeof serializedWriter<Record<string, unknown>>>;
   constructor(
     private readonly backend: KeyedStoreBackend<Record<string, unknown>>,
     key = 'config:schedule',
     private readonly log: Logger = noopLog,
-  ) { this.key = key; }
+  ) {
+    this.key = key;
+    this.writer = serializedWriter(backend, key, log, 'schedule');
+  }
 
   async load(): Promise<ScheduleState | null> {
     try {
@@ -118,8 +143,8 @@ export class ScheduleStore {
     }
   }
 
-  async save(state: ScheduleState): Promise<void> {
-    try { await this.backend.register(this.key, state as unknown as Record<string, unknown>); }
-    catch (error) { this.log.error(`schedule persist failed: ${error instanceof Error ? error.message : String(error)}`); }
+  save(state: ScheduleState): Promise<void> {
+    return this.writer.save(state as unknown as Record<string, unknown>);
   }
+  flush(timeoutMs?: number): Promise<void> { return this.writer.flush(timeoutMs); }
 }

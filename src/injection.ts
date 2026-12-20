@@ -48,9 +48,10 @@ export function energyIndex(sleepiness: unknown): number {
 
 /**
  * Mood display floor on the core's intensity scale. 🔴 engineering: set below
- * the resting baselines so an idle agent still shows its baseline emotional
- * tint instead of a permanent "no strong feeling active". Band cutoffs remain
- * unchanged; only which emotions are visible is affected.
+ * the dominant resting baselines (joy/trust/anticipation) so an idle agent still
+ * shows its baseline tint instead of "no strong feeling active". Weaker negative
+ * baselines stay below the floor; this is a display choice, not a claim that the
+ * agent has no negative affect. Band cutoffs remain unchanged.
  */
 export const MOOD_DISPLAY_FLOOR = 0.12;
 

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   TEMPLATE_FIELD_KEYS, templateFromConfig, sanitizeTemplateState,
   scheduleFromConfig, sanitizeScheduleState, mergeTemplateConfig,
+  TemplateStore, ScheduleStore,
 } from '../src/template.ts';
 import { resolveConfig } from '../src/config.ts';
 
@@ -35,6 +36,34 @@ test('mergeTemplateConfig: admin personality wins, persisted schedule fills miss
   assert.equal(merged.dynamics, undefined, 'stale model groups are dropped');
   assert.equal(merged.timezone, 'UTC');
   assert.deepEqual(merged.scheduleItems, []);
+});
+
+test('template and schedule stores serialize writes; flush waits for the tail', async () => {
+  const seen = [];
+  const backend = {
+    lookup: async () => null,
+    registerIfAbsent: async () => true,
+    register: async (_key, value) => {
+      await new Promise((resolve) => setTimeout(resolve, 3));
+      seen.push(value.initialSleepiness ?? value.items?.[0]?.title ?? 0);
+    },
+  };
+  const templates = new TemplateStore(backend, 't');
+  const base = templateFromConfig(resolveConfig({}));
+  void templates.save({ ...base, initialSleepiness: 1 });
+  void templates.save({ ...base, initialSleepiness: 2 });
+  void templates.save({ ...base, initialSleepiness: 3 });
+  await templates.flush(1000);
+  assert.deepEqual(seen, [1, 2, 3], 'consecutive global saves stay ordered');
+
+  const schedules = new ScheduleStore(backend, 's');
+  const mkSchedule = (n) => ({ version: 2, items: n === 0 ? [] : [{
+    title: `T${n}`, start: '09:00', end: '10:00', weekday: 1, kind: 'work',
+  }] });
+  void schedules.save(mkSchedule(1));
+  void schedules.save(mkSchedule(2));
+  await schedules.flush(1000);
+  assert.deepEqual(seen.slice(3), ['T1', 'T2'], 'schedule writes are ordered too');
 });
 
 test('schedule template round-trips and sanitizes entries', () => {

@@ -37,7 +37,11 @@ export default definePluginEntry({
         namespace: "psyche-flow", maxEntries: 64,
       });
       const store = new AgentStateStore(backend, () => config, undefined, log);
-      api.lifecycle?.onDispose?.(() => store.flushAll(SHUTDOWN_FLUSH_MS));
+      api.lifecycle?.onDispose?.(async () => {
+        await store.flushAll(SHUTDOWN_FLUSH_MS);
+        await templateStore.flush(SHUTDOWN_FLUSH_MS);
+        await scheduleStore.flush(SHUTDOWN_FLUSH_MS);
+      });
 
       const templateBackend = api.runtime.state.openKeyedStoreV2<Record<string, unknown>>({
         namespace: "psyche-flow-template", maxEntries: 8,

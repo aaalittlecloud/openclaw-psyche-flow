@@ -7,7 +7,7 @@ the agent itself through model tools. A zero-dependency scientific core owns the
 bridge is the only input path; rendering consumes a single frozen snapshot. There is no second set of
 mathematics in the host layer.
 
-> **Version 3.1.8 · state schema v4.** Eight independent Plutchik intensities on a Russell
+> **Version 3.1.9 · state schema v4.** Eight independent Plutchik intensities on a Russell
 > valence–arousal plane, biphasic decay and a smooth wheel-coupling kernel. Borbély/Daan two-process
 > sleep. Mood drift declines linearly in waking rest (Jangraw 2023) and recovers exponentially in sleep.
 > Big Five personality. Every change flows through one `advance()` facade and exactly one core `step()`.
@@ -64,7 +64,7 @@ startup with `Plugin entry is outside its captured source package`):
 
 ```bash
 npm install && npm run build && npm pack
-openclaw plugins install npm-pack:./openclaw-psyche-flow-3.1.8.tgz --force --accept-capabilities
+openclaw plugins install npm-pack:./openclaw-psyche-flow-3.1.9.tgz --force --accept-capabilities
 openclaw plugins enable psyche-flow
 ```
 
@@ -402,6 +402,25 @@ openclaw plugins inspect psyche-flow --runtime --json
 ```
 
 `inspect` should show `hookNames` with `before_prompt_build` and `agent_end`, plus eleven tools.
+
+### 10.1 Verification boundary
+
+The suite checks **internal consistency** only: pure transitions, bounded values, monotonic sleep
+pressure, relaxation to baseline, determinism, sanitizers, tool and manifest contracts. It does
+**not** establish external validity — that the injected state actually changes the model's tone or
+behaviour in the intended direction. Every scientific coefficient is an engineering calibration;
+the cited literature anchors forms and directions, not parameter values for an AI.
+
+Falsifiable hypotheses for a future A/B study (not yet verified):
+
+1. High displayed sleepiness → shorter replies than low sleepiness under the same prompt.
+2. High friction → more direct, less elaborative wording, without naming the number.
+3. `psyche_regulation` reappraisal → lower negative-word ratio in the same turn than a no-tool control.
+4. A close communal bond → more inclusive "we" wording than a market bond at equal content.
+5. A marked joy pulse → higher positive-word ratio in the next reply than a matched no-pulse control.
+
+Run these with fixed transcripts, randomized order and reported effect sizes. Until then, treat the
+plugin as a **state simulator**, not a validated personality model or a clinical instrument.
 
 ---
 
