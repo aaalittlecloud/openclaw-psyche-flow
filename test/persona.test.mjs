@@ -54,6 +54,16 @@ test('each persona has exactly ONE lowercase English id; display names are not i
   }
 });
 
+test('classic literature characters are registered and data is the Star Trek android', () => {
+  const classics = ['baoyu', 'baochai', 'xifeng', 'elizabeth', 'darcy', 'valjean', 'javert'];
+  for (const id of classics) {
+    assert.ok(CHARACTER_IDS.includes(id), `${id} registered`);
+    assert.equal(resolvePersona(id).kind, 'character');
+  }
+  assert.equal(resolvePersona('data').label, 'Data (Star Trek android)');
+  assert.equal(resolvePersona('sherlock').label, '福尔摩斯 (Sherlock Holmes)');
+});
+
 test('character vector is the mean of its adjectives (transparent approximation)', () => {
   const c = CHARACTER_ARCHETYPES.find((x) => x.id === 'wukong');
   const r = resolvePersona('wukong');

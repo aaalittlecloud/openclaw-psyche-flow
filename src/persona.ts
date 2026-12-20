@@ -67,8 +67,18 @@ export const CHARACTER_ARCHETYPES: readonly CharacterArchetype[] = Object.freeze
   { id: 'wukong', label: '孙悟空 (Sun Wukong)', adjectives: ['adventurous', 'bold', 'fiery', 'sociable'] },
   { id: 'daiyu', label: '林黛玉 (Lin Daiyu)', adjectives: ['emotional', 'withdrawn', 'gentle', 'curious'] },
   { id: 'spiderman', label: '蜘蛛侠 (Spider-Man)', adjectives: ['sociable', 'gentle', 'bold', 'diligent'] },
-  { id: 'data', label: 'Data (Star Trek)', adjectives: ['calm', 'diligent', 'curious', 'withdrawn'] },
+  { id: 'data', label: 'Data (Star Trek android)', adjectives: ['calm', 'diligent', 'curious', 'withdrawn'] },
   { id: 'zelda', label: '塞尔达 (Zelda)', adjectives: ['composed', 'curious', 'gentle', 'diligent'] },
+  // 红楼梦
+  { id: 'baoyu', label: '贾宝玉 (Jia Baoyu)', adjectives: ['curious', 'emotional', 'gentle', 'sociable'] },
+  { id: 'baochai', label: '薛宝钗 (Xue Baochai)', adjectives: ['calm', 'diligent', 'gentle', 'composed', 'sociable'] },
+  { id: 'xifeng', label: '王熙凤 (Wang Xifeng)', adjectives: ['bold', 'sociable', 'fiery', 'diligent'] },
+  // 傲慢与偏见
+  { id: 'elizabeth', label: '伊丽莎白 (Elizabeth Bennet)', adjectives: ['curious', 'bold', 'sociable', 'composed'] },
+  { id: 'darcy', label: '达西 (Mr. Darcy)', adjectives: ['withdrawn', 'diligent', 'composed', 'calm'] },
+  // 悲惨世界
+  { id: 'valjean', label: '冉阿让 (Jean Valjean)', adjectives: ['diligent', 'gentle', 'composed', 'sociable'] },
+  { id: 'javert', label: '沙威 (Inspector Javert)', adjectives: ['diligent', 'composed', 'withdrawn', 'fiery'] },
 ]);
 
 function characterVector(adjectives: readonly string[]): BigFive {

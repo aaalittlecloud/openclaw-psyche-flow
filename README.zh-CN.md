@@ -219,9 +219,23 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 
 1. **档案**——上面六个名字之一。
 2. **基础人格**——单一形容词：`optimistic`、`calm`、`bold`、`gentle`、`curious`、`diligent`、`sociable`、`withdrawn`、`emotional`、`fiery`、`composed`、`adventurous`。
-3. **角色人格**——由描述形容词近似的预设虚构角色（`sherlock`、`hermione`、`hamlet`、`wukong`、`daiyu`、`spiderman`、`data`、`zelda`），或完全自定义的 `{ "name": "...", "O":…, "C":…, "E":…, "A":…, "N":… }`，五维值须明确上报。
+3. **角色人格**——由描述形容词近似的预设虚构角色，或完全自定义的 `{ "name": "...", "O":…, "C":…, "E":…, "A":…, "N":… }`，五维值须明确上报。预设：`sherlock`、`hermione`、`hamlet`、`wukong`、`daiyu`、`spiderman`、`data`（《星际迷航》中的安卓角色 Data，不是通用的"数据"一词）、`zelda`；红楼梦 `baoyu`、`baochai`、`xifeng`；傲慢与偏见 `elizabeth`、`darcy`；悲惨世界 `valjean`、`javert`。
 
 基础人格与预设角色的向量是**工程标定 / 创作预设**（词法假说，Goldberg 1990 / Digman 1990，只说明"一个形容词可以命名人格"，数值并非实测数据）。`name` 只是显示标签，不是 id，也不参与查找，在内核中没有权重——插件绝不从名字推断真人的 Big Five。`config_query` 会回显当前人格标签和完整合法 id 列表。
+
+**预设角色向量怎么算。** 每个形容词先映射成一个标定向量，再对五个维度取平均。`sherlock` = `curious`、`calm`、`bold`、`withdrawn`、`diligent` 的均值：
+
+| 形容词 | O | C | E | A | N |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| curious | 0.75 | 0.15 | 0.30 | 0.30 | 0.00 |
+| calm | 0.10 | 0.45 | 0.05 | 0.40 | −0.70 |
+| bold | 0.40 | 0.10 | 0.65 | 0.05 | −0.25 |
+| withdrawn | 0.15 | 0.20 | −0.60 | 0.20 | 0.25 |
+| diligent | 0.20 | 0.80 | 0.10 | 0.35 | −0.20 |
+| **均值 → `sherlock`** | **0.32** | **0.34** | **0.10** | **0.26** | **−0.18** |
+
+例如 O = (0.75 + 0.10 + 0.40 + 0.15 + 0.20) / 5 = 0.32；N = (0.00 − 0.70 − 0.25 + 0.25 − 0.20) / 5 = −0.18。
+这是对标定形容词的透明算术，**不是**对任何真实或虚构人物的测量。
 
 ```json
 { "personality": "sherlock" }

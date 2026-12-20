@@ -70,7 +70,7 @@
         "oneOf": [
           {
             "type": "string",
-            "enum": ["moderate", "balanced", "resilient", "reactive", "steady", "sensitive", "optimistic", "calm", "bold", "gentle", "curious", "diligent", "sociable", "withdrawn", "emotional", "fiery", "composed", "adventurous", "sherlock", "hermione", "hamlet", "wukong", "daiyu", "spiderman", "data", "zelda"],
+            "enum": ["moderate", "balanced", "resilient", "reactive", "steady", "sensitive", "optimistic", "calm", "bold", "gentle", "curious", "diligent", "sociable", "withdrawn", "emotional", "fiery", "composed", "adventurous", "sherlock", "hermione", "hamlet", "wukong", "daiyu", "spiderman", "data", "zelda", "baoyu", "baochai", "xifeng", "elizabeth", "darcy", "valjean", "javert"],
             "default": "moderate"
           },
           { "$ref": "#/definitions/namedBigFive" }
