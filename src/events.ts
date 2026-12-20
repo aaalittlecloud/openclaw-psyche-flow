@@ -152,12 +152,7 @@ export function parseCron(cron: unknown): number[][] | null {
   return out;
 }
 
-/**
- * Whether a cron matches now (in the given timezone; invalid cron → false).
- * Standard field order: minute hour day-of-month month day-of-week(1=Mon), all AND semantics.
- */
-export function cronMatches(cron: unknown, now: unknown, timezone: unknown): boolean {
-  const parsed = parseCron(cron);
+function cronMatchesParsed(parsed: number[][] | null, now: unknown, timezone: unknown): boolean {
   if (!parsed) return false;
   const t = timeInZone(now, timezone);
   const values = [
@@ -168,6 +163,41 @@ export function cronMatches(cron: unknown, now: unknown, timezone: unknown): boo
     t.weekday,
   ];
   return parsed.every((allowed, i) => allowed.includes(values[i]));
+}
+
+/**
+ * Whether a cron matches now (in the given timezone; invalid cron → false).
+ * Standard field order: minute hour day-of-month month day-of-week(1=Mon), all AND semantics.
+ */
+export function cronMatches(cron: unknown, now: unknown, timezone: unknown): boolean {
+  return cronMatchesParsed(parseCron(cron), now, timezone);
+}
+
+/**
+ * Catch-up window for lazy event rolls. An agent that is not invoked at 07:00
+ * should not permanently lose "Slept well" if its first turn that day is 07:30.
+ * The window is bounded so a missed event cannot reappear hours later. 🔴 engineering.
+ */
+export const EVENT_CATCHUP_GRACE_MINUTES = 60;
+
+/**
+ * Most recent matching minute at or before `now`, within the grace window.
+ * The returned key is the CRON TARGET minute (UTC epoch minutes), not the
+ * wall-clock minute of the hook — this is what makes the catch-up idempotent.
+ */
+export function recentCronMinuteKey(
+  cron: unknown, now: unknown, timezone: unknown,
+  graceMinutes = EVENT_CATCHUP_GRACE_MINUTES,
+): number | null {
+  const parsed = parseCron(cron);
+  if (!parsed) return null;
+  const base = Number.isFinite(now as number) ? Number(now) : Date.now();
+  const grace = Math.max(0, Math.floor(Number.isFinite(graceMinutes) ? graceMinutes : 0));
+  for (let i = 0; i <= grace; i += 1) {
+    const t = base - i * 60_000;
+    if (cronMatchesParsed(parsed, t, timezone)) return Math.floor(t / 60_000);
+  }
+  return null;
 }
 
 /**
@@ -424,12 +454,13 @@ function cloneRecords(state: AgentState): { effects: ActiveEffect[]; hits: Recor
 
 /**
  * Lazy trigger (advanced on state access): only when config.randomEventsEnabled.
- * minuteKey = UTC minutes since the epoch (Math.floor(to / 60000), timezone-independent, fully
- * avoiding the fragility of parsing timezone-offset strings, while naturally preventing re-roll in
- * the same minute and re-roll/suppression across timezone switches);
- * for each event: cronMatches is true AND eventLastMinute[id] ≠ minuteKey → consume that minute and
- * roll against the recovered hazard h·(1−e^(−Δt/τ)); a hit → apply the effect. A cron miss does not
- * consume the minute; eventLastMinute is written for every risk opportunity.
+ * A cron opportunity stays available for EVENT_CATCHUP_GRACE_MINUTES after its
+ * target minute, so an agent first invoked at 07:30 still gets its 07:00 event.
+ * The dedupe key is the TARGET minute (UTC epoch minutes), not the hook's wall
+ * clock: one opportunity is rolled at most once even under repeated catch-up.
+ * For each event: a recent matching target exists AND eventLastMinute[id] ≠ that
+ * target → roll against the recovered hazard h·(1−e^(−Δt/τ)); a hit → apply the
+ * effect. A miss consumes the opportunity too; no target means no roll.
  * Within a (non-empty) exclusiveGroup the members form one competing-risks set: at most one fires
  * per minute, chosen proportionally to each member's recovered hazard (survival if u ≥ Σh); a
  * member in recovery still competes, just with a suppressed hazard.
@@ -446,7 +477,6 @@ export function rollEvents(state: AgentState, config: RandomEventsConfigLike, no
   const to = Number.isFinite(now as number) ? Number(now) : Date.now();
   const empty: RollResult = { fired: [], activeEffects: rec.effects, eventLastHit: rec.hits, eventLastMinute: rec.minutes };
   if (cfg.randomEventsEnabled !== true) return empty;
-  const minuteKey = Math.floor(to / 60000);
   const events = sanitizeEvents(cfg.randomEvents);
   const priorCount = rec.effects.length;
   const fired: FiredEvent[] = [];
@@ -482,15 +512,18 @@ export function rollEvents(state: AgentState, config: RandomEventsConfigLike, no
       emotionDelta: ev.emotionDelta ?? {}, sleepinessDelta: ev.sleepinessDelta,
     });
   };
-  /** A cron match that has not consumed this minute is one risk opportunity. */
-  const atRisk = (ev: RandomEvent): boolean =>
-    rec.minutes[ev.id] !== minuteKey && cronMatches(ev.cron, to, timezone);
+  /** An unconsumed cron target within the catch-up window is one risk opportunity. */
+  const atRiskKey = (ev: RandomEvent): number | null => {
+    const target = recentCronMinuteKey(ev.cron, to, timezone);
+    return target !== null && rec.minutes[ev.id] !== target ? target : null;
+  };
 
   let castDie = false;
   /** Singleton event: one Bernoulli draw at its recovered hazard. */
   const rollOne = (ev: RandomEvent): void => {
-    if (!atRisk(ev)) return;
-    rec.minutes[ev.id] = minuteKey;
+    const target = atRiskKey(ev);
+    if (target === null) return;
+    rec.minutes[ev.id] = target;
     castDie = true;
     if (Math.random() < effectiveHazard(ev)) fire(ev);
   };
@@ -502,17 +535,19 @@ export function rollEvents(state: AgentState, config: RandomEventsConfigLike, no
    * its hazard — biased competition / Luce choice, not config-array priority.
    */
   const rollGroup = (members: number[]): void => {
-    const candidates = members.map((mi) => events[mi]).filter(atRisk);
+    const candidates = members
+      .map((mi) => ({ ev: events[mi], target: atRiskKey(events[mi]) }))
+      .filter((c): c is { ev: RandomEvent; target: number } => c.target !== null);
     if (candidates.length === 0) return;
-    for (const ev of candidates) rec.minutes[ev.id] = minuteKey;
+    for (const c of candidates) rec.minutes[c.ev.id] = c.target;
     castDie = true;
-    const hazards = candidates.map(effectiveHazard);
+    const hazards = candidates.map((c) => effectiveHazard(c.ev));
     const total = Math.min(1, hazards.reduce((a, b) => a + b, 0));
     let u = Math.random();
     if (u >= total) return;
     for (let k = 0; k < candidates.length; k += 1) {
       u -= hazards[k];
-      if (u < 0) { fire(candidates[k]); return; }
+      if (u < 0) { fire(candidates[k].ev); return; }
     }
   };
 

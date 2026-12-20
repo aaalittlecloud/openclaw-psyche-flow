@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  parseCron, cronMatches, sanitizeEvents, ensureEventIds,
+  parseCron, cronMatches, recentCronMinuteKey, EVENT_CATCHUP_GRACE_MINUTES,
+  sanitizeEvents, ensureEventIds,
   validateEventGroups, sanitizeEmotionDelta, rollEvents, expireEffects, hazardRecovery,
 } from '../src/events.ts';
 import { defaultAgentState } from '../src/state.ts';
@@ -21,6 +22,34 @@ test('cronMatches uses standard field order with local weekday/date', () => {
   assert.ok(!cronMatches('0 13 * * 1', now, 'UTC'));
   assert.ok(cronMatches('0 12 5 1 *', now, 'UTC'), 'day-of-month 5 + month 1');
   assert.ok(!cronMatches('0 12 6 1 *', now, 'UTC'));
+});
+
+test('recentCronMinuteKey returns the cron target, not the hook clock', () => {
+  const target = Date.UTC(2026, 0, 5, 7, 0);
+  const key = Math.floor(target / 60_000);
+  assert.equal(recentCronMinuteKey('0 7 * * *', target, 'UTC'), key);
+  assert.equal(recentCronMinuteKey('0 7 * * *', target + 30 * 60_000, 'UTC'), key, 'catch-up inside grace');
+  assert.equal(recentCronMinuteKey('0 7 * * *', target + 61 * 60_000, 'UTC'), null, 'outside grace');
+  assert.equal(EVENT_CATCHUP_GRACE_MINUTES, 60);
+});
+
+test('rollEvents catches up a missed minute once, then stops', () => {
+  const ev = { id: 'morning', name: 'M', text: 't', cron: '0 7 * * *', probability: 1,
+    cooldownDays: 0, durationMinutes: 60, exclusiveGroup: '', emotionDelta: {}, sleepinessDelta: 0 };
+  const cfg = { randomEventsEnabled: true, randomEvents: [ev] };
+  const target = Date.UTC(2026, 0, 5, 7, 0);
+  const late = target + 30 * 60_000;
+  const first = rollEvents(defaultAgentState('a'), cfg, late, 'UTC');
+  assert.equal(first.fired.length, 1, '07:30 turn still rolls the 07:00 event');
+  assert.equal(first.eventLastMinute.morning, Math.floor(target / 60_000), 'dedupe key is the target minute');
+  const again = rollEvents({
+    ...defaultAgentState('a'),
+    eventLastMinute: first.eventLastMinute,
+    eventLastHit: first.eventLastHit,
+  }, cfg, late + 10 * 60_000, 'UTC');
+  assert.equal(again.fired.length, 0, 'catch-up rolls at most once');
+  assert.equal(rollEvents(defaultAgentState('a'), cfg, target + 61 * 60_000, 'UTC').fired.length, 0,
+    'outside the grace window the opportunity is gone');
 });
 
 test('sanitizeEmotionDelta keeps all eight ids, clamps −1..1', () => {

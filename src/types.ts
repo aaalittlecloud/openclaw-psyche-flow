@@ -123,6 +123,7 @@ export interface AgentState {
   recentRuns: string[];
   activeEffects: ActiveEffect[];
   eventLastHit: Record<string, number>;
+  /** Last consumed cron TARGET minute per event (UTC epoch minutes; catch-up safe). */
   eventLastMinute: Record<string, number>;
   scheduleItems: ScheduleItem[];
   overrides: AgentOverrides;

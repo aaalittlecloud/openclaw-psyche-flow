@@ -21,6 +21,17 @@ test('activity kinds map to the three lawful channels, no invented rate', () => 
   assert.equal(activityPlan('work').zeitgeber, null, 'work is not a time cue');
 });
 
+test('stimulationFactor gates the quiet-rest drift slope by activity', () => {
+  assert.equal(activityPlan('rest').stimulationFactor, 1, 'rest carries the full lab slope');
+  assert.equal(activityPlan('sleep').stimulationFactor, 0, 'sleep is not a waking drift slot');
+  for (const kind of ['work', 'exercise', 'meal', 'social', 'light', 'screen']) {
+    const p = activityPlan(kind);
+    assert.ok(p.stimulationFactor > 0 && p.stimulationFactor < 1, `${kind}: engaged, not quiet rest`);
+  }
+  assert.ok(activityPlan('work', 0).stimulationFactor > activityPlan('work', 1).stimulationFactor,
+    'higher load reduces the quiet-rest slope further');
+});
+
 test('tauWake multiplier is bounded and intensity-scaled', () => {
   for (const k of ACTIVITY_KINDS) {
     const f0 = activityPlan(k, 0).tauWakeFactor;

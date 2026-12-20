@@ -17,11 +17,12 @@
  * GATE 3 (time dual channel). Zeitgebers move circadian PHASE via a PRC whose
  * crossover is the ENDOGENOUS core-body-temperature nadir, which shifts with the
  * accumulated phase (Khalsa 2003) — a fixed wall-clock nadir would drag the
- * clock back after any shift. Separately they produce an immediate ALERTING
- * correction on the display only — masking, an exogenous effect superposed on
- * the output that does not move the clock (Aschoff 1960; Mrosovsky & Hattar
- * 2003). Neither writes the homeostatic accumulator S, preserving core
- * semigroup law.
+ * clock back after any shift. A slow homeostatic pull prevents a fixed daily
+ * cue from accumulating phase without bound; its half-life is 🔴 engineering,
+ * not a measured human free-running period. Separately cues produce an immediate
+ * ALERTING correction on the display only — masking, an exogenous effect
+ * superposed on the output that does not move the clock (Aschoff 1960;
+ * Mrosovsky & Hattar 2003). Neither writes S, preserving core semigroup law.
  *
  * GATE 4 (relations). Partner-specific state is kept outside the core. Relation
  * events become ordinary affect pulses; functional support is a stress x support
@@ -34,7 +35,7 @@
  * All coefficients are exported and labelled by evidence grade. No host imports.
  */
 import {
-  clamp, num, EMOTION_IDS,
+  clamp, num, relax, EMOTION_IDS,
   type EmotionId, type CoreEvent,
 } from '../core/index.js';
 import {
@@ -70,6 +71,12 @@ export const REPEAT_WINDOW_MS = 2 * 60 * 60 * 1000;
 export const CBT_NADIR_HOUR = 5;
 /** Base phase amplitude in hours at full intensity for a light cue. 🔴 engineering. */
 export const PRC_AMPLITUDE_HOURS = 0.5;
+/**
+ * Slow pull of accumulated phase back toward zero. A fixed daily zeitgeber
+ * would otherwise advance the clock every day until it hits the ±4 h cap;
+ * this is a bounded-stability term, NOT a fitted human circadian period. 🔴 engineering.
+ */
+export const PHASE_HOMEOSTASIS_HALFLIFE_HOURS = 72;
 /** Immediate alerting (masking) points at full light intensity; lowers displayed sleepiness. 🔴 engineering. */
 export const MASKING_MAX_POINTS = 8;
 /** Relative entrainment strength by cue type. 🟢 ordering (light >> social), 🔴 ratios. */
@@ -209,6 +216,12 @@ export function adapt(
 
   let phaseAcc = clamp(Number(base.phaseOffset), -MAX_PHASE_OFFSET_HOURS, MAX_PHASE_OFFSET_HOURS);
   if (!Number.isFinite(phaseAcc)) phaseAcc = 0;
+  // Phase homeostasis: relax toward zero by elapsed time before applying new
+  // cues, so a fixed daily cue cannot accumulate to the ±4 h cap. The anchor
+  // advances every turn, keeping the decay semigroup-exact.
+  const phaseAtPrev = num(base.phaseAt, now, 0, 1e15);
+  const phaseDt = Math.max(0, (now - phaseAtPrev) / 3_600_000);
+  phaseAcc = relax(phaseAcc, 0, Math.LN2 / PHASE_HOMEOSTASIS_HALFLIFE_HOURS, phaseDt);
   let masking = 0;
   let regulation: RegulationStrategy | null = null;
   let records: Record<string, HabituationRecord> = { ...base.habituation };
@@ -355,6 +368,7 @@ export function adapt(
     runtime: {
       version: 4,
       phaseOffset: phaseAcc,
+      phaseAt: now,
       habituation: records,
       relations: rel.relations,
       activePartnerId: rel.activePartnerId,

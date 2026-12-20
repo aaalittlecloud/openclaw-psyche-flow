@@ -50,6 +50,12 @@ export interface AffectConfig {
   /** Jangraw 2023 linear mood slope, normalized scale units per hour (≥0). */
   driftPerHour: number;
   /**
+   * Lower bound of the quiet-rest drift, in [−1,0]. The fitted line from a 7.3-minute
+   * lab rest cannot validly extrapolate for hours; this clamp keeps the linear form
+   * while limiting how far an idle agent can sink. 🔴 engineering bound.
+   */
+  driftFloor: number;
+  /**
    * Half-life in hours of mood-drift recovery toward neutral DURING SLEEP.
    * Direction is literature-anchored (sleep recalibrates affective reactivity:
    * Walker & van der Helm 2009; sleep deprivation amplifies it: Yoo 2007);

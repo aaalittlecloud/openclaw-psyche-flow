@@ -50,10 +50,10 @@ test('/psyche status shows the 1.0 three-axis state', async () => {
   assert.match(text, /Details: \/psyche verbose/);
 });
 
-test('a neutral agent reads no strong feeling, not three spurious 13% entries', async () => {
+test('a neutral agent shows its baseline tint in bands, never spurious percentages', async () => {
   const f = fixture();
   const status = (await invoke(f)).text;
-  assert.match(status, /mood: no strong feeling active/);
+  assert.match(status, /mood: Trust faint · Joy faint/);
   assert.equal(status.includes('13%'), false);
 });
 

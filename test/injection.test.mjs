@@ -5,7 +5,7 @@ import {
   buildInjection, energyIndex, moodLine, frictionLine,
 } from '../src/injection.ts';
 import {
-  BEHAVIOR, DATA_GUARDS, ENERGY_LINES, relationBehavior,
+  BEHAVIOR, DATA_GUARDS, ENERGY_LINES, relationBehavior, temperamentLine,
 } from '../src/messages.ts';
 
 // moodLine consumes the core's intensity vector directly.
@@ -29,8 +29,9 @@ test('moodLine shows top emotions in qualitative bands, never fake precision', (
   assert.doesNotMatch(moodLine(l), /%/, 'no percentage is shown');
 });
 
-test('moodLine ignores emotions below the display floor', () => {
+test('moodLine ignores emotions below the display floor but shows baseline tint', () => {
   assert.match(moodLine({ joy: 0.1 }), /no strong feeling active/);
+  assert.match(moodLine({ joy: 0.14, trust: 0.17 }), /Trust faint · Joy faint/);
 });
 
 test('moodLine bands are monotone and never emit percentages', () => {
@@ -95,6 +96,18 @@ test('buildInjection fails closed when the skeleton cannot fit', () => {
     moodText: 'M', frictionText: '', instructionText: 'I', maxChars: 200,
   });
   assert.equal(out, '');
+});
+
+test('temperamentLine has three tiers and never names a persona', () => {
+  const sensitive = { openness: 0.8, conscientiousness: -0.2, extraversion: -0.3, agreeableness: 0.7, neuroticism: 0.6 };
+  const lean = temperamentLine(sensitive, 'lean');
+  const standard = temperamentLine(sensitive, 'standard');
+  const max = temperamentLine(sensitive, 'max');
+  assert.match(lean, /^Temperament: /);
+  assert.ok(lean.length < standard.length && standard.length < max.length, 'each tier adds firmness');
+  assert.doesNotMatch(max, /sensitive|persona/i, 'no id, name or role is injected');
+  assert.match(max, /never name, quote or explain/i);
+  assert.equal(temperamentLine({ openness: 0, conscientiousness: 0, extraversion: 0, agreeableness: 0, neuroticism: 0 }, 'standard'), '');
 });
 
 test('relationBehavior is silent without a partner and style-aware with one', () => {

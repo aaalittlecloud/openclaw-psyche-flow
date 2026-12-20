@@ -14,7 +14,7 @@
  */
 import { clamp, step, type CoreState, type CoreConfig, type CoreOutput, type CoreEvent } from '../core/index.js';
 import { adapt, type AdaptContext } from './adapter.js';
-import type { ActivityPlan } from './activity.js';
+import { DEFAULT_STIMULATION_FACTOR, type ActivityPlan } from './activity.js';
 import type { OutputRateSet } from '../types.js';
 import type { BridgeRuntimeState, BridgeOutput, PsycheInput } from './types.js';
 
@@ -90,15 +90,21 @@ export function advance(input: AdvanceInput): AdvanceResult {
   const adapted = adapt(inputs, input.runtime, ctx);
   if (cueFired && cueKey) adapted.runtime.cueAt[cueKey] = now;
 
-  // Everything that changes a RATE is applied on a CONFIG COPY: the PRC shifts
-  // the alerting peak, and an awake activity modulates tauWake (use-dependent
-  // synaptic homeostasis). The core's single drift law owns S: awake S
-  // approaches the ceiling, asleep S the floor. No additive dose and no way
-  // for an awake slot to make S fall.
-  const tauFactor = plan && plan.sleepMode === null ? plan.tauWakeFactor : 1;
-  const needCopy = adapted.runtime.phaseOffset !== 0 || tauFactor !== 1;
+  // Everything that changes a law or rate is applied on a CONFIG COPY: the PRC shifts
+  // the alerting peak, an awake activity modulates tauWake (use-dependent
+  // synaptic homeostasis), and stimulation gates the quiet-rest drift slope.
+  // The core's single drift law owns S: awake S approaches the ceiling, asleep
+  // S the floor. No additive dose and no way for an awake slot to make S fall.
+  // A sleep plan already carries neutral factors (1 and 0), so no special case is needed.
+  const tauFactor = plan ? plan.tauWakeFactor : 1;
+  const stimFactor = plan ? plan.stimulationFactor : DEFAULT_STIMULATION_FACTOR;
+  const needCopy = adapted.runtime.phaseOffset !== 0 || tauFactor !== 1 || stimFactor !== 1;
   const cfg: CoreConfig = !needCopy ? input.config : {
     ...input.config,
+    affect: {
+      ...input.config.affect,
+      driftPerHour: input.config.affect.driftPerHour * stimFactor,
+    },
     sleep: {
       ...input.config.sleep,
       alertPeakHour: adapted.runtime.phaseOffset === 0

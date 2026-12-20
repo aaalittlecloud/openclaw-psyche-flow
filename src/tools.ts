@@ -654,7 +654,7 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
           st.bridge = outcome.state.bridge;
           await store.set(agentId, st);
           return ok(strategy === 'reappraisal'
-            ? `Recorded reappraisal (strength ${strength}). Same-turn affect impulses were gated; an already-formed negative response was eased.`
+            ? `Recorded reappraisal (strength ${strength}). It gates same-turn affect impulses when present; otherwise it eases the negative response already formed.`
             : 'Recorded expression suppression. Your inner intensity is unchanged.');
         });
       } catch (error) {

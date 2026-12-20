@@ -102,7 +102,8 @@
           "slowRatio": { "type": "number", "minimum": 1, "maximum": 20, "description": "Slow half-life multiplier on the emotion half-life (>1)." },
           "gain": { "type": "number", "minimum": 0.1, "maximum": 4, "description": "Logit shift per fully damped impulse." },
           "dampK": { "type": "number", "minimum": 0.5, "maximum": 6, "description": "tanh damping coefficient for impulses." },
-          "driftPerHour": { "type": "number", "minimum": 0, "maximum": 10, "description": "Linear mood-decline slope per WAKEFUL quiet hour (Jangraw 2023). Does not apply during sleep." },
+          "driftPerHour": { "type": "number", "minimum": 0, "maximum": 10, "description": "Linear mood-decline slope per WAKEFUL quiet hour (Jangraw 2023). Gated down by engaged activities; does not apply during sleep." },
+          "driftFloor": { "type": "number", "minimum": -1, "maximum": 0, "description": "Lower bound of the quiet-rest drift. The minutes-scale lab slope is not extrapolated to an all-day floor; value is an engineering calibration." },
           "sleepRecoveryHalfLifeHours": { "type": "number", "minimum": 0.02, "maximum": 720, "description": "Half-life in hours of mood recovery toward neutral DURING SLEEP. Direction is literature-supported; the value is an engineering calibration." },
           "moodRecovery": { "type": "number", "minimum": 0, "maximum": 2, "description": "Signed valence drive's pull on mood drift." },
           "driftGain": { "type": "number", "minimum": 0, "maximum": 4, "description": "Read-out gain of mood drift on valence (separate from impulse gain)." }

@@ -184,6 +184,8 @@ export interface BridgeRuntimeState {
   version: 4;
   /** Accumulated PRC phase shift in hours; added to the alerting peak each step. */
   phaseOffset: number;
+  /** Timestamp of the last phase decay anchor (ms); advances every turn. */
+  phaseAt: number;
   /**
    * Available functional support, 0..1. A support cue tops it up and it decays
    * with a half-life, so later negative pulses are buffered (stress × support,

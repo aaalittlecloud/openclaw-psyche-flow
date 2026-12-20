@@ -9,7 +9,7 @@ import {
   emptyBridgeRuntime, sanitizeBridgeRuntime, toCoreState, initialCoreState,
   toCoreConfig, advance,
 } from '../src/bridge/index.ts';
-import { coreConfigFor, EMOTION_IDS } from '../src/core/index.ts';
+import { coreConfigFor, mergeCoreConfig, EMOTION_IDS } from '../src/core/index.ts';
 
 const cfg = coreConfigFor('balanced');
 const DAY_MS = 86_400_000;
@@ -78,7 +78,13 @@ test('sanitizeBridgeRuntime clamps phase and filters records', () => {
   assert.equal(sanitizeBridgeRuntime({ phaseOffset: -999 }).phaseOffset, -MAX_PHASE_OFFSET_HOURS);
   assert.ok(s.habituation.joy);
   assert.equal(Object.hasOwn(s.habituation, '__proto__'), false, 'proto key filtered');
-  assert.deepEqual(sanitizeBridgeRuntime(null), emptyBridgeRuntime());
+  const blank = sanitizeBridgeRuntime(null);
+  const fresh = emptyBridgeRuntime();
+  assert.deepEqual(
+    { ...blank, phaseAt: 0, supportAt: 0 },
+    { ...fresh, phaseAt: 0, supportAt: 0 },
+    'empty runtime matches a fresh one apart from clock anchors',
+  );
 });
 
 /* ------------------------------------------------ adapt orchestration */
@@ -237,13 +243,39 @@ test('facade.advance: an entraining cue fires once per slot per day', () => {
   assert.equal(first.runtime.cueAt['morning-light'], t0, 'cue recorded in ledger');
   // Same slot, later turn in the onset window: ledger blocks a second PRC.
   const second = advance({ ...base, now: t0 + 20 * 60_000, runtime: first.runtime });
-  assert.equal(second.runtime.phaseOffset, first.runtime.phaseOffset, 'no double phase shift');
+  assert.ok(Math.abs(second.runtime.phaseOffset) <= Math.abs(first.runtime.phaseOffset),
+    'no double phase shift (homeostasis may only decay the offset)');
   // A different day re-arms the same cue.
   const nextDay = advance({ ...base, now: t0 + DAY_MS, runtime: second.runtime });
   assert.ok(Math.abs(nextDay.runtime.phaseOffset) > Math.abs(first.runtime.phaseOffset), 'next day cue fires again');
   // No slot id -> no ledger -> cue cannot be distinguished, so it is skipped.
   const skipped = advance({ ...base, now: t0, cueKey: undefined });
   assert.equal(skipped.runtime.phaseOffset, 0, 'cue without a stable key is skipped');
+});
+
+test('facade.advance: quiet-rest drift is gated by activity on a config copy', () => {
+  const t0 = 0;
+  const H = 3_600_000;
+  const slow = mergeCoreConfig(cfg, { affect: { driftPerHour: 0.2 } });
+  const core = initialCoreState(slow, t0);
+  const base = { core, runtime: emptyBridgeRuntime(), config: slow, now: t0 + H, localHour: 2 };
+  const rest = advance({ ...base, plan: activityPlan('rest', 1) });
+  const work = advance({ ...base, plan: activityPlan('work', 1) });
+  assert.ok(rest.core.drift < work.core.drift, 'rest decays faster than engaged work');
+  assert.equal(slow.affect.driftPerHour, 0.2, 'the shared config is never mutated');
+});
+
+test('facade.advance: accumulated phase decays toward zero between cues', () => {
+  const t0 = 0;
+  const H = 3_600_000;
+  const rt = { ...emptyBridgeRuntime(t0), phaseOffset: 2 };
+  const later = advance({
+    core: initialCoreState(cfg, t0), runtime: rt, config: cfg,
+    now: t0 + 48 * H, localHour: 2,
+  });
+  assert.ok(later.runtime.phaseOffset > 0 && later.runtime.phaseOffset < 2,
+    'phase relaxes toward zero without overshooting');
+  assert.equal(later.runtime.phaseAt, t0 + 48 * H, 'decay anchor advances');
 });
 
 test('facade.advance: phase shift moves alerting peak on a copy, config unchanged', () => {

@@ -55,6 +55,8 @@ export const DEFAULT_AFFECT: Readonly<AffectConfig> = Object.freeze({
   gain: 1.2,
   dampK: 2.5,
   driftPerHour: DRIFT_SLOPE_PER_HOUR,
+  /** Lab slope is valid for minutes, not hours; clamp idle decline at a mild floor. 🔴 */
+  driftFloor: -0.35,
   /**
    * Sleep recovers affective reactivity overnight (Walker & van der Helm 2009;
    * Yoo 2007). 🔴 half-life is engineering; sleep uses recovery, waking rest
@@ -144,7 +146,7 @@ function shapeOf(p: BigFive): DerivedConfig {
     // Conscientiousness mildly buffers the rest-day drift — engineering assumption.
     driftPerHour: DEFAULT_AFFECT.driftPerHour * clamp(1 - 0.25 * p.conscientiousness, 0.6, 1.4),
   });
-  // Homeostatic time constants are species-typical in the 2pm literature; they
+  // Homeostatic time constants are species-typical in the human literature; they
   // are NOT linearly reparameterized by Big Five dimensions here.
   const sleep = sanitizeSleep(DEFAULT_SLEEP);
   const friction = sanitizeFriction({
@@ -219,6 +221,7 @@ export function sanitizeAffect(raw: unknown): AffectConfig {
     gain: num(r.gain, d.gain, 0.1, 4),
     dampK: num(r.dampK, d.dampK, 0.5, 6),
     driftPerHour: num(r.driftPerHour, d.driftPerHour, 0, 10),
+    driftFloor: num(r.driftFloor, d.driftFloor, -1, 0),
     sleepRecoveryHalfLifeHours: num(r.sleepRecoveryHalfLifeHours, d.sleepRecoveryHalfLifeHours, 0.02, 720),
     moodRecovery: num(r.moodRecovery, d.moodRecovery, 0, 2),
     driftGain: num(r.driftGain, d.driftGain, 0, 4),

@@ -21,7 +21,7 @@ import { EMOTION_NAMES } from './core/index.js';
 import type { EmotionId } from './core/index.js';
 import { activeEvents } from './events.js';
 import {
-  DATA_GUARDS, LABELS, ENERGY_LINES, BEHAVIOR, LINE_RULES, relationBehavior,
+  DATA_GUARDS, LABELS, ENERGY_LINES, BEHAVIOR, LINE_RULES, relationBehavior, temperamentLine,
 } from './messages.js';
 import { INJECTION_LIMITS, type InjectionMode, type ResolvedConfig } from './config.js';
 import { modalityHint } from './modality.js';
@@ -46,8 +46,13 @@ export function energyIndex(sleepiness: unknown): number {
     : v >= 40 ? 5 : v >= 30 ? 6 : v >= 20 ? 7 : v >= 10 ? 8 : 9;
 }
 
-/** Mood display floor on the core's intensity scale. */
-export const MOOD_DISPLAY_FLOOR = 0.22;
+/**
+ * Mood display floor on the core's intensity scale. 🔴 engineering: set below
+ * the resting baselines so an idle agent still shows its baseline emotional
+ * tint instead of a permanent "no strong feeling active". Band cutoffs remain
+ * unchanged; only which emotions are visible is affected.
+ */
+export const MOOD_DISPLAY_FLOOR = 0.12;
 
 const NAMES = EMOTION_NAMES as Readonly<Record<EmotionId, string>>;
 
@@ -157,7 +162,11 @@ export function energyLine(sleepiness: unknown, mode: InjectionMode = 'standard'
 
 /** Regulation style tweak on the behavior line (expression layer only). */
 function regulatedBehavior(config: ResolvedConfig, regulation: BridgeOutput['regulation']): string {
-  const base = BEHAVIOR[config.injectionMode];
+  let base = BEHAVIOR[config.injectionMode];
+  // Persona shapes dynamics; this short style hint makes the difference visible
+  // without ever injecting a name, role or role-play narrative.
+  const temperament = temperamentLine(config.core.personality, config.injectionMode);
+  if (temperament) base = `${base} ${temperament}`;
   if (regulation === 'suppression') return `${base} Keep emotional expression restrained and brief.`;
   if (regulation === 'reappraisal') return `${base} Describe feelings even-handedly and matter-of-fact.`;
   return base;

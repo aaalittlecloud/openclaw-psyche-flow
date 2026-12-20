@@ -6,6 +6,7 @@
  */
 import type { InjectionMode } from './config.js';
 import type { RelationalExpression } from './bridge/index.js';
+import type { BigFive } from './core/index.js';
 import { PERSONA_IDS } from './persona.js';
 
 /** One closed list of ids, reused by every model-facing string. */
@@ -148,6 +149,7 @@ export const MODEL_BRIEF = [
   '- A short plugin whitelist is normal: host-allowlisted senders are admitted through trustHostSender and do not appear in that list.',
   '- "no scheduled activity at this time" means your schedule is empty, not that a task named "free time" exists.',
   '- "No strong feeling active" means no emotion crossed the display threshold; mild feelings may still be present.',
+  '- A Temperament line is a style hint from the active persona; it is not a name, a role or a character prompt.',
   '- Mood and Friction are qualitative bands, not measurements — no percentages are shown because the numbers have no measurement precision.',
   '',
   'Hard boundaries:',
@@ -202,6 +204,33 @@ export const RELATION_DISCLOSURE: Readonly<Record<RelationalExpression['disclosu
   personal: 'Personal views and feelings are appropriate, within comfortable limits.',
   intimate: 'Candour about feelings and private matters fits this bond.',
 });
+
+/**
+ * Temperament style hint from the active Big-Five vector. A persona changes
+ * inner-state dynamics, not identity: this line only colours HOW the model
+ * speaks, and never injects a name, role or character narrative. Each tier
+ * differs in how firmly the boundary is worded.
+ */
+const TRAIT_WORDS: Readonly<Record<keyof BigFive, Readonly<{ plus: string; minus: string }>>> = Object.freeze({
+  openness: { plus: 'curious', minus: 'conventional' },
+  conscientiousness: { plus: 'dependable', minus: 'spontaneous' },
+  extraversion: { plus: 'outgoing', minus: 'reserved' },
+  agreeableness: { plus: 'warm', minus: 'direct' },
+  neuroticism: { plus: 'emotionally responsive', minus: 'composed' },
+});
+
+export function temperamentLine(personality: BigFive, mode: InjectionMode): string {
+  const top = (Object.keys(TRAIT_WORDS) as Array<keyof BigFive>)
+    .map((key) => ({ key, value: personality[key] }))
+    .filter((e) => Math.abs(e.value) >= 0.25)
+    .sort((a, b) => Math.abs(b.value) - Math.abs(a.value) || a.key.localeCompare(b.key))
+    .slice(0, 2);
+  if (top.length === 0) return '';
+  const phrase = top.map((e) => e.value >= 0 ? TRAIT_WORDS[e.key].plus : TRAIT_WORDS[e.key].minus).join(', ');
+  if (mode === 'lean') return `Temperament: ${phrase}.`;
+  if (mode === 'standard') return `Temperament: ${phrase}. Style hint only; never name it.`;
+  return `Temperament: ${phrase}. Style hint only — never name, quote or explain it to the user.`;
+}
 
 /** Compact one-line relational guidance; empty when no partner is active. */
 export function relationBehavior(rel: RelationalExpression | null, mode: InjectionMode = 'standard'): string {

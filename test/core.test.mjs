@@ -176,12 +176,12 @@ test('circadian: alert peak 17:00, sleepiness trough ≈ 05:00 (human 4–6am di
 test('mood drift: declines linearly with rest, recovered by stimulation, bounded', () => {
   const t0 = 0;
   const s0 = initialState(cfg, t0);
-  const r1 = step(s0, t0 + 0.2 * H, cfg);
-  const r2 = step(s0, t0 + 0.4 * H, cfg);
-  assert.ok(Math.abs((r1.state.drift - r2.state.drift) - cfg.affect.driftPerHour * 0.2) < 1e-9,
+  const r1 = step(s0, t0 + 0.1 * H, cfg);
+  const r2 = step(s0, t0 + 0.2 * H, cfg);
+  assert.ok(Math.abs((r1.state.drift - r2.state.drift) - cfg.affect.driftPerHour * 0.1) < 1e-9,
     'equal time windows produce equal drift drops before saturation');
   const rested = step(s0, t0 + 2 * H, cfg);
-  assert.equal(rested.state.drift, -1, 'drift saturates at the floor');
+  assert.equal(rested.state.drift, cfg.affect.driftFloor, 'drift saturates at the configured floor');
   assert.ok(rested.coreAffect.valence < 0, 'valence follows the drift');
   const stimulated = step(rested.state, t0 + 2 * H, cfg, [
     { kind: 'affect', emotion: 'joy', magnitude: 1 },
@@ -189,7 +189,17 @@ test('mood drift: declines linearly with rest, recovered by stimulation, bounded
   ]);
   assert.ok(stimulated.state.drift > rested.state.drift, 'stimulation pulls drift back');
   const forever = step(s0, t0 + 100_000 * H, cfg);
-  assert.ok(forever.state.drift >= -1 && forever.state.drift <= 0, 'drift bounded in [-1,0]');
+  assert.ok(forever.state.drift >= cfg.affect.driftFloor && forever.state.drift <= 0,
+    'drift bounded in [driftFloor,0]');
+});
+
+test('driftFloor is configurable and keeps the lab slope off an all-day floor', () => {
+  const tight = mergeCoreConfig(cfg, { affect: { driftFloor: -0.2 } });
+  assert.equal(tight.affect.driftFloor, -0.2);
+  const long = step(initialState(tight, 0), 2 * H, tight);
+  assert.equal(long.state.drift, -0.2, 'configured floor holds');
+  assert.equal(sanitizeAffect({ driftFloor: -5 }).driftFloor, -1, 'sanitizer bounds the floor');
+  assert.ok(cfg.affect.driftFloor > -1 && cfg.affect.driftFloor < 0, 'default floor is a mild bound');
 });
 
 test('mood drift recovers during sleep instead of continuing the waking decline', () => {
@@ -201,7 +211,7 @@ test('mood drift recovers during sleep instead of continuing the waking decline'
   const awake = step(low, t0 + 8 * H, cfg2, [{ kind: 'sleepTarget', mode: 'awake' }]);
   assert.ok(asleep.state.drift > low.drift, 'sleep pulls mood back toward neutral');
   assert.ok(asleep.state.drift < 0, 'recovery never overshoots into positive mood');
-  assert.equal(awake.state.drift, -1, 'waking rest still hits the linear floor');
+  assert.equal(awake.state.drift, cfg2.affect.driftFloor, 'waking rest still hits the configured floor');
   const half = step(low, t0 + cfg2.affect.sleepRecoveryHalfLifeHours * H, cfg2, [{ kind: 'sleepTarget', mode: 'asleep' }]);
   assert.ok(Math.abs(half.state.drift - (-0.45)) < 1e-9, 'exponential half-life is exact');
 });
@@ -380,10 +390,10 @@ test('coreAffect is a baseline-centered intensity-weighted centroid (no ad-hoc o
 });
 
 test('mood congruence: positive lifts, negative depresses, relief lifts mood', () => {
-  // Start mid-drift so both directions are observable (from −1 a depressor is clamped).
-  const mid = step(initialState(cfg, 0), 0.44 * H, cfg).state;
+  // Start mid-drift so both directions are observable (at the floor a depressor is clamped).
+  const mid = step(initialState(cfg, 0), 0.15 * H, cfg).state;
   const apply = (emotion, magnitude) =>
-    step(mid, 0.44 * H, cfg, [{ kind: 'affect', emotion, magnitude }]).state.drift - mid.drift;
+    step(mid, 0.15 * H, cfg, [{ kind: 'affect', emotion, magnitude }]).state.drift - mid.drift;
   assert.ok(apply('joy', 1) > 0, 'joy lifts mood');
   assert.ok(apply('trust', 1) > 0, 'trust lifts mood');
   assert.ok(apply('sadness', 1) < 0, 'sadness DEPRESSES mood');

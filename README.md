@@ -7,7 +7,7 @@ the agent itself through model tools. A zero-dependency scientific core owns the
 bridge is the only input path; rendering consumes a single frozen snapshot. There is no second set of
 mathematics in the host layer.
 
-> **Version 3.1.6 · state schema v4.** Eight independent Plutchik intensities on a Russell
+> **Version 3.1.8 · state schema v4.** Eight independent Plutchik intensities on a Russell
 > valence–arousal plane, biphasic decay and a smooth wheel-coupling kernel. Borbély/Daan two-process
 > sleep. Mood drift declines linearly in waking rest (Jangraw 2023) and recovers exponentially in sleep.
 > Big Five personality. Every change flows through one `advance()` facade and exactly one core `step()`.
@@ -64,7 +64,7 @@ startup with `Plugin entry is outside its captured source package`):
 
 ```bash
 npm install && npm run build && npm pack
-openclaw plugins install npm-pack:./openclaw-psyche-flow-3.1.6.tgz --force --accept-capabilities
+openclaw plugins install npm-pack:./openclaw-psyche-flow-3.1.8.tgz --force --accept-capabilities
 openclaw plugins enable psyche-flow
 ```
 
@@ -155,7 +155,8 @@ The one thing tools can never change is the whitelist.
 | `affect.fastWeight` | `0.72` | Fraction of a pulse to the fast phase |
 | `affect.fastRatio` / `slowRatio` | `0.18` / `3.5` | Half-life multipliers; fast < 1 < slow |
 | `affect.gain` / `dampK` | `1.2` / `2.5` | Logit shift per damped pulse / `tanh` damping |
-| `affect.driftPerHour` | ≈`1.134` | Linear mood-decline slope per waking quiet hour (Jangraw 2023) |
+| `affect.driftPerHour` | ≈`1.134` | Linear mood-decline slope per waking quiet hour (Jangraw 2023); gated down by the current activity |
+| `affect.driftFloor` | `−0.35` | Lower bound of the fitted line; the minutes-scale lab slope is not extrapolated to an all-day floor |
 | `affect.sleepRecoveryHalfLifeHours` | `2.5` | Half-life of sleep mood recovery (direction anchored, magnitude 🔴) |
 | `affect.moodRecovery` / `driftGain` | `0.18` / `1.2` | Valence drive's pull on drift / read-out gain (separate from `gain`) |
 | `sleep.ceiling` / `floor` | `100` / `0` | Homeostatic asymptotes |
@@ -199,8 +200,9 @@ spellings and display labels are not ids. The full closed list is exposed to the
 **Character personas do not supply a persona prompt.** Setting a personality only loads a Big-Five
 vector that re-derives the model parameters — it never injects "you are X" role-play text, a
 description of the character, or any name/lore into the context. The active label is visible only
-in the read-only `psyche_config_query` result; the injected block carries state readouts (mood,
-energy, friction, relation) and no character narrative. To role-play a character, give the agent
+in the read-only `psyche_config_query` result; the injected block carries state readouts plus a
+Big-Five-derived temperament style hint (mood, energy, friction, relation) and no character narrative.
+To role-play a character, give the agent
 a separate system prompt — this plugin only shapes inner-state dynamics.
 
 | Whole-vector preset | O | C | E | A | N | Character |
@@ -239,7 +241,9 @@ Every mechanism uses a form grounded in a named construct. We never confuse:
 | --- | --- | --- | --- |
 | Affect geometry + bipolar decay | `src/core/**` | Plutchik/Russell; Verduyn 2009 | half-lives, coupling, gains |
 | Two-process sleep | `src/core/**` | Daan/Beersma/Borbély 1984 | amplitude, clock |
-| Linear mood drift | `src/core/**` | Jangraw 2023 | slope extrapolation to hours |
+| Linear mood drift | `src/core/**` | Jangraw 2023 | floor, activity gate, slope extrapolation to hours |
+| Phase homeostasis | `src/bridge/adapter.ts` | none (bounded-stability rule) | 72 h half-life |
+| Cron catch-up | `src/events.ts` | none (delivery rule) | 60 min grace |
 | EMA self-report | `src/bridge/**` | Stone & Shiffman 1994 | discrete deltas, lossless path |
 | Repeat de-duplication | `src/bridge/**` | none (I/O hygiene, not habituation) | ρ, 2 h window |
 | Reappraisal (gate + late recovery) | `src/core/**`, `adapter.ts` | Gross 1998/2002; Ochsner 2002 | attenuation, recovery fraction |
@@ -266,8 +270,9 @@ host turn → applyTurn() [config + context + optional event roll]
 ```
 
 `src/turn.ts` is the only host orchestrator. `advance()` is the only host-callable transition: four
-gates, a same-turn reappraisal as antecedent gate (or a late one as recovery), circadian peak shift and
-tauWake modulation on a config **copy**, suppression of double-counted sleep relief, one `step()`,
+gates, a same-turn reappraisal as antecedent gate (or a late one as recovery), circadian peak shift,
+tauWake modulation and activity-gated drift slope on a config **copy**, slow phase homeostasis,
+suppression of double-counted sleep relief, one `step()`,
 display-only masking, frozen snapshot. Both hooks, all tools and `/psyche` go through `applyTurn()`;
 no caller writes core state or event bookkeeping. `replay()` (`src/bridge/replay.ts`) runs the same
 `advance()` over a turn sequence and returns frozen frames — pure and deterministic, so invariants
@@ -294,8 +299,10 @@ Mood changes are reported explicitly or supplied by cron events.
 I/O hygiene, not habituation); **time dual channel** (zeitgebers move circadian phase via a PRC whose
 crossover is the *endogenous* temperature nadir, ≈05:00, which moves with accumulated phase; weights
 light 1 / exercise .6 / meal .3 / social .2, offset bounded ±4 h; light/exercise/meal add display-only
-masking up to 8 points; `S` is never written here; cues fire at slot **onset** only; awake activity
-modulates tauWake on a copy so S has one drift law); **relations** (per-partner Fiske model + ECR
+masking up to 8 points; `S` is never written here; cues fire at slot **onset** only; accumulated
+phase slowly relaxes toward zero so a fixed daily cue cannot drift to the ±4 h cap; awake activity
+modulates tauWake and gates the quiet-rest drift slope on a copy so S has one drift law);
+**relations** (per-partner Fiske model + ECR
 dimensions; `support` tops up a decaying availability state that buffers negative pulses now and later,
 never a mood lift; avoidance is expression-only).
 
@@ -312,11 +319,18 @@ g(u) = tanh(k·u)/tanh(k) ;  Wᵢᵢ=1, Wᵢⱼ=coupling·cos(θᵢ−θⱼ) ;  
 Mood drift is a bounded read-out projection (never a changing logit baseline), state-dependent:
 
 ```
-awake:  drift ← clamp(drift − driftPerHour·Δt, −1, 0)
+awake:  drift ← clamp(drift − driftPerHour·stimulation·Δt, driftFloor, 0)
 asleep: drift ← drift · 2^(−Δt / sleepRecoveryHalfLifeHours)
-both:   drift ← clamp(drift + moodRecovery·Σ g(uᵢ)·valenceᵢ, −1, 0)
+both:   drift ← clamp(drift + moodRecovery·Σ g(uᵢ)·valenceᵢ, driftFloor, 0)
         intensityᵢ = sigmoid(lᵢ + driftGain·drift·valenceᵢ)
 ```
+
+`stimulation` is 1 only for observable `rest`; engaged activities scale it below 1, and the host
+applies it on a config copy. `driftFloor` (default −0.35 🔴) keeps a minutes-scale lab slope from
+extrapolating to an all-day −1 floor; only the bound is engineering, the linear form is the cited one.
+
+Cron events use a 60-minute catch-up window: an agent first invoked at 07:30 still rolls its 07:00
+event, once. The dedupe key is the cron target minute, not the hook clock.
 
 `coreAffect` is the intensity-weighted circumplex centroid centered on the **baseline-weighted** anchor
 mean, so a resting agent reads exactly `(0, 0)` — valence/arousal mean deviation from this persona's
@@ -337,8 +351,8 @@ computed by the host from output counts; the core never sees text/voice/sticker/
 
 `AgentState` v4 lives at `agent:<agentId>` in the host's keyed store. Writes are cached, coalesced and
 serialized per agent; `agent_end` waits for the final write. Run ids are claimed atomically. Stored
-records are normalized at load. Bridge runtime v4 stores phase, repeat counts, support availability and
-per-partner relations so all gates survive restarts.
+records are normalized at load. Bridge runtime v4 stores phase (offset + decay anchor), repeat counts,
+support availability and per-partner relations so all gates survive restarts.
 
 ---
 
@@ -359,10 +373,10 @@ It is <weekday> <HH:mm> (<timezone>). Activity: <activity>
 Today: <events>; …        Next: <schedule>; …     (omitted when empty)
 </data>
 
-Mood: <top emotions ≥0.22, ≤3, bands faint/moderate/marked/strong> <tier rule>
+Mood: <top emotions ≥0.12, ≤3, bands faint/moderate/marked/strong> <tier rule>
 Friction: <mild|noticeable|strong|high> <tier rule>          (only ≥15)
 <energy line> <tier rule>
-<tier-specific total behavior rule>
+<tier-specific total behavior rule + temperament style hint when the persona is marked>
 </psyche-flow>
 ```
 
@@ -371,6 +385,8 @@ Friction: <mild|noticeable|strong|high> <tier rule>          (only ≥15)
   (brief replies, none of the block becomes words you speak).
 - `<data>` free text is HTML-escaped, so a close tag in a note cannot escape the region.
 - `regulation` changes the behavior suffix (`reappraisal` → even-handed, `suppression` → restrained).
+- The temperament hint is derived from the active Big-Five vector (e.g. `curious, dependable`). It is a
+  style cue only — no persona id, name, role or character narrative is ever injected.
 - Relation / modality lines are optional style hints; the active partner adds one compact line.
 - Over the tier ceiling, data shrinks first (schedule → events → context), then whole lines drop;
   the skeleton never truncates — it fails closed.

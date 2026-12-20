@@ -265,8 +265,8 @@ test('psyche_regulation records reappraisal and suppression through the facade',
 
   const reap = await runTool(f, 'psyche_regulation', { strategy: 'reappraisal', strength: 0.7 });
   assert.equal(reap.details.ok, true);
-  assert.match(reap.content[0].text, /gated/);
-  assert.match(reap.content[0].text, /negative response was eased/);
+  assert.match(reap.content[0].text, /gates same-turn affect impulses when present/);
+  assert.match(reap.content[0].text, /otherwise it eases the negative response/);
 
   const sup = await runTool(f, 'psyche_regulation', { strategy: 'suppression' });
   assert.equal(sup.details.ok, true);

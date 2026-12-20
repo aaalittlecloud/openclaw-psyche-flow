@@ -12,7 +12,7 @@ import { MAX_PHASE_OFFSET_HOURS, type BridgeRuntimeState, type HabituationRecord
 /** Fresh bridge runtime: no history, no partners, no cue ledger, no support. */
 export function emptyBridgeRuntime(now = Date.now()): BridgeRuntimeState {
   return {
-    version: 4, phaseOffset: 0, habituation: {}, relations: {},
+    version: 4, phaseOffset: 0, phaseAt: now, habituation: {}, relations: {},
     activePartnerId: null, cueAt: {}, supportBuffer: 0, supportAt: now,
   };
 }
@@ -22,6 +22,7 @@ export function sanitizeBridgeRuntime(raw: unknown): BridgeRuntimeState {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return emptyBridgeRuntime();
   const r = raw as Record<string, unknown>;
   const phase = Number(r.phaseOffset);
+  const phaseAt = Number(r.phaseAt);
   const habituation: Record<string, HabituationRecord> = {};
   if (r.habituation && typeof r.habituation === 'object' && !Array.isArray(r.habituation)) {
     for (const [key, value] of Object.entries(r.habituation as Record<string, unknown>)) {
@@ -53,6 +54,7 @@ export function sanitizeBridgeRuntime(raw: unknown): BridgeRuntimeState {
     version: 4,
     phaseOffset: Number.isFinite(phase)
       ? Math.max(-MAX_PHASE_OFFSET_HOURS, Math.min(MAX_PHASE_OFFSET_HOURS, phase)) : 0,
+    phaseAt: Number.isFinite(phaseAt) ? Math.max(0, Math.min(1e15, phaseAt)) : Date.now(),
     habituation,
     relations,
     activePartnerId,

@@ -10,6 +10,10 @@
  *   - an awake activity MODULATES tauWake on a config copy: heavier use shortens
  *     it (faster rise), passive rest lengthens it. S only ever approaches the
  *     ceiling — it never falls while awake.
+ *   - the same activity gates the quiet-rest mood-drift slope: Jangraw's 7.3-min
+ *     REST finding applies to rest, not to an actively conversing agent. Full
+ *     slope only for `rest`; interactive kinds scale it down on a config copy.
+ *     The core stays host-agnostic — it only receives a smaller driftPerHour.
  *   - light / exercise / meal / social are genuine entraining cues; they become
  *     zeitgeber inputs at cue onset, feeding the existing PRC + masking gate.
  *
@@ -31,6 +35,11 @@ export interface ActivityPlan {
   sleepMode: 'asleep' | null;
   /** Multiplier on tauWake while awake: <1 = faster S rise, >1 = slower. */
   tauWakeFactor: number;
+  /**
+   * Multiplier on the quiet-rest mood-drift slope. 1 = full lab slope (rest),
+   * <1 = an engaged agent, where the quiet-rest finding does not apply. 🔴 engineering.
+   */
+  stimulationFactor: number;
   /** Entraining cue carried by this activity, if any. */
   zeitgeber: ZeitgeberType | null;
 }
@@ -40,16 +49,21 @@ export interface ActivityPlan {
  * so a busy slot cannot compress the homeostatic time constant arbitrarily.
  */
 export const ACTIVITY_TAU_BOUND = 0.6;
+/**
+ * Drift slope when no activity is scheduled at all. A conversational agent is
+ * engaged, not in quiet rest, so the default is well below the lab slope. 🔴 engineering.
+ */
+export const DEFAULT_STIMULATION_FACTOR = 0.25;
 
 const PLAN: Readonly<Record<ActivityKind, ActivityPlan>> = Object.freeze({
-  sleep:    { sleepMode: 'asleep', tauWakeFactor: 1,    zeitgeber: null },
-  rest:     { sleepMode: null,     tauWakeFactor: 1.5,  zeitgeber: null },
-  work:     { sleepMode: null,     tauWakeFactor: 0.85, zeitgeber: null },
-  exercise: { sleepMode: null,     tauWakeFactor: 0.7,  zeitgeber: 'exercise' },
-  meal:     { sleepMode: null,     tauWakeFactor: 1,    zeitgeber: 'meal' },
-  social:   { sleepMode: null,     tauWakeFactor: 0.95, zeitgeber: 'social' },
-  light:    { sleepMode: null,     tauWakeFactor: 1,    zeitgeber: 'light' },
-  screen:   { sleepMode: null,     tauWakeFactor: 0.9,  zeitgeber: null },
+  sleep:    { sleepMode: 'asleep', tauWakeFactor: 1,    stimulationFactor: 0,    zeitgeber: null },
+  rest:     { sleepMode: null,     tauWakeFactor: 1.5,  stimulationFactor: 1,    zeitgeber: null },
+  work:     { sleepMode: null,     tauWakeFactor: 0.85, stimulationFactor: 0.5,  zeitgeber: null },
+  exercise: { sleepMode: null,     tauWakeFactor: 0.7,  stimulationFactor: 0.4,  zeitgeber: 'exercise' },
+  meal:     { sleepMode: null,     tauWakeFactor: 1,    stimulationFactor: 0.6,  zeitgeber: 'meal' },
+  social:   { sleepMode: null,     tauWakeFactor: 0.95, stimulationFactor: 0.5,  zeitgeber: 'social' },
+  light:    { sleepMode: null,     tauWakeFactor: 1,    stimulationFactor: 0.7,  zeitgeber: 'light' },
+  screen:   { sleepMode: null,     tauWakeFactor: 0.9,  stimulationFactor: 0.8,  zeitgeber: null },
 });
 
 /** True for a declared activity kind; no silent fallback for unknown values. */
@@ -80,11 +94,16 @@ export function activityPlan(kind: unknown, intensity: unknown): ActivityPlan {
   const base = isActivityKind(kind) ? PLAN[kind] : PLAN.rest;
   const s = Number(intensity);
   const strength = Number.isFinite(s) ? Math.max(0, Math.min(1, s)) : 1;
-  if (base.sleepMode !== null) return { sleepMode: 'asleep', tauWakeFactor: 1, zeitgeber: null };
+  if (base.sleepMode !== null) {
+    return { sleepMode: 'asleep', tauWakeFactor: 1, stimulationFactor: 0, zeitgeber: null };
+  }
   const deviation = Math.max(-ACTIVITY_TAU_BOUND, Math.min(ACTIVITY_TAU_BOUND, base.tauWakeFactor - 1));
   return {
     sleepMode: null,
     tauWakeFactor: Math.max(0.25, 1 + deviation * strength),
+    // Scale only the deviation from full rest: intensity 0 keeps the rest slope,
+    // higher intensity makes an engaged slot less "quiet".
+    stimulationFactor: 1 - (1 - base.stimulationFactor) * strength,
     zeitgeber: base.zeitgeber,
   };
 }

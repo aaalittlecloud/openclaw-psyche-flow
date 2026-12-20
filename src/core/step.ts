@@ -342,7 +342,10 @@ export function step(state: CoreState, now: number, cfg: CoreConfig, events: Cor
 
   // Mood drift is STATE-DEPENDENT, not one law running around the clock.
   //  awake (incl. hold): LINEAR decline under low stimulation — Jangraw 2023,
-  //      −13.8% mood in 7.3 min of quiet REST in waking humans, bounded at −1.
+  //      −13.8% mood in 7.3 min of quiet REST in waking humans. The host gates
+  //      the slope by activity (rest = full, interaction = reduced), and the
+  //      core clamps the fitted line at `driftFloor`: a minutes-scale lab slope
+  //      must not be extrapolated to an all-day −1 floor. 🔴 bound, 🟢 form.
   //  asleep: exponential RECOVERY toward neutral. Sleep recalibrates affective
   //      reactivity overnight (Walker & van der Helm 2009 "overnight therapy");
   //      sleep deprivation amplifies amygdala reactivity (Yoo et al. 2007).
@@ -352,7 +355,7 @@ export function step(state: CoreState, now: number, cfg: CoreConfig, events: Cor
     ...w,
     drift: mode === 'asleep'
       ? relax(w.drift, 0, Math.LN2 / a.sleepRecoveryHalfLifeHours, drDt)
-      : linearDrift(w.drift, a.driftPerHour, drDt),
+      : linearDrift(w.drift, a.driftPerHour, drDt, a.driftFloor, 0),
   };
 
   // 1b. RECOVERY — a late reappraisal or functional support contracts an
@@ -372,9 +375,9 @@ export function step(state: CoreState, now: number, cfg: CoreConfig, events: Cor
     }
   }
   // Mood-congruent recovery: signed valence drive moves drift toward neutral.
-  // Positive events lift it; negative events push it further down (bounded at −1).
+  // Positive events lift it; negative events push it further down, bounded by driftFloor.
   if (w.drive !== 0) {
-    w = { ...w, drift: clamp(w.drift + w.drive * a.moodRecovery, -1, 0) };
+    w = { ...w, drift: clamp(w.drift + w.drive * a.moodRecovery, a.driftFloor, 0) };
   }
 
   // 3. OBSERVE.
