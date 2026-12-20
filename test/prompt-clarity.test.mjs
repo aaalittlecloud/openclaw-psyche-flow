@@ -111,6 +111,21 @@ test('behavior rules explain interpretation and priority at every tier', () => {
   }
 });
 
+/* 5b. standard/max: Energy may be voiced briefly but never acted out or explained. */
+test('standard and max allow a brief energy mention but forbid acting it out', () => {
+  for (const mode of ['standard', 'max']) {
+    const rule = BEHAVIOR[mode];
+    assert.match(rule, /mention being tired in one (brief|short) phrase/i,
+      `${mode}: energy can be voiced, but as one brief phrase`);
+    assert.match(rule, /never claim you will sleep, nap, doze off or stop replying/i,
+      `${mode}: no invented rest/stop behaviour`);
+    assert.match(rule, /never explain it, never quote the line/i,
+      `${mode}: no explanation or quoting of the readout`);
+  }
+  // lean stays a bare rule — the expanded wording belongs only to richer tiers.
+  assert.doesNotMatch(BEHAVIOR.lean, /mention being tired/i);
+});
+
 /* 6. psyche_about is a read-only, model-facing explanation of the whole loop. */
 test('psyche_about explains the loop and every value that looks wrong but is normal', async () => {
   const cfg = resolveConfig({ whitelist: ['main'], timezone: 'UTC' });
