@@ -70,7 +70,7 @@
         "oneOf": [
           {
             "type": "string",
-            "enum": ["moderate", "balanced", "resilient", "reactive", "steady", "sensitive", "optimistic", "calm", "bold", "gentle", "curious", "diligent", "sociable", "withdrawn", "emotional", "fiery", "composed", "adventurous", "sherlock", "hermione", "hamlet", "wukong", "daiyu", "spiderman", "data", "zelda", "baoyu", "baochai", "xifeng", "elizabeth", "darcy", "valjean", "javert"],
+            "enum": ["moderate", "balanced", "resilient", "reactive", "steady", "sensitive", "optimistic", "calm", "bold", "gentle", "curious", "diligent", "sociable", "withdrawn", "emotional", "fiery", "composed", "adventurous", "sherlock", "hermione", "hamlet", "wukong", "daiyu", "spiderman", "data", "zelda", "baoyu", "baochai", "xifeng", "elizabeth", "darcy", "valjean", "javert", "caocao", "liubei", "zhugeliang", "guanyu", "wusong", "luzhishen", "tangseng", "bajie", "guojing", "yangguo", "aq", "xiangzi", "fanyi", "juehui", "jane", "rochester", "heathcliff", "catherine", "macbeth", "othello", "romeo", "juliet", "donquixote", "sancho", "raskolnikov", "anna", "scarlett", "gatsby", "winston", "quasimodo"],
             "default": "moderate"
           },
           { "$ref": "#/definitions/namedBigFive" }

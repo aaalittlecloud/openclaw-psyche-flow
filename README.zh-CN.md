@@ -169,7 +169,7 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 `personality` 是一组参数预设，不是新的状态维度，也不是人格"类型"。一次只选一个人格，新值替换当前值，只有解析后的 Big Five 向量进入内核。切换不会改动当前 logit、慢相、`S` 或烦躁值——已有状态只是改为向新基线松弛。每个字符串人格只有**一个唯一的小写英文 id**；中文名、多词拼写和显示标签都不是 id。完整封闭列表通过 `psyche_about`、`psyche_config_query` 和校验错误暴露给模型。
 
 - **基础人格（18）**——直接定义的向量：下面 6 个整包坐标，加 12 个形容词标记词（`optimistic`、`calm`、`bold`、`gentle`、`curious`、`diligent`、`sociable`、`withdrawn`、`emotional`、`fiery`、`composed`、`adventurous`）。每个形容词有一个 🟢 词汇学主因子（Goldberg 1990；Digman 1990）、最多两个 🟡 较弱关联、🔴 工程数值；没有文献支持的维度精确为 0。
-- **角色人格（15）**——向量固化在代码里，离线按形容词加权均值算出（Σw·v / Σw），或自定义 `{ "name": "…", "O":…, "C":…, "E":…, "A":…, "N":… }`。预设：`sherlock`、`hermione`、`hamlet`、`wukong`、`daiyu`、`spiderman`、`data`（《星际迷航》安卓角色）、`zelda`；红楼梦 `baoyu`/`baochai`/`xifeng`；傲慢与偏见 `elizabeth`/`darcy`；悲惨世界 `valjean`/`javert`。
+- **角色人格（45）**——向量固化在代码里，离线按形容词加权均值算出（Σw·v / Σw），再增益放大（×2.5，截断到 ±1）让每个角色的标志特质更鲜明，或自定义 `{ "name": "…", "O":…, "C":…, "E":…, "A":…, "N":… }`。预设覆盖中外经典名著：`sherlock`、`hermione`、`hamlet`、`wukong`、`daiyu`、`spiderman`、`data`（《星际迷航》安卓角色）、`zelda`；红楼梦 `baoyu`/`baochai`/`xifeng`；傲慢与偏见 `elizabeth`/`darcy`；悲惨世界 `valjean`/`javert`；三国演义 `caocao`/`liubei`/`zhugeliang`/`guanyu`；水浒传 `wusong`/`luzhishen`；西游记 `tangseng`/`bajie`；金庸 `guojing`/`yangguo`；阿Q/祥子/繁漪/觉慧 `aq`/`xiangzi`/`fanyi`/`juehui`；简爱/呼啸山庄 `jane`/`rochester`/`heathcliff`/`catherine`；莎士比亚 `macbeth`/`othello`/`romeo`/`juliet`；堂吉诃德 `donquixote`/`sancho`；罪与罚/安娜·卡列尼娜 `raskolnikov`/`anna`；飘/了不起的盖茨比 `scarlett`/`gatsby`；1984/巴黎圣母院 `winston`/`quasimodo`。
 
 | 整包预设 | O | C | E | A | N | 特征 |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
@@ -180,7 +180,7 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 | `steady` | −.2 | .8 | .1 | .6 | −.4 | 稳定、低波动 |
 | `sensitive` | .8 | −.2 | −.3 | .7 | .6 | 开放、情感敏感 |
 
-全部 33 个向量写在 `src/persona.ts` 的一张 `PERSONAS` 表里；🟢/🟡/🔴 证据等级写在注释里，代码里不编码为运行时分类。`name` 只是显示标签、在内核中没有权重——插件绝不从名字推断真人的 Big Five。角色权重与完整形容词证据表见 `src/persona.ts`。
+全部 63 个向量写在 `src/persona.ts` 的一张 `PERSONAS` 表里；🟢/🟡/🔴 证据等级写在注释里，代码里不编码为运行时分类。`name` 只是显示标签、在内核中没有权重——插件绝不从名字推断真人的 Big Five。角色权重与完整形容词证据表见 `src/persona.ts`。
 
 方向性映射：Extraversion 抬高正性基线，Neuroticism 抬高负性基线并减慢恢复，Agreeableness 轻微偏置 trust/anger。睡眠时间常数是物种典型值，**不**随人格重参数化。
 

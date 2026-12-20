@@ -17,8 +17,9 @@
  *    Costa & McCrae 1992), 🟡 up to two weaker literature-plausible links,
  *    🔴 engineering magnitudes. Unsupported dimensions are exactly 0.
  *  - character presets: frozen vectors calibrated offline from adjective
- *    markers and centrality weights. Creative presets, not measurements.
- *    The `label` is display-only and never a lookup id.
+ *    markers and centrality weights, then gain-scaled (×2.5, clamped to ±1)
+ *    so each character's defining traits stand out. Creative presets, not
+ *    measurements. The `label` is display-only and never a lookup id.
  *
  * A model/user can always bypass the table with an explicitly reported vector.
  */
@@ -55,24 +56,58 @@ export const PERSONAS: Readonly<Record<string, PersonaEntry>> = Object.freeze({
   adventurous: { vector: { openness: 0.65, conscientiousness: -0.20, extraversion: 0.60, agreeableness: 0, neuroticism: 0 } },
 
   // ---- character presets (frozen vectors) ----------------------------------
-  sherlock:     { label: 'Sherlock Holmes', vector: { openness: 0.25, conscientiousness: 0.1778, extraversion: 0.1, agreeableness: -0.0417, neuroticism: -0.1028 } },
-  hermione:     { label: 'Hermione Granger', vector: { openness: 0.2, conscientiousness: 0.32, extraversion: 0.2933, agreeableness: -0.0233, neuroticism: 0 } },
-  hamlet:       { label: 'Hamlet', vector: { openness: 0.15, conscientiousness: 0, extraversion: -0.24, agreeableness: 0, neuroticism: 0.2533 } },
-  wukong:       { label: 'Sun Wukong (孙悟空)', vector: { openness: 0.2167, conscientiousness: -0.0667, extraversion: 0.5767, agreeableness: -0.1067, neuroticism: 0.14 } },
-  daiyu:        { label: 'Lin Daiyu (林黛玉)', vector: { openness: 0.1406, conscientiousness: 0, extraversion: -0.2125, agreeableness: 0.1875, neuroticism: 0.2344 } },
-  spiderman:    { label: 'Spider-Man', vector: { openness: 0, conscientiousness: 0.2133, extraversion: 0.34, agreeableness: 0.2033, neuroticism: -0.0533 } },
-  data:         { label: 'Data (Star Trek android)', vector: { openness: 0.15, conscientiousness: 0.2133, extraversion: -0.16, agreeableness: 0, neuroticism: -0.1467 } },
-  zelda:        { label: 'Zelda', vector: { openness: 0.1406, conscientiousness: 0.2781, extraversion: 0.0375, agreeableness: 0.1875, neuroticism: -0.2687 } },
+  sherlock:     { label: 'Sherlock Holmes', vector: { openness: 0.625, conscientiousness: 0.4445, extraversion: 0.25, agreeableness: -0.1043, neuroticism: -0.257 } },
+  hermione:     { label: 'Hermione Granger', vector: { openness: 0.5, conscientiousness: 0.8, extraversion: 0.7332, agreeableness: -0.0583, neuroticism: 0 } },
+  hamlet:       { label: 'Hamlet', vector: { openness: 0.375, conscientiousness: 0, extraversion: -0.6, agreeableness: 0, neuroticism: 0.6333 } },
+  wukong:       { label: 'Sun Wukong (孙悟空)', vector: { openness: 0.5417, conscientiousness: -0.1667, extraversion: 1, agreeableness: -0.2667, neuroticism: 0.35 } },
+  daiyu:        { label: 'Lin Daiyu (林黛玉)', vector: { openness: 0.3515, conscientiousness: 0, extraversion: -0.5313, agreeableness: 0.4688, neuroticism: 0.586 } },
+  spiderman:    { label: 'Spider-Man', vector: { openness: 0, conscientiousness: 0.5333, extraversion: 0.85, agreeableness: 0.5082, neuroticism: -0.1333 } },
+  data:         { label: 'Data (Star Trek android)', vector: { openness: 0.375, conscientiousness: 0.5333, extraversion: -0.4, agreeableness: 0, neuroticism: -0.3668 } },
+  zelda:        { label: 'Zelda', vector: { openness: 0.3515, conscientiousness: 0.6953, extraversion: 0.0938, agreeableness: 0.4688, neuroticism: -0.6717 } },
   // Dream of the Red Chamber
-  baoyu:        { label: 'Jia Baoyu (贾宝玉)', vector: { openness: 0.1875, conscientiousness: 0, extraversion: 0.1281, agreeableness: 0.225, neuroticism: 0.1844 } },
-  baochai:      { label: 'Xue Baochai (薛宝钗)', vector: { openness: 0, conscientiousness: 0.2472, extraversion: 0.0833, agreeableness: 0.1889, neuroticism: -0.3639 } },
-  xifeng:       { label: 'Wang Xifeng (王熙凤)', vector: { openness: 0, conscientiousness: 0.25, extraversion: 0.3656, agreeableness: -0.125, neuroticism: 0.175 } },
+  baoyu:        { label: 'Jia Baoyu (贾宝玉)', vector: { openness: 0.4688, conscientiousness: 0, extraversion: 0.3202, agreeableness: 0.5625, neuroticism: 0.461 } },
+  baochai:      { label: 'Xue Baochai (薛宝钗)', vector: { openness: 0, conscientiousness: 0.618, extraversion: 0.2082, agreeableness: 0.4723, neuroticism: -0.9098 } },
+  xifeng:       { label: 'Wang Xifeng (王熙凤)', vector: { openness: 0, conscientiousness: 0.625, extraversion: 0.914, agreeableness: -0.3125, neuroticism: 0.4375 } },
   // Pride and Prejudice
-  elizabeth:    { label: 'Elizabeth Bennet', vector: { openness: 0.2143, conscientiousness: 0.0536, extraversion: 0.4179, agreeableness: -0.0286, neuroticism: -0.15 } },
-  darcy:        { label: 'Mr. Darcy', vector: { openness: 0, conscientiousness: 0.2625, extraversion: -0.2344, agreeableness: 0, neuroticism: -0.2531 } },
+  elizabeth:    { label: 'Elizabeth Bennet', vector: { openness: 0.5357, conscientiousness: 0.134, extraversion: 1, agreeableness: -0.0715, neuroticism: -0.375 } },
+  darcy:        { label: 'Mr. Darcy', vector: { openness: 0, conscientiousness: 0.6563, extraversion: -0.586, agreeableness: 0, neuroticism: -0.6327 } },
   // Les Misérables
-  valjean:      { label: 'Jean Valjean', vector: { openness: 0, conscientiousness: 0.2625, extraversion: 0.1406, agreeableness: 0.2719, neuroticism: -0.2375 } },
-  javert:       { label: 'Inspector Javert', vector: { openness: 0, conscientiousness: 0.3125, extraversion: -0.0906, agreeableness: -0.1, neuroticism: 0.0375 } },
+  valjean:      { label: 'Jean Valjean', vector: { openness: 0, conscientiousness: 0.6563, extraversion: 0.3515, agreeableness: 0.6797, neuroticism: -0.5938 } },
+  javert:       { label: 'Inspector Javert', vector: { openness: 0, conscientiousness: 0.7813, extraversion: -0.2265, agreeableness: -0.25, neuroticism: 0.0938 } },
+
+  // Chinese literary classics
+  caocao:       { label: 'Cao Cao (曹操)', vector: { openness: 0.625, conscientiousness: 0.25, extraversion: 0.9773, agreeableness: -0.3523, neuroticism: 0.3182 } },
+  liubei:       { label: 'Liu Bei (刘备)', vector: { openness: 0, conscientiousness: 0.4445, extraversion: 0.4375, agreeableness: 0.764, neuroticism: 0.1457 } },
+  zhugeliang:   { label: 'Zhuge Liang (诸葛亮)', vector: { openness: 0.5357, conscientiousness: 0.7203, extraversion: 0.1427, agreeableness: 0, neuroticism: -0.7737 } },
+  guanyu:       { label: 'Guan Yu (关羽)', vector: { openness: 0, conscientiousness: 0.4445, extraversion: 0.7222, agreeableness: -0.1735, neuroticism: 0.4027 } },
+  wusong:       { label: 'Wu Song (武松)', vector: { openness: 0.2868, conscientiousness: -0.0882, extraversion: 1, agreeableness: -0.4265, neuroticism: 0.5148 } },
+  luzhishen:    { label: 'Lu Zhishen (鲁智深)', vector: { openness: 0, conscientiousness: 0, extraversion: 1, agreeableness: -0.033, neuroticism: 0.3815 } },
+  tangseng:     { label: 'Tang Seng (唐僧)', vector: { openness: 0, conscientiousness: 0.5555, extraversion: -0.3125, agreeableness: 0.625, neuroticism: -0.5 } },
+  bajie:        { label: 'Zhu Bajie (猪八戒)', vector: { openness: 0.325, conscientiousness: -0.1, extraversion: 0.8918, agreeableness: -0.0333, neuroticism: 0.85 } },
+  guojing:      { label: 'Guo Jing (郭靖)', vector: { openness: 0, conscientiousness: 0.7303, extraversion: 0.3685, agreeableness: 0.4605, neuroticism: -0.4342 } },
+  yangguo:      { label: 'Yang Guo (杨过)', vector: { openness: 0.4515, conscientiousness: -0.139, extraversion: 0.25, agreeableness: -0.139, neuroticism: 0.632 } },
+  aq:           { label: 'Ah Q (阿Q)', vector: { openness: 0, conscientiousness: 0, extraversion: 0.5769, agreeableness: 0.3846, neuroticism: -0.7788 } },
+  xiangzi:      { label: 'Xiangzi (祥子)', vector: { openness: 0, conscientiousness: 0.8, extraversion: -0.4667, agreeableness: 0.0668, neuroticism: 0.2918 } },
+  fanyi:        { label: 'Fan Yi (繁漪)', vector: { openness: 0, conscientiousness: 0, extraversion: 0.0485, agreeableness: -0.4167, neuroticism: 1 } },
+  juehui:       { label: 'Juehui (觉慧)', vector: { openness: 0.478, conscientiousness: -0.147, extraversion: 1, agreeableness: -0.0955, neuroticism: 0.4412 } },
+
+  // Western literary classics
+  jane:         { label: 'Jane Eyre', vector: { openness: 0, conscientiousness: 0.625, extraversion: -0.4738, agreeableness: 0.3948, neuroticism: 0.0198 } },
+  rochester:    { label: 'Mr. Rochester', vector: { openness: 0, conscientiousness: 0, extraversion: -0.2132, agreeableness: -0.4045, neuroticism: 1 } },
+  heathcliff:   { label: 'Heathcliff', vector: { openness: 0, conscientiousness: 0, extraversion: -0.275, agreeableness: -0.3937, neuroticism: 1 } },
+  catherine:    { label: 'Catherine Earnshaw', vector: { openness: 0.2868, conscientiousness: -0.0882, extraversion: 0.5663, agreeableness: -0.206, neuroticism: 1 } },
+  macbeth:      { label: 'Macbeth', vector: { openness: 0.478, conscientiousness: 0.206, extraversion: 0.147, agreeableness: -0.294, neuroticism: 0.6322 } },
+  othello:      { label: 'Othello', vector: { openness: 0, conscientiousness: 0, extraversion: 0.4852, agreeableness: -0.0882, neuroticism: 0.875 } },
+  romeo:        { label: 'Romeo', vector: { openness: 0.4063, conscientiousness: -0.125, extraversion: 0.539, agreeableness: 0.4453, neuroticism: 0.6092 } },
+  juliet:       { label: 'Juliet', vector: { openness: 0.2868, conscientiousness: -0.0882, extraversion: 0.603, agreeableness: 0.147, neuroticism: 0.5735 } },
+  donquixote:   { label: 'Don Quixote', vector: { openness: 0.908, conscientiousness: -0.158, extraversion: 1, agreeableness: 0, neuroticism: -0.4278 } },
+  sancho:       { label: 'Sancho Panza', vector: { openness: 0.3047, conscientiousness: -0.0938, extraversion: 1, agreeableness: 0.75, neuroticism: -0.5313 } },
+  raskolnikov:  { label: 'Raskolnikov', vector: { openness: 0.4167, conscientiousness: 0, extraversion: -0.5695, agreeableness: -0.1667, neuroticism: 0.9792 } },
+  anna:         { label: 'Anna Karenina', vector: { openness: 0.3823, conscientiousness: -0.1178, extraversion: 0.5883, agreeableness: 0.1837, neuroticism: 0.5735 } },
+  scarlett:     { label: "Scarlett O'Hara", vector: { openness: 0, conscientiousness: 0.4, extraversion: 1, agreeableness: -0.1063, neuroticism: 0.0187 } },
+  gatsby:       { label: 'Jay Gatsby', vector: { openness: 0.361, conscientiousness: -0.111, extraversion: 0.5555, agreeableness: 0.5833, neuroticism: -0.236 } },
+  winston:      { label: 'Winston Smith', vector: { openness: 0.625, conscientiousness: 0.125, extraversion: -0.4333, agreeableness: 0, neuroticism: 0.1583 } },
+  quasimodo:    { label: 'Quasimodo', vector: { openness: 0, conscientiousness: 0.4445, extraversion: -0.6042, agreeableness: 0.625, neuroticism: 0.2848 } },
 });
 
 /** The complete closed list of ids, derived from the one table. */

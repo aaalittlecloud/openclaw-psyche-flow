@@ -13,7 +13,7 @@ const fmt = (p) => DIMS.map((k) => p[k]).join(',');
 test('every persona is a direct hardcoded entry in the one table', () => {
   assert.equal(PERSONA_IDS.length, Object.keys(PERSONAS).length);
   assert.equal(PERSONA_IDS.length, new Set(PERSONA_IDS).size, 'ids are unique');
-  assert.equal(PERSONA_IDS.length, 33, 'closed list: 18 basic + 15 character');
+  assert.equal(PERSONA_IDS.length, 63, 'closed list: 18 basic + 45 character');
   for (const id of PERSONA_IDS) {
     assert.match(id, /^[a-z][a-z0-9_]*$/, `${id} is a lowercase English id`);
     const entry = PERSONAS[id];
@@ -38,7 +38,11 @@ test('a string id resolves through one lookup with no category dispatch', () => 
 
 test('labels are English-first; Chinese appears only in parentheses for Chinese-origin characters', () => {
   const CJK = /[\u4e00-\u9fff]/;
-  const chineseOrigin = new Set(['wukong', 'daiyu', 'baoyu', 'baochai', 'xifeng']);
+  const chineseOrigin = new Set([
+    'wukong', 'daiyu', 'baoyu', 'baochai', 'xifeng',
+    'caocao', 'liubei', 'zhugeliang', 'guanyu', 'wusong', 'luzhishen',
+    'tangseng', 'bajie', 'guojing', 'yangguo', 'aq', 'xiangzi', 'fanyi', 'juehui',
+  ]);
   for (const id of PERSONA_IDS) {
     const label = PERSONAS[id].label ?? id;
     // The part before any parenthesis must be pure English (ASCII).

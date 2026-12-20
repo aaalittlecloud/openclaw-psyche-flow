@@ -184,10 +184,17 @@ spellings and display labels are not ids. The full closed list is exposed to the
   `withdrawn`, `emotional`, `fiery`, `composed`, `adventurous`). Each adjective has one 🟢 lexical
   Big-Five factor (Goldberg 1990; Digman 1990), ≤2 🟡 weaker links, and 🔴 engineering magnitudes;
   unsupported dimensions are exactly 0.
-- **Character persona (15)** — vectors frozen in code, computed offline from weighted adjective means
-  (Σw·v / Σw), or a custom `{ "name": "…", "O":…, "C":…, "E":…, "A":…, "N":… }`. Presets:
-  `sherlock`, `hermione`, `hamlet`, `wukong`, `daiyu`, `spiderman`, `data` (the *Star Trek* android),
-  `zelda`; 红楼梦 `baoyu`/`baochai`/`xifeng`; 傲慢与偏见 `elizabeth`/`darcy`; 悲惨世界 `valjean`/`javert`.
+- **Character persona (45)** — vectors frozen in code, computed offline from weighted adjective means
+  (Σw·v / Σw) then gain-scaled (×2.5, clamped to ±1) so each character's defining traits stand out, or
+  a custom `{ "name": "…", "O":…, "C":…, "E":…, "A":…, "N":… }`. Presets span
+  Western and Chinese literary classics: `sherlock`, `hermione`, `hamlet`, `wukong`, `daiyu`,
+  `spiderman`, `data` (the *Star Trek* android), `zelda`; 红楼梦 `baoyu`/`baochai`/`xifeng`;
+  傲慢与偏见 `elizabeth`/`darcy`; 悲惨世界 `valjean`/`javert`; 三国演义 `caocao`/`liubei`/`zhugeliang`/
+  `guanyu`; 水浒传 `wusong`/`luzhishen`; 西游记 `tangseng`/`bajie`; 金庸 `guojing`/`yangguo`;
+  阿Q/祥子/繁漪/觉慧 `aq`/`xiangzi`/`fanyi`/`juehui`; 简爱/呼啸山庄 `jane`/`rochester`/`heathcliff`/
+  `catherine`; 莎士比亚 `macbeth`/`othello`/`romeo`/`juliet`; 堂吉诃德 `donquixote`/`sancho`;
+  罪与罚/安娜·卡列尼娜 `raskolnikov`/`anna`; 飘/了不起的盖茨比 `scarlett`/`gatsby`;
+  1984/巴黎圣母院 `winston`/`quasimodo`.
 
 | Whole-vector preset | O | C | E | A | N | Character |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
@@ -198,7 +205,7 @@ spellings and display labels are not ids. The full closed list is exposed to the
 | `steady` | −.2 | .8 | .1 | .6 | −.4 | Consistent, low noise |
 | `sensitive` | .8 | −.2 | −.3 | .7 | .6 | Open, affect-sensitive |
 
-All 33 vectors live in one hardcoded `PERSONAS` table in `src/persona.ts`; the 🟢/🟡/🔴 evidence grades
+All 63 vectors live in one hardcoded `PERSONAS` table in `src/persona.ts`; the 🟢/🟡/🔴 evidence grades
 are written in comments, not encoded as runtime categories. `name` is a display label with no weight —
 the plugin never infers a real person's Big Five from a name. Character weights and the full adjective
 evidence table are documented in `src/persona.ts`.
