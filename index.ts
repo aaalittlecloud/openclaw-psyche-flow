@@ -4,9 +4,13 @@ import { AgentStateStore } from "./src/state-store.js";
 import {
   TemplateStore, ScheduleStore, templateFromConfig, scheduleFromConfig, mergeTemplateConfig,
 } from "./src/config-store.js";
-import { authorizeInjection, type AgentContextLike } from "./src/whitelist.js";
+import { authorizeInjection, authorizeTool, type AgentContextLike } from "./src/whitelist.js";
 import { applyTurn } from "./src/turn.js";
 import { extractOutputs } from "./src/adapters/outputs.js";
+import {
+  hostSignalInputs, isSignalFresh, markSignal,
+  type HostSignalFact,
+} from "./src/host-signals.js";
 import { renderInjection } from "./src/injection.js";
 import { createTools } from "./src/tools.js";
 import { createPsycheCommand } from "./src/commands.js";
@@ -53,6 +57,19 @@ export default definePluginEntry({
       });
       const scheduleStore = new ScheduleStore(scheduleBackend, "config:schedule", log);
 
+      // Opt-in host-outcome signals. Structural facts only (never message text)
+      // are buffered in memory by the producer hooks and consumed by the single
+      // prompt-build step. A restart dropping a few weak signals is acceptable;
+      // keeping this out of persisted state avoids a second idempotency ledger.
+      const pendingSignals = new Map<string, HostSignalFact[]>();
+      const seenSignals = new Map<string, Record<string, number>>();
+      const enqueueSignal = (agentId: string, fact: HostSignalFact): void => {
+        const queue = pendingSignals.get(agentId) ?? [];
+        queue.push(fact);
+        if (queue.length > 64) queue.shift();
+        pendingSignals.set(agentId, queue);
+      };
+
       // Single-source config: persisted template fills fields the admin did not set in openclaw.json.
       let templateReady: Promise<void> | null = null;
       const ensureTemplateReady = (): Promise<void> => {
@@ -66,6 +83,34 @@ export default definePluginEntry({
         }
         return templateReady;
       };
+
+      // Opt-in producer hooks: buffer STRUCTURAL outcome facts only. No message
+      // text, tool params or results are read. These never write state directly.
+      api.on("after_tool_call", async (event, ctx) => {
+        if (!config.hostSignalsEnabled) return;
+        const decision = authorizeTool(ctx as AgentContextLike, config);
+        if (!decision.allowed || !decision.agentId) return;
+        const failed = typeof event.error === 'string' && event.error.trim() !== '';
+        const id = typeof ctx.toolCallId === 'string' && ctx.toolCallId !== ''
+          ? `tool:${ctx.toolCallId}` : '';
+        enqueueSignal(decision.agentId, {
+          kind: failed ? 'toolFailure' : 'toolSuccess', id, at: Date.now(),
+        });
+        log.debug(`after_tool_call: buffered ${failed ? 'failure' : 'success'} signal for ${decision.agentId}`);
+      });
+
+      api.on("message_sent", async (event, ctx) => {
+        if (!config.hostSignalsEnabled) return;
+        const decision = authorizeTool(ctx as AgentContextLike, config);
+        if (!decision.allowed || !decision.agentId) return;
+        const failed = event.success === false;
+        const id = typeof event.messageId === 'string' && event.messageId !== ''
+          ? `msg:${event.messageId}` : '';
+        enqueueSignal(decision.agentId, {
+          kind: failed ? 'deliveryFailure' : 'deliverySuccess', id, at: Date.now(),
+        });
+        log.debug(`message_sent: buffered ${failed ? 'failure' : 'success'} signal for ${decision.agentId}`);
+      });
 
       // before_prompt_build: roll events -> translate to PsycheInput[] -> ONE facade step -> pure render.
       api.on("before_prompt_build", async (_event, ctx) => {
@@ -86,9 +131,21 @@ export default definePluginEntry({
           const now = Date.now();
           const view = await store.withAgentLock(key, async () => {
             const base = await store.get(key);
+            // Consume the opt-in host-outcome queue: dedupe → translate → inputs.
+            // These join the SAME batch as cron events, so there is still only
+            // one facade step and no parallel mutation path.
+            const queued = pendingSignals.get(key) ?? [];
+            pendingSignals.delete(key);
+            const seen = seenSignals.get(key) ?? {};
+            const fresh = queued.filter((f) => isSignalFresh(seen, f.id, now));
+            let nextSeen = seen;
+            for (const f of fresh) if (f.id) nextSeen = markSignal(nextSeen, f.id, now);
+            if (fresh.length > 0) seenSignals.set(key, nextSeen);
+            const hostInputs = hostSignalInputs(fresh, now);
+
             // One host-side chain: event roll → input translation → facade step
             // → next state. Nothing here writes core or event bookkeeping on its own.
-            const outcome = applyTurn(base, config, now, [], { roll: true });
+            const outcome = applyTurn(base, config, now, hostInputs, { roll: true });
             await store.set(key, outcome.state);
             // Event consumption is not recomputable from clocks; give the
             // write a short bounded chance to settle before returning.

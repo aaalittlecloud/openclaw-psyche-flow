@@ -65,7 +65,7 @@ openclaw plugins install npm-pack:./openclaw-psyche-flow-3.2.4.tgz --force --acc
 openclaw plugins enable psyche-flow
 ```
 
-预期：`status=loaded`、钩子 `before_prompt_build` 与 `agent_end`、十一个工具。
+预期：`status=loaded`、钩子 `before_prompt_build` 与 `agent_end`（开启 `hostSignalsEnabled` 时另有 `after_tool_call` 与 `message_sent`）、十一个工具。
 卸载：`openclaw plugins uninstall psyche-flow --force`。
 
 ---
@@ -140,6 +140,7 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 | `age` | 未设置 | 可选整岁 1..120；弱群体级情绪先验（积极效应），非个体实测值 |
 | `sex` | 未设置 | 可选 `male`/`female`；仅弱群体级情绪先验，仅供参考。未设置即无效应 |
 | `voiceOutput` / `stickersOutput` | `false` | 能力开关（是否允许使用），不含频率或情绪预测 |
+| `hostSignalsEnabled` | `false` | 可选：把宿主工具/投递结果（error/success 标志，不含文本）翻译成温和的情绪信号。仅全局。 |
 | `randomEventsEnabled` | `true` | cron 事件总开关 |
 
 ### 7.2 科学内核字段
@@ -236,6 +237,8 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 ```
 
 `src/turn.ts` 是唯一的宿主编排点。`advance()` 是内核唯一可调用的状态转移：四个门控、把同轮重评作为先行门控（单独上报则作为恢复请求）、在配置**副本**上平移昼夜峰值、调节 τwake 并按活动门控静息漂移斜率、缓慢相位自稳、抑制睡眠段双重恢复、只跑一次 `step()`、加入仅用于显示的 masking、冻结快照。两个钩子、全部工具与 `/psyche` 都走 `applyTurn()`；调用方不直接写内核状态或事件账簿。`replay()`（`src/bridge/replay.ts`）把一串轮次送进同一个 `advance()` 并返回冻结轨迹——纯净且确定性，因此 S 单调、drift/摩擦有界、向基线松弛、相同输入得相同轨迹等规律都可机器检验。这是**内部一致性**，不验证与真人体验的对应。
+
+**可选的宿主结果信号**（`hostSignalsEnabled`，默认关闭）：开启后，两个生产者钩子 `after_tool_call` 与 `message_sent` 只读取宿主的结构化结果标志——工具调用的 `error` 与投递的 `success`——并在内存中缓冲。下一次提示词构建步骤按 toolCallId/messageId 去重（有界账簿）、封顶剂量，然后把它们作为普通 `affectDelta` 输入，与 cron 事件送进**同一个** `applyTurn()` 批次。失败映射为轻度负性情绪，成功映射为微弱期待；剂量都是很小的工程值，不是实测效应。绝不读取消息文本、工具参数或结果，模型也无法打开这个开关。这让真实交互结果到状态之间形成闭环，而不引入第二套数学；重启可能丢失少量缓冲信号，对弱信号而言可以接受。
 
 ### 8.3 输入契约（`PsycheInput`）
 

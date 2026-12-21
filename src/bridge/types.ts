@@ -15,7 +15,8 @@ import type { RelationalModel, RelationalEventType, RelationalState, RelationalE
 
 export type { RelationalModel, RelationalEventType, RelationalState, RelationalExpression };
 
-export type InputSource = 'self' | 'cron';
+/** `host` = structural outcome signal translated by the opt-in host adapter. */
+export type InputSource = 'self' | 'cron' | 'host';
 
 /**
  * Direct discrete Plutchik deltas (the host's native tool/event form).

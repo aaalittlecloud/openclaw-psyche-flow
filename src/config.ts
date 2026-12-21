@@ -45,6 +45,8 @@ export const DEFAULTS = deepFreeze({
   sex: null as 'male' | 'female' | null,
   voiceOutput: false,
   stickersOutput: false,
+  /** Off by default: opt-in structural host-outcome signals (tool/delivery success/failure). */
+  hostSignalsEnabled: false,
   randomEventsEnabled: true,
   randomEvents: [
     {
@@ -84,6 +86,8 @@ export interface ResolvedConfig {
   /** Capability switches: whether the model MAY use voice / stickers. No frequency meaning. */
   voiceOutput: boolean;
   stickersOutput: boolean;
+  /** Opt-in: translate host tool/delivery outcome facts into gentle affect signals. */
+  hostSignalsEnabled: boolean;
   scheduleItems: ScheduleItem[];
   randomEventsEnabled: boolean;
   randomEvents: RandomEvent[];
@@ -161,6 +165,7 @@ export function resolveConfig(raw: unknown): ResolvedConfig {
     sexFromPersona,
     voiceOutput: typeof r.voiceOutput === 'boolean' ? r.voiceOutput : DEFAULTS.voiceOutput,
     stickersOutput: typeof r.stickersOutput === 'boolean' ? r.stickersOutput : DEFAULTS.stickersOutput,
+    hostSignalsEnabled: typeof r.hostSignalsEnabled === 'boolean' ? r.hostSignalsEnabled : DEFAULTS.hostSignalsEnabled,
     scheduleItems: sanitizeScheduleItems(r.scheduleItems),
     randomEventsEnabled: typeof r.randomEventsEnabled === 'boolean' ? r.randomEventsEnabled : DEFAULTS.randomEventsEnabled,
     randomEvents,
@@ -236,6 +241,7 @@ export function resolveForAgent(global: ResolvedConfig, overrides: unknown): Res
     trustHostSender: global.trustHostSender,
     whitelist: global.whitelist,
     injectionMode: global.injectionMode,
+    hostSignalsEnabled: global.hostSignalsEnabled,
     initialSleepiness: global.initialSleepiness,
     age,
     sex,

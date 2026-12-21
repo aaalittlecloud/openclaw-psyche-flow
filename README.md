@@ -69,7 +69,8 @@ openclaw plugins install npm-pack:./openclaw-psyche-flow-3.2.4.tgz --force --acc
 openclaw plugins enable psyche-flow
 ```
 
-Expect `status=loaded`, hooks `before_prompt_build` + `agent_end`, and eleven tools.
+Expect `status=loaded`, hooks `before_prompt_build` + `agent_end` (plus `after_tool_call` + `message_sent`
+when `hostSignalsEnabled` is on), and eleven tools.
 Uninstall: `openclaw plugins uninstall psyche-flow --force`.
 
 ---
@@ -145,6 +146,7 @@ The one thing tools can never change is the whitelist.
 | `age` | unset | Optional whole years 1..120; a weak group-level affect prior (positivity effect), not an individual measurement |
 | `sex` | unset | Optional `male`/`female`; a weak group-level affect prior, included for reference. Unset = no effect |
 | `voiceOutput` / `stickersOutput` | `false` | Capability switches (MAY use); no frequency or emotional prediction |
+| `hostSignalsEnabled` | `false` | Opt-in: translate host tool/delivery outcomes (error/success flags, no text) into gentle affect signals. Global only. |
 | `randomEventsEnabled` | `true` | Master switch for cron events |
 
 ### 7.2 Scientific core fields
@@ -295,6 +297,16 @@ no caller writes core state or event bookkeeping. `replay()` (`src/bridge/replay
 `advance()` over a turn sequence and returns frozen frames — pure and deterministic, so invariants
 (monotonic S, bounded drift/friction, relaxation to baseline, determinism) are machine-checkable. This
 is **internal consistency**, not validation against a real person's experience.
+
+**Optional host-outcome signals** (`hostSignalsEnabled`, off by default): when enabled, the two producer
+hooks `after_tool_call` and `message_sent` read only the host's structural outcome flags — a tool
+call's `error` and a delivery's `success` — and buffer them in memory. The next prompt-build step
+dedupes them (by toolCallId/messageId, bounded ledger), caps the dose, and feeds them as ordinary
+`affectDelta` inputs into the SAME `applyTurn()` batch as cron events. Failures map to mild negative
+affect, successes to a faint anticipatory nudge; magnitudes are small engineering values, not
+measured effects. No message text, tool parameters or results are ever read, and the model cannot
+enable this switch. This closes the loop from real interaction outcomes to state without a second
+mathematics; a restart may drop a few buffered signals, which is acceptable for a weak signal.
 
 ### 8.3 Input contract (`PsycheInput`)
 
