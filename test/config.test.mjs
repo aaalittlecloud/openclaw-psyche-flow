@@ -92,10 +92,10 @@ test('randomEvents default set is sanitized and usable', () => {
   for (const e of c.randomEvents) assert.ok(e.id && e.cron && typeof e.probability === 'number');
 });
 
-test('sex prior is optional, parsed strictly, and re-derived on agent override', () => {
-  assert.equal(resolveConfig({}).sex, null, 'unset by default');
-  assert.equal(resolveConfig({ sex: 'female' }).sex, 'female');
-  assert.equal(resolveConfig({ sex: 'X' }).sex, null, 'invalid -> unknown');
+test('age prior is optional, parsed strictly, and re-derived on agent override', () => {
+  assert.equal(resolveConfig({}).age, null, 'unset by default');
+  assert.equal(resolveConfig({ age: 70 }).age, 70);
+  assert.equal(resolveConfig({ age: 'X' }).age, null, 'invalid -> unknown');
   const older = resolveConfig({ personality: 'moderate', age: 70 });
   const younger = resolveConfig({ personality: 'moderate', age: 20 });
   assert.ok(older.core.dynamics.sadness.baseline < younger.core.dynamics.sadness.baseline);
@@ -103,34 +103,16 @@ test('sex prior is optional, parsed strictly, and re-derived on agent override',
   assert.equal(eff.age, 20);
   assert.ok(eff.core.dynamics.sadness.baseline > older.core.dynamics.sadness.baseline,
     'an agent age override re-derives the affect bundle');
-  const withSex = resolveForAgent(older, { sex: 'female' });
-  assert.equal(withSex.sex, 'female');
-  assert.ok(withSex.core.dynamics.sadness.baseline > older.core.dynamics.sadness.baseline);
-  assert.ok(validateConfigPatch({ sex: 'other' }).error, 'patch rejects invalid sex');
-  assert.equal(validateConfigPatch({ sex: null }).filtered.sex, null, 'patch accepts null to clear');
   assert.equal(validateConfigPatch({ age: null }).filtered.age, null, 'patch accepts null to clear age');
-  const cleared = resolveForAgent(resolveConfig({ sex: 'female', age: 60 }), { sex: null, age: null });
-  assert.equal(cleared.sex, null, 'explicit null clears the global sex prior');
+  const cleared = resolveForAgent(resolveConfig({ age: 60 }), { age: null });
   assert.equal(cleared.age, null, 'explicit null clears the global age prior');
 });
 
-test('persona-carried sex default applies unless explicitly overridden', () => {
+test('sex is not a config field: patches and persona defaults carry no sex prior', () => {
+  assert.ok(!('sex' in resolveConfig({ personality: 'daiyu' })), 'resolved config has no sex field');
+  assert.ok(validateConfigPatch({ sex: 'female' }).ignored.includes('sex'), 'patch ignores sex as unknown');
   const daiyu = resolveConfig({ personality: 'daiyu' });
-  assert.equal(daiyu.sex, 'female');
-  assert.equal(daiyu.sexFromPersona, true);
   assert.equal(daiyu.personaId, 'daiyu');
-  assert.equal(resolveConfig({ personality: 'daiyu', sex: 'male' }).sex, 'male');
-  const cleared = resolveConfig({ personality: 'daiyu', sex: null });
-  assert.equal(cleared.sex, null, 'explicit null beats the persona default');
-  assert.equal(cleared.sexFromPersona, false);
-  assert.equal(resolveConfig({ personality: 'moderate' }).sex, null, 'presets carry no traits');
-
-  const global = resolveConfig({ personality: 'hamlet' });
-  const agent = resolveForAgent(global, { personality: 'daiyu' });
-  assert.equal(agent.sex, 'female', 'agent persona replaces the global persona prior');
-  assert.equal(agent.sexFromPersona, true);
-  const agentCleared = resolveForAgent(global, { personality: 'daiyu', sex: null });
-  assert.equal(agentCleared.sex, null, 'agent explicit null clears the persona prior');
-  const globalExplicit = resolveForAgent(resolveConfig({ sex: 'male' }), { personality: 'daiyu' });
-  assert.equal(globalExplicit.sex, 'male', 'explicit global config beats the persona default');
+  const agent = resolveForAgent(resolveConfig({}), { personality: 'daiyu' });
+  assert.equal(agent.personaId, 'daiyu', 'agent persona still resolves normally');
 });

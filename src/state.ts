@@ -48,7 +48,6 @@ function sanitizeOverrides(raw: unknown): AgentOverrides {
   if (r.timezone !== undefined && isValidTimezone(r.timezone)) o.timezone = String(r.timezone).trim();
   if (r.age === null) o.age = null;
   else if (r.age !== undefined && Number.isFinite(Number(r.age))) o.age = Math.round(Number(r.age));
-  if (r.sex === null || r.sex === 'male' || r.sex === 'female') o.sex = r.sex;
   if (typeof r.voiceOutput === 'boolean') o.voiceOutput = r.voiceOutput;
   if (typeof r.stickersOutput === 'boolean') o.stickersOutput = r.stickersOutput;
   if (r.randomEvents !== undefined) o.randomEvents = sanitizeEvents(r.randomEvents);

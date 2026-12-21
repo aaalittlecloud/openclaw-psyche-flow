@@ -153,13 +153,13 @@ export function normalizeBigFive(raw: unknown): Record<string, unknown> {
 }
 
 /**
- * Demographic nudges applied AFTER Big Five derivation; 🟢 direction / 🔴 size.
- * AGE: older adults report less intense negative affect (Carstensen 1993/2003;
+ * Age nudge applied AFTER Big Five derivation; 🟢 direction / 🔴 size.
+ * Older adults report less intense negative affect (Carstensen 1993/2003;
  * Reed 2014), but the direct effect is small (Mroczek 2001). Anchored 25,
- * saturated 75; negative baselines/gain ease slightly.
- * SEX: women report somewhat more negative affect (Tamres 2002; Costa 1987),
- * effects small and culture-dependent (Ando 2014). Tiny shift only; null = none.
- * Opt-in, never a default; never touches sleep, coupling or affect geometry.
+ * saturated 75; negative baselines/gain ease slightly. Opt-in, never a default;
+ * never touches sleep, coupling or affect geometry. Sex priors were removed:
+ * effects are tiny, culture-dependent, confounded with expression rather than
+ * experience, and below this model's display resolution.
  */
 function demographicModulation(cfg: DerivedConfig, traits: IndividualTraits): DerivedConfig {
   const dynamics = {} as DynamicsMap;
@@ -173,11 +173,6 @@ function demographicModulation(cfg: DerivedConfig, traits: IndividualTraits): De
       baseline *= 1 - 0.12 * neg * t;      // negative baselines ease with age
       halfLife *= 1 - 0.08 * neg * t;      // negative feelings recover a little sooner
     }
-    if (traits.sex === 'female') {
-      baseline *= 1 + 0.06 * neg;
-    } else if (traits.sex === 'male') {
-      baseline *= 1 - 0.04 * neg;
-    }
     dynamics[id] = sanitizeDynamicsEntry({ ...cfg.dynamics[id], baseline, halfLifeHours: halfLife });
   }
   let gain = cfg.affect.gain;
@@ -185,8 +180,6 @@ function demographicModulation(cfg: DerivedConfig, traits: IndividualTraits): De
     const t = clamp((traits.age - 25) / 50, -1, 1);
     gain *= 1 - 0.10 * t;                  // reactivity dips modestly with age
   }
-  if (traits.sex === 'female') gain *= 1 + 0.05;
-  else if (traits.sex === 'male') gain *= 1 - 0.03;
   const affect = sanitizeAffect({ ...cfg.affect, gain });
   return { dynamics, affect, sleep: cfg.sleep, friction: cfg.friction };
 }

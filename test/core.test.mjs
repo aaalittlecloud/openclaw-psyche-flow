@@ -276,14 +276,14 @@ test('Big Five: E→positive baseline, N→negative baseline and slower recovery
   assert.ok(profileLine('resilient').startsWith('Big Five:'), 'reporting uses Big Five');
 });
 
-test('demographic priors: optional, small, bounded, and never touch sleep or geometry', () => {
-  const none = { age: null, sex: null };
+test('age prior: optional, small, bounded, and never touch sleep or geometry', () => {
+  const none = { age: null };
   const base = coreConfigFor('moderate', none);
   const plain = coreConfigFor('moderate');
-  assert.deepEqual(base, plain, 'null priors are a no-op');
+  assert.deepEqual(base, plain, 'null prior is a no-op');
 
-  const old = coreConfigFor('moderate', { age: 75, sex: null });
-  const young = coreConfigFor('moderate', { age: 20, sex: null });
+  const old = coreConfigFor('moderate', { age: 75 });
+  const young = coreConfigFor('moderate', { age: 20 });
   assert.ok(old.dynamics.sadness.baseline < young.dynamics.sadness.baseline,
     'age eases negative baseline (positivity effect, Reed 2014)');
   assert.ok(old.dynamics.sadness.halfLifeHours < young.dynamics.sadness.halfLifeHours,
@@ -292,18 +292,12 @@ test('demographic priors: optional, small, bounded, and never touch sleep or geo
   assert.deepEqual(old.sleep, base.sleep, 'sleep constants are species-typical, untouched');
   assert.equal(old.affect.coupling, base.affect.coupling, 'affect geometry untouched');
 
-  const female = coreConfigFor('moderate', { age: null, sex: 'female' });
-  const male = coreConfigFor('moderate', { age: null, sex: 'male' });
-  assert.ok(female.dynamics.sadness.baseline > male.dynamics.sadness.baseline,
-    'sex prior is a tiny group-level nudge only');
-  const change = Math.abs(female.dynamics.sadness.baseline - base.dynamics.sadness.baseline) / base.dynamics.sadness.baseline;
-  assert.ok(change < 0.1, 'sex effect stays under 10% (low-confidence, opt-in)');
-  const extreme = coreConfigFor('moderate', { age: 120, sex: 'female' });
+  const extreme = coreConfigFor('moderate', { age: 120 });
   for (const id of EMOTION_IDS) {
     assert.ok(extreme.dynamics[id].baseline > 0 && extreme.dynamics[id].baseline < 1,
-      `${id} baseline stays in (0,1) at extreme priors`);
+      `${id} baseline stays in (0,1) at extreme prior`);
   }
-  assert.ok(extreme.affect.gain > 0, 'gain stays positive at extreme priors');
+  assert.ok(extreme.affect.gain > 0, 'gain stays positive at extreme prior');
 });
 
 test('basic-persona trajectories are distinguishable by Big-Five coordinates', () => {

@@ -29,11 +29,12 @@ test('config schema declares every host-level switch the code reads', () => {
   // sync with resolveConfig() in src/config.ts.
   for (const key of [
     'allSessions', 'trustHostSender', 'hostSignalsEnabled', 'whitelist',
-    'timezone', 'injectionMode', 'age', 'sex', 'voiceOutput', 'stickersOutput',
+    'timezone', 'injectionMode', 'age', 'voiceOutput', 'stickersOutput',
     'initialSleepiness', 'randomEventsEnabled', 'randomEvents', 'scheduleItems',
   ]) {
     assert.ok(props[key], `missing host field ${key}`);
   }
+  assert.ok(!('sex' in props), 'sex prior is not a config field');
   assert.equal(props.hostSignalsEnabled.type, 'boolean');
   assert.equal(props.hostSignalsEnabled.default, false);
   assert.equal(manifest.configSchema.additionalProperties, false);

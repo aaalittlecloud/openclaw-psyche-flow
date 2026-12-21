@@ -41,8 +41,6 @@ export const DEFAULTS = deepFreeze({
   initialSleepiness: 0,
   /** Unset by default: age is an optional individual trait, not a required field. */
   age: null as number | null,
-  /** Unset by default: sex is an optional group-level prior, never a default. */
-  sex: null as 'male' | 'female' | null,
   voiceOutput: false,
   stickersOutput: false,
   /** Off by default: opt-in structural host-outcome signals (tool/delivery success/failure). */
@@ -78,11 +76,8 @@ export interface ResolvedConfig {
   initialSleepiness: number;
   /** Optional individual trait (whole years, 1..120); null = unknown. Group-level prior. */
   age: number | null;
-  /** Optional group-level prior; null = unknown. Never a personality or role. */
-  sex: 'male' | 'female' | null;
   /** True when the value came from persona defaults, not explicit config. */
   ageFromPersona: boolean;
-  sexFromPersona: boolean;
   /** Capability switches: whether the model MAY use voice / stickers. No frequency meaning. */
   voiceOutput: boolean;
   stickersOutput: boolean;
@@ -121,11 +116,6 @@ function parseAge(v: unknown): number | null {
   return rounded >= 1 && rounded <= 120 ? rounded : null;
 }
 
-/** Parse an optional sex prior; anything else -> null (unknown). */
-function parseSex(v: unknown): 'male' | 'female' | null {
-  return v === 'male' || v === 'female' ? v : null;
-}
-
 export function resolveConfig(raw: unknown): ResolvedConfig {
   const r = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw as Record<string, unknown> : {};
   const rawPersona = r.personality ?? r.persona;
@@ -135,10 +125,8 @@ export function resolveConfig(raw: unknown): ResolvedConfig {
   const individual: IndividualTraits = {
     // Explicit null means "no prior", not "fall back to the persona default".
     age: r.age === undefined ? traits?.age ?? null : parseAge(r.age),
-    sex: r.sex === undefined ? traits?.sex ?? null : parseSex(r.sex),
   };
   const ageFromPersona = r.age === undefined && traits?.age != null;
-  const sexFromPersona = r.sex === undefined && traits?.sex != null;
   const base = coreConfigFor(persona ? persona.vector : undefined, individual);
   const input = coreInput(r);
   if (persona) input.personality = persona.vector;
@@ -160,9 +148,7 @@ export function resolveConfig(raw: unknown): ResolvedConfig {
     injectionMode: parseInjectionMode(r.injectionMode),
     initialSleepiness: Math.round(num(r.initialSleepiness, DEFAULTS.initialSleepiness, 0, 100)),
     age: individual.age,
-    sex: individual.sex,
     ageFromPersona,
-    sexFromPersona,
     voiceOutput: typeof r.voiceOutput === 'boolean' ? r.voiceOutput : DEFAULTS.voiceOutput,
     stickersOutput: typeof r.stickersOutput === 'boolean' ? r.stickersOutput : DEFAULTS.stickersOutput,
     hostSignalsEnabled: typeof r.hostSignalsEnabled === 'boolean' ? r.hostSignalsEnabled : DEFAULTS.hostSignalsEnabled,
@@ -203,18 +189,13 @@ export function resolveForAgent(global: ResolvedConfig, overrides: unknown): Res
   }
   const traits = persona?.traits;
   const ageFromTraits = traits?.age != null;
-  const sexFromTraits = traits?.sex != null;
   // Precedence: explicit agent > explicit global > persona default > null.
   const useGlobalAge = o.age === undefined && !global.ageFromPersona;
-  const useGlobalSex = o.sex === undefined && !global.sexFromPersona;
   const age = o.age !== undefined ? parseAge(o.age)
     : useGlobalAge ? global.age : traits?.age ?? global.age;
-  const sex = o.sex !== undefined ? parseSex(o.sex)
-    : useGlobalSex ? global.sex : traits?.sex ?? global.sex;
   const ageFromPersona = o.age === undefined && !useGlobalAge && (ageFromTraits || global.ageFromPersona);
-  const sexFromPersona = o.sex === undefined && !useGlobalSex && (sexFromTraits || global.sexFromPersona);
-  const individual: IndividualTraits = { age, sex };
-  const traitsChanged = o.age !== undefined || o.sex !== undefined;
+  const individual: IndividualTraits = { age };
+  const traitsChanged = o.age !== undefined;
   const personaChanged = corePatch.personality !== undefined;
   const touched = Object.keys(corePatch).length > 0;
   // Re-derive on persona/covariate change; explicit group overrides still win.
@@ -244,9 +225,7 @@ export function resolveForAgent(global: ResolvedConfig, overrides: unknown): Res
     hostSignalsEnabled: global.hostSignalsEnabled,
     initialSleepiness: global.initialSleepiness,
     age,
-    sex,
     ageFromPersona,
-    sexFromPersona,
     voiceOutput: typeof o.voiceOutput === 'boolean' ? o.voiceOutput : global.voiceOutput,
     stickersOutput: typeof o.stickersOutput === 'boolean' ? o.stickersOutput : global.stickersOutput,
     scheduleItems: global.scheduleItems,

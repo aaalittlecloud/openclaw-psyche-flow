@@ -40,7 +40,6 @@ Do not treat these as faults:
   Chinese names and multi-word spellings are display labels, not ids — never invent an id. A custom persona is instead an object with all five numbers (`{name, O,C,E,A,N}` or the full dimension names) that you report explicitly; its name is a display label, not a lookup id. Character vectors are frozen calibration constants derived offline from weighted adjective vectors — creative presets, not measurements; never invent a real person's numbers from their name.
 - **Big Five: all zeros** is the balanced basic persona, an explicit valid choice. Use `psyche_config action=set` with `personality` to pick a nonzero persona.
 - **Age: unset** means the age is unknown and optional. No action needed; never guess an age.
-- **Sex prior: unset** means no demographic prior is applied; it is optional. When set it is a weak group-level affect tendency, provided for reference only — never something to infer or announce.
 - **Short whitelist** is normal: host-allowlisted senders are admitted through `trustHostSender` and do not appear in that list.
 - **"no scheduled activity at this time"** means your schedule is empty, not that a task named "free time" exists.
 - **"No strong feeling active"** means no emotion deviated enough from its own baseline; mild feelings may still be present.

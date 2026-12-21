@@ -14,7 +14,7 @@ export type TemplateState = Record<string, unknown>;
 /** Fields persisted in the global template. Admin switches stay in openclaw.json. */
 export const TEMPLATE_FIELD_KEYS = [
   'personality', 'dynamics', 'affect', 'sleep', 'friction',
-  'timezone', 'initialSleepiness', 'age', 'sex', 'voiceOutput', 'stickersOutput',
+  'timezone', 'initialSleepiness', 'age', 'voiceOutput', 'stickersOutput',
   'randomEventsEnabled', 'randomEvents',
 ] as const;
 
@@ -32,9 +32,8 @@ export function templateFromConfig(cfg: ResolvedConfig): TemplateState {
     timezone: cfg.timezone,
     initialSleepiness: cfg.initialSleepiness,
     // Persona-derived defaults are not persisted as explicit config; otherwise
-    // switching persona would leave the old demographic prior stuck.
+    // switching persona would leave the old age prior stuck.
     age: cfg.ageFromPersona ? null : cfg.age,
-    sex: cfg.sexFromPersona ? null : cfg.sex,
     voiceOutput: cfg.voiceOutput,
     stickersOutput: cfg.stickersOutput,
     randomEventsEnabled: cfg.randomEventsEnabled,

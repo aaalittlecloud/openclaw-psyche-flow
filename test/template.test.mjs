@@ -21,12 +21,12 @@ test('templateFromConfig writes a v3 template with all model fields', () => {
   assert.ok(t.friction);
 });
 
-test('templateFromConfig keeps persona-derived priors out of explicit fields', () => {
+test('templateFromConfig keeps the persona id and never carries a sex field', () => {
   const t = templateFromConfig(resolveConfig({ personality: 'daiyu' }));
-  assert.equal(t.personality, 'daiyu', 'id is kept so persona traits survive reload');
-  assert.equal(t.sex, null, 'persona-derived sex is not persisted as explicit config');
-  const explicit = templateFromConfig(resolveConfig({ personality: 'daiyu', sex: 'male' }));
-  assert.equal(explicit.sex, 'male', 'explicit sex is persisted');
+  assert.equal(t.personality, 'daiyu', 'id is kept so persona defaults survive reload');
+  assert.ok(!('sex' in t), 'sex is not a persisted field');
+  const explicit = templateFromConfig(resolveConfig({ personality: 'daiyu', age: 60 }));
+  assert.equal(explicit.age, 60, 'explicit age is persisted');
 });
 
 test('sanitizeTemplateState falls back to defaults for invalid fields', () => {

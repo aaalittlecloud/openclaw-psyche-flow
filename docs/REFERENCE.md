@@ -18,7 +18,6 @@ the [main README](../README.md). [中文版](REFERENCE.zh-CN.md)
 | `injectionMode` | `standard` | Prompt tier: `lean` (1200 chars) / `standard` (2400) / `max` (6000). Global only. |
 | `initialSleepiness` | `0` | Starting `S` for new agents; restored by `state_reset` |
 | `age` | unset | Optional whole years 1..120; a weak group-level affect prior (positivity effect), not an individual measurement |
-| `sex` | unset | Optional `male`/`female`; a weak group-level affect prior, included for reference. Unset = no effect |
 | `voiceOutput` / `stickersOutput` | `false` | Capability switches (MAY use); no frequency or emotional prediction |
 | `hostSignalsEnabled` | `false` | Opt-in: translate host tool/delivery outcomes (error/success flags, no text) into gentle affect signals. Global only. |
 | `randomEventsEnabled` | `true` | Master switch for cron events |
@@ -128,20 +127,25 @@ Every mechanism uses a form grounded in a named construct. We never confuse:
 | Relations / attachment | `src/bridge/relation.ts` | Fiske 1992; Brennan et al. 1998; Bartholomew & Horowitz 1991 | label→model, 0..1 normalization |
 | Disclosure / support / threat | `src/bridge/relation.ts` | Altman & Taylor 1973; Collins & Miller 1994; Cohen & Wills 1985; Eisenberger 2003 | increments, buffer ceiling |
 | Expression / modality | `src/messages.ts`, `src/modality.ts` | Gross & John 2003; Butler 2003; Fitzsimons & Kay 2004; Coyle & Carmichael 2019; An 2018 | qualitative hints only; no coefficients |
-| Age / sex priors | `src/core/config.ts` | Carstensen 1993/2003; Reed et al. 2014; Gross et al. 1997; Costa 1987; Tamres 2002; Ando 2014 | tiny bounded nudges on negative baselines / gain / recovery; 🟢 direction, 🔴 size |
+| Age prior | `src/core/config.ts` | Carstensen 1993/2003; Reed et al. 2014; Mroczek 2001 | tiny bounded nudge on negative baselines / gain / recovery; 🟢 direction, 🔴 size |
 
-Optional `age`/`sex` are **group-level affect priors**, provided for reference. Directions follow the
-positivity-effect literature, but the direct age effect on affect is small (<1% of variance) and sex
-differences are small, mediated and culture-dependent. The implementation caps each shift at 10–20%,
-leaves sleep constants and affect geometry untouched, and defaults to **unset = no effect**. They are
-group-level reference values, not a claim about any individual, and are not written into the prompt as
-identity or role text.
+Optional `age` is a **group-level affect prior**, provided for reference. Its direction follows the
+positivity-effect literature, but the direct age effect on affect is small (<1% of variance). The
+implementation caps each shift at 10–20%, leaves sleep constants and affect geometry untouched, and
+defaults to **unset = no effect**. It is a group-level reference value, not a claim about any
+individual, and is not written into the prompt as identity or role text. Precedence is
+**explicit agent config > explicit global config > persona default > null**; `psyche_config action=query`
+marks persona-derived values with `(from persona)`, and those are never persisted as explicit config so
+switching persona does not leave the old prior stuck.
 
-Character personas may carry a canonical `sex` as a DEFAULT (e.g. `daiyu` → female). Precedence is
-**explicit agent config > explicit global config > persona default > null**. Setting `sex: null`
-explicitly means "no prior", overriding the persona default; `psyche_config action=query` marks values coming
-from a persona with `(from persona)`. Persona-derived priors are never persisted as explicit config,
-so switching persona does not leave the old prior stuck.
+**Why no sex prior.** Sex differences in self-reported affect are small (d ≈ −0.27 for guilt/shame,
+≈ −0.26 for sadness/fear in high-equality cultures), heavily mediated and culture-dependent, and
+largely a difference in *expression* rather than *experience* (Kring & Gordon 1998). In this core the
+effect was below display resolution: switching sex changed negative baselines by <0.8% and produced
+an identical injection block at rest, while spanning 10+ files of configuration surface. Keeping it
+would add maintenance cost and stereotyping risk for no observable benefit, so it was removed. This
+follows the gender-similarities view (Hyde 2005): on most psychological dimensions the sexes are far
+more alike than different.
 
 The three "top-3" caps are model input-bandwidth limits — **not** working-memory capacity and **not** a
 claim that humans feel at most three emotions at once. Random events decide *whether/when* an input

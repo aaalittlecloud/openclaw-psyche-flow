@@ -58,12 +58,12 @@ test('sanitizeAgentState clamps and never mutates', () => {
   assert.ok(Number.isFinite(s.core.affectAt));
 });
 
-test('sanitizeAgentState preserves explicit age/sex overrides', () => {
+test('sanitizeAgentState preserves explicit age overrides and drops sex', () => {
   const stored = defaultAgentState('a');
   stored.overrides = { age: 42, sex: 'female' };
-  assert.deepEqual(sanitizeAgentState(stored).overrides, { age: 42, sex: 'female' });
+  assert.deepEqual(sanitizeAgentState(stored).overrides, { age: 42 });
   stored.overrides = { age: null, sex: null };
-  assert.deepEqual(sanitizeAgentState(stored).overrides, { age: null, sex: null });
+  assert.deepEqual(sanitizeAgentState(stored).overrides, { age: null });
 });
 
 test('run dedup: hasRun / markRun are bounded and do not mutate', () => {

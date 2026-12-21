@@ -117,7 +117,8 @@ test('injection states no scheduled activity without naming an entity', () => {
 /* 4. Tool descriptions are terse call contracts; mechanism detail lives in the skill. */
 test('tool descriptions stay terse and defer mechanism detail to the skill', () => {
   assert.match(TOOL_DESCRIPTIONS.configSet, /look odd but are normal/i);
-  assert.match(TOOL_DESCRIPTIONS.configSet, /leaving age\/sex unset is normal/i);
+  assert.match(TOOL_DESCRIPTIONS.configSet, /leaving age unset is normal/i);
+  assert.doesNotMatch(TOOL_DESCRIPTIONS.configSet, /sex/i, 'no sex prior in the tool surface');
   assert.match(TOOL_DESCRIPTIONS.configSet, /see the psyche-flow skill/i);
   assert.match(TOOL_DESCRIPTIONS.regulation, /not calling it is the correct default/i);
   const total = Object.values(TOOL_DESCRIPTIONS).reduce((n, v) => n + v.length, 0);

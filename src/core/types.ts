@@ -81,15 +81,13 @@ export interface FrictionConfig {
 }
 
 /**
- * Optional group-level demographic priors on top of Big Five; null = no effect.
- * Directions are literature-anchored, magnitudes deliberately tiny 🔴. Sleep
+ * Optional group-level age prior on top of Big Five; null = no effect.
+ * Direction is literature-anchored, magnitude deliberately tiny 🔴. Sleep
  * constants and affect geometry are untouched.
  */
 export interface IndividualTraits {
   /** Whole years 1..120; null = unknown. Anchor 25; capped influence. */
   age: number | null;
-  /** Biological sex at birth; null = unknown / not reported. */
-  sex: 'male' | 'female' | null;
 }
 
 /** Named whole-vector Big-Five presets are conveniences, not personality types. */

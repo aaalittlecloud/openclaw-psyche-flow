@@ -57,11 +57,6 @@
         "maximum": 120,
         "description": "Optional whole years. A weak group-level affect prior (positivity effect): gently eases negative baselines and reactivity. Small, bounded, not an individual measurement. Unset = no effect; never guess it."
       },
-      "sex": {
-        "type": "string",
-        "enum": ["male", "female"],
-        "description": "Optional weak group-level affect prior, included for reference. Defaults to unset (no effect). Do not infer it from a name or a user."
-      },
       "voiceOutput": {
         "type": "boolean",
         "default": false,
