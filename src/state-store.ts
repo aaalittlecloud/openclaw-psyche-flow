@@ -194,13 +194,23 @@ export class AgentStateStore {
     });
   }
 
-  /** Claim a runId once, persistently, so duplicate agent_end dispatches are skipped. */
-  async claimRun(agentId: string, runId: unknown): Promise<boolean> {
-    if (typeof runId !== 'string' || runId === '') return true; // no id → always process
+  /**
+   * Build and commit a turn under the per-agent lock. The runId is consumed
+   * AFTER the write settles, so a failed build or persist leaves the run
+   * retryable instead of silently losing its output accrual.
+   */
+  async commitWithRun(
+    agentId: string,
+    runId: unknown,
+    build: (state: AgentState) => AgentState | Promise<AgentState>,
+  ): Promise<boolean> {
     return this.withAgentLock(agentId, async () => {
       const state = await this.get(agentId);
-      if (hasRun(state, runId)) return false;
-      await this.set(agentId, markRun(state, runId));
+      const hasId = typeof runId === 'string' && runId !== '';
+      if (hasId && hasRun(state, runId)) return false;
+      const next = await build(state);
+      await this.set(agentId, hasId ? markRun(next, runId) : next);
+      await this.flush(agentId, this.writeTimeoutMs);
       return true;
     });
   }

@@ -17,6 +17,7 @@ const errText = (error: unknown): string =>
   error instanceof Error ? `${error.name}: ${error.message}` : String(error);
 
 const SHUTDOWN_FLUSH_MS = 8000;
+const PROMPT_FLUSH_MS = 250;
 
 export default definePluginEntry({
   id: "psyche-flow",
@@ -84,6 +85,9 @@ export default definePluginEntry({
             // → next state. Nothing here writes core or event bookkeeping on its own.
             const outcome = applyTurn(base, config, now, [], { roll: true });
             await store.set(key, outcome.state);
+            // Event consumption is not recomputable from clocks; give the
+            // write a short bounded chance to settle before returning.
+            await store.flush(key, PROMPT_FLUSH_MS);
             return outcome;
           });
 
@@ -113,26 +117,18 @@ export default definePluginEntry({
         const key = decision.agentId;
 
         const runId = event.runId ?? ctx.runId;
-        if (!(await store.claimRun(key, runId))) {
-          log.debug(`agent_end: duplicate run ${String(runId)} skipped`);
-          return;
-        }
-
         const outputs = extractOutputs(event.messages);
         if (outputs.textLength + outputs.voiceChars + outputs.stickerCount + outputs.mediaCount <= 0) return;
 
         try {
           const now = Date.now();
-          const next = await store.withAgentLock(key, async () => {
-            const base = await store.get(key);
-            return applyTurn(base, config, now, [{
-              kind: 'output', runId: String(runId ?? ''),
-              text: outputs.textLength, voice: outputs.voiceChars,
-              sticker: outputs.stickerCount, media: outputs.mediaCount,
-            }]).state;
-          });
-          await store.commit(key, next);
-          log.debug(`agent_end: fatigue and friction accrued for agent ${key}`);
+          const recorded = await store.commitWithRun(key, runId, (base) => applyTurn(base, config, now, [{
+            kind: 'output', runId: String(runId ?? ''),
+            text: outputs.textLength, voice: outputs.voiceChars,
+            sticker: outputs.stickerCount, media: outputs.mediaCount,
+          }]).state);
+          if (recorded) log.debug(`agent_end: fatigue and friction accrued for agent ${key}`);
+          else log.debug(`agent_end: duplicate run ${String(runId)} skipped`);
         } catch (error) {
           log.warn(`agent_end failed: ${errText(error)}`);
         }

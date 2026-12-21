@@ -67,22 +67,31 @@ test('set coalesces writes: only the newest pending value is persisted', async (
   assert.equal(backend.writes.at(-1)[1].core.S, 88);
 });
 
-test('claimRun is idempotent and persists across store instances', async () => {
+test('commitWithRun is idempotent and persists across store instances', async () => {
   const backend = memoryBackend();
   const first = new AgentStateStore(backend);
-  assert.equal(await first.claimRun('main', 'run-1'), true);
-  assert.equal(await first.claimRun('main', 'run-1'), false);
-  assert.equal(await first.claimRun('main', 'run-2'), true);
+  const build = (s) => { s.core.S += 1; return s; };
+  assert.equal(await first.commitWithRun('main', 'run-1', build), true);
+  assert.equal(await first.commitWithRun('main', 'run-1', build), false);
+  assert.equal(await first.commitWithRun('main', 'run-2', build), true);
   await first.flush('main', 500);
   const second = new AgentStateStore(backend);
-  assert.equal(await second.claimRun('main', 'run-1'), false, 'dedup survives restart');
-  assert.equal(await second.claimRun('main', 'run-3'), true);
+  assert.equal(await second.commitWithRun('main', 'run-1', build), false, 'dedup survives restart');
+  assert.equal(await second.commitWithRun('main', 'run-3', build), true);
 });
 
-test('claimRun with no runId always processes', async () => {
+test('commitWithRun does not consume a runId when the build fails', async () => {
   const store = new AgentStateStore(memoryBackend());
-  assert.equal(await store.claimRun('main', ''), true);
-  assert.equal(await store.claimRun('main', undefined), true);
+  await assert.rejects(() => store.commitWithRun('main', 'run-x', () => { throw new Error('boom'); }));
+  const state = await store.get('main');
+  assert.equal(state.recentRuns.includes('run-x'), false);
+  assert.equal(await store.commitWithRun('main', 'run-x', (s) => s), true);
+});
+
+test('commitWithRun with no runId always processes', async () => {
+  const store = new AgentStateStore(memoryBackend());
+  assert.equal(await store.commitWithRun('main', '', (s) => s), true);
+  assert.equal(await store.commitWithRun('main', undefined, (s) => s), true);
 });
 
 test('commit waits for the persist to settle', async () => {
