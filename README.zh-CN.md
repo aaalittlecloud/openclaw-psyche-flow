@@ -138,7 +138,7 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 | `injectionMode` | `standard` | 提示词档位：`lean`（1200 字符）/ `standard`（2400）/ `max`（6000）。仅全局。 |
 | `initialSleepiness` | `0` | 新智能体初始 `S`；`state_reset` 会恢复此值 |
 | `age` | 未设置 | 可选整岁 1..120；弱群体级情绪先验（积极效应），非个体实测值 |
-| `sex` | 未设置 | 可选 `male`/`female`；仅弱群体级情绪先验——绝不是人格、身份或角色。未设置即无效应 |
+| `sex` | 未设置 | 可选 `male`/`female`；仅弱群体级情绪先验，仅供参考。未设置即无效应 |
 | `voiceOutput` / `stickersOutput` | `false` | 能力开关（是否允许使用），不含频率或情绪预测 |
 | `randomEventsEnabled` | `true` | cron 事件总开关 |
 
@@ -173,7 +173,7 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 - **基础人格（18）**——直接定义的向量：下面 6 个整包坐标，加 12 个形容词标记词（`optimistic`、`calm`、`bold`、`gentle`、`curious`、`diligent`、`sociable`、`withdrawn`、`emotional`、`fiery`、`composed`、`adventurous`）。每个形容词有一个 🟢 词汇学主因子（Goldberg 1990；Digman 1990）、最多两个 🟡 较弱关联、🔴 工程数值；没有文献支持的维度精确为 0。
 - **角色人格（45）**——向量固化在代码里，离线按形容词加权均值算出（Σw·v / Σw），再增益放大（×2.5，截断到 ±1）让每个角色的标志特质更鲜明，或自定义 `{ "name": "…", "O":…, "C":…, "E":…, "A":…, "N":… }`。预设覆盖中外经典名著：`sherlock`、`hermione`、`hamlet`、`wukong`、`daiyu`、`spiderman`、`data`（《星际迷航》安卓角色）、`zelda`；红楼梦 `baoyu`/`baochai`/`xifeng`；傲慢与偏见 `elizabeth`/`darcy`；悲惨世界 `valjean`/`javert`；三国演义 `caocao`/`liubei`/`zhugeliang`/`guanyu`；水浒传 `wusong`/`luzhishen`；西游记 `tangseng`/`bajie`；金庸 `guojing`/`yangguo`；阿Q/祥子/繁漪/觉慧 `aq`/`xiangzi`/`fanyi`/`juehui`；简爱/呼啸山庄 `jane`/`rochester`/`heathcliff`/`catherine`；莎士比亚 `macbeth`/`othello`/`romeo`/`juliet`；堂吉诃德 `donquixote`/`sancho`；罪与罚/安娜·卡列尼娜 `raskolnikov`/`anna`；飘/了不起的盖茨比 `scarlett`/`gatsby`；1984/巴黎圣母院 `winston`/`quasimodo`。
 
-**角色人格不提供人格提示词。** 设置人格只是加载一组 Big Five 向量、重新推导内核参数，绝不会注入"你是某某"这类角色扮演文本、角色描述或任何名字/背景设定。当前人格标签只在只读的 `psyche_config_query` 结果里可见；注入块只有状态读数与由 Big Five 推导的气质风格提示（情绪、能量、摩擦、关系），没有角色叙述。要扮演某个角色，请另外给 agent 系统提示词——本插件只塑造内在状态动力学。
+**角色人格仅供参考。** 设置人格只是加载一组 Big Five 向量、重新推导内核参数，本身不会生成"你是某某"这类角色扮演文本或角色描述。人格由用户自行设置，当前标签只在只读的 `psyche_config_query` 结果里可见；注入块只有状态读数与由 Big Five 推导的气质风格提示（情绪、能量、摩擦、关系）。要扮演某个角色，请另外给 agent 系统提示词——本插件只塑造内在状态动力学，人格是一组参考参数，不是经过验证的档案。
 
 | 整包预设 | O | C | E | A | N | 特征 |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
@@ -219,7 +219,7 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 | 表达 / 模态 | `src/messages.ts`、`src/modality.ts` | Gross & John 2003；Butler 2003；Fitzsimons & Kay 2004；Coyle & Carmichael 2019；An 2018 | 仅定性建议；无系数 |
 | 年龄 / 性别先验 | `src/core/config.ts` | Carstensen 1993/2003；Reed 等 2014；Gross 等 1997；Costa 1987；Tamres 2002；Ando 2014 | 对负性基线/增益/恢复做极小且有界的调整；🟢 方向、🔴 幅度 |
 
-可选的 `age`/`sex` 是**群体级情绪先验**，绝不是身份或角色。方向来自积极效应文献（年长者报告的强烈负性情绪更少、重评随年龄增多），但年龄对情感的直接效应很小（方差 <1%），性别差异也小、受中介与文化调节。因此实现把每处调整限制在 10–20% 以内、不碰睡眠常数与情绪几何，且默认**未设置 = 无效应**。它不对任何个体下结论，也绝不作为人格或角色提示词注入。
+可选的 `age`/`sex` 是**群体级情绪先验**，仅供参考。方向来自积极效应文献（年长者报告的强烈负性情绪更少、重评随年龄增多），但年龄对情感的直接效应很小（方差 <1%），性别差异也小、受中介与文化调节。因此实现把每处调整限制在 10–20% 以内、不碰睡眠常数与情绪几何，且默认**未设置 = 无效应**。它不对任何个体下结论，也不会作为身份或角色文本写进提示词。
 
 角色人格可携带符合原著的 `sex` 作为**默认值**（如 `daiyu` → female）。优先级为
 **显式 agent 配置 > 显式全局配置 > 人格默认值 > null**。显式设置 `sex: null` 表示"不应用先验"，会覆盖人格默认值；`config_query` 会用 `(from persona)` 标注来源。人格带出的先验不会被持久化成显式配置，因此切换人格不会残留旧先验。
@@ -317,7 +317,7 @@ Friction: <mild|noticeable|strong|high> <档位规则>          （仅 ≥15）
 - 守卫只否定内层 `<data>` 包装；心情/烦躁/精力行是智能体自身状态。每档都以高风险终端命令覆盖规则结尾；`max` 额外加了回复级约束（回复要简短、本块内容不变成对他说的话）。
 - `<data>` 内自由文本经过 HTML 转义，闭合标签无法逃出该区域。
 - `regulation` 改变行为后缀（`reappraisal` → 平实描述，`suppression` → 克制简短）。
-- 气质提示由当前 Big Five 向量生成（例如 `curious, dependable`），按强度分级措辞（`emotionally reactive` 强于 `sensitive`），lean/standard/max 分别显示 1/2/3 个特质；只是风格提示——绝不注入人格 id、名字、角色或角色叙事。
+- 气质提示由当前 Big Five 向量生成（例如 `curious, dependable`），按强度分级措辞（`emotionally reactive` 强于 `sensitive`），lean/standard/max 分别显示 1/2/3 个特质；只是风格提示，当前人格仅供参考，不会渲染进提示词。
 - 关系 / 模态行是可选风格提示；当前对象追加一行简短表达风格。
 - 超过档位字符上限时，先收缩数据区（日程 → 事件 → 上下文），再整体丢弃行；骨架永不截断，失败即关闭。
 
@@ -345,7 +345,7 @@ openclaw plugins inspect psyche-flow --runtime --json
 4. 内容相同时，亲密的共有关系比市场关系更多使用包含式“我们”。
 5. 明显的喜悦脉冲后，下一条回复的积极词比例高于无脉冲对照。
 
-需要用固定 transcript、随机顺序并报告效应量来跑这些实验。在此之前，请把本插件当作**状态模拟器**，而不是经过验证的人格模型或临床工具。
+需要用固定 transcript、随机顺序并报告效应量来跑这些实验。在此之前，请把本插件当作**状态模拟器**，而不是经过验证的人格模型或临床工具。本地做过一轮有限的 A/B，只有困倦假设得到初步支持；原始数据与脚本保留在本包之外，不作为源码发布。
 
 ---
 

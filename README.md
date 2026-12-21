@@ -142,7 +142,7 @@ The one thing tools can never change is the whitelist.
 | `injectionMode` | `standard` | Prompt tier: `lean` (1200 chars) / `standard` (2400) / `max` (6000). Global only. |
 | `initialSleepiness` | `0` | Starting `S` for new agents; restored by `state_reset` |
 | `age` | unset | Optional whole years 1..120; a weak group-level affect prior (positivity effect), not an individual measurement |
-| `sex` | unset | Optional `male`/`female`; a weak group-level affect prior only — never a persona, identity or role. Unset = no effect |
+| `sex` | unset | Optional `male`/`female`; a weak group-level affect prior, included for reference. Unset = no effect |
 | `voiceOutput` / `stickersOutput` | `false` | Capability switches (MAY use); no frequency or emotional prediction |
 | `randomEventsEnabled` | `true` | Master switch for cron events |
 
@@ -198,13 +198,13 @@ spellings and display labels are not ids. The full closed list is exposed to the
   罪与罚/安娜·卡列尼娜 `raskolnikov`/`anna`; 飘/了不起的盖茨比 `scarlett`/`gatsby`;
   1984/巴黎圣母院 `winston`/`quasimodo`.
 
-**Character personas do not supply a persona prompt.** Setting a personality only loads a Big-Five
-vector that re-derives the model parameters — it never injects "you are X" role-play text, a
-description of the character, or any name/lore into the context. The active label is visible only
-in the read-only `psyche_config_query` result; the injected block carries state readouts plus a
-Big-Five-derived temperament style hint (mood, energy, friction, relation) and no character narrative.
-To role-play a character, give the agent
-a separate system prompt — this plugin only shapes inner-state dynamics.
+**Character personas are for reference only.** Setting a personality loads a Big-Five vector that
+re-derives the model parameters; it does not generate "you are X" role-play text or a character
+description on its own. The active label is visible only in the read-only `psyche_config_query`
+result; the injected block carries state readouts plus a Big-Five-derived temperament style hint
+(mood, energy, friction, relation). To role-play a character, give the agent a separate system
+prompt — this plugin only shapes inner-state dynamics. Personas are user-set presets, so keep them
+in mind when interpreting the state readouts; they are a reference, not a verified profile.
 
 | Whole-vector preset | O | C | E | A | N | Character |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
@@ -258,12 +258,13 @@ Every mechanism uses a form grounded in a named construct. We never confuse:
 | Expression / modality | `src/messages.ts`, `src/modality.ts` | Gross & John 2003; Butler 2003; Fitzsimons & Kay 2004; Coyle & Carmichael 2019; An 2018 | qualitative hints only; no coefficients |
 | Age / sex priors | `src/core/config.ts` | Carstensen 1993/2003; Reed et al. 2014; Gross et al. 1997; Costa 1987; Tamres 2002; Ando 2014 | tiny bounded nudges on negative baselines / gain / recovery; 🟢 direction, 🔴 size |
 
-Optional `age`/`sex` are **group-level affect priors**, never identity or role. Directions follow the
+Optional `age`/`sex` are **group-level affect priors**, provided for reference. Directions follow the
 positivity-effect literature (older adults report fewer intense negative emotions; reappraisal rises
 with age), but the direct age effect on affect is small (<1% of variance) and sex differences are
 small, mediated and culture-dependent. So the implementation caps each shift at 10–20%, leaves sleep
-constants and affect geometry untouched, and defaults to **unset = no effect**. They are not a claim
-about any individual and are never injected as a persona or character prompt.
+constants and affect geometry untouched, and defaults to **unset = no effect**. They are group-level
+reference values, not a claim about any individual, and are not written into the prompt as identity
+or role text.
 
 Character personas may carry a canonical `sex` as a DEFAULT (e.g. `daiyu` → female). Precedence is
 **explicit agent config > explicit global config > persona default > null**. Setting `sex: null`
@@ -402,7 +403,7 @@ Friction: <mild|noticeable|strong|high> <tier rule>          (only ≥15)
 - `regulation` changes the behavior suffix (`reappraisal` → even-handed, `suppression` → restrained).
 - The temperament hint is derived from the active Big-Five vector (e.g. `curious, dependable`), with
   strength-graded wording (`emotionally reactive` vs `sensitive`) and 1/2/3 traits on lean/standard/max.
-  It is a style cue only — no persona id, name, role or character narrative is ever injected.
+  It is a style cue only; the active persona is for reference and is not rendered into the prompt.
 - Relation / modality lines are optional style hints; the active partner adds one compact line.
 - Over the tier ceiling, data shrinks first (schedule → events → context), then whole lines drop;
   the skeleton never truncates — it fails closed.
@@ -436,7 +437,9 @@ Falsifiable hypotheses for a future A/B study (not yet verified):
 5. A marked joy pulse → higher positive-word ratio in the next reply than a matched no-pulse control.
 
 Run these with fixed transcripts, randomized order and reported effect sizes. Until then, treat the
-plugin as a **state simulator**, not a validated personality model or a clinical instrument.
+plugin as a **state simulator**, not a validated personality model or a clinical instrument. A limited
+local A/B run gave preliminary support to the sleepiness hypothesis only; raw logs and scripts are
+kept outside this package and are not shipped as source.
 
 ---
 

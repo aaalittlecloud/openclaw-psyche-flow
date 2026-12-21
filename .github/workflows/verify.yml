@@ -1,0 +1,28 @@
+name: verify
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['24.x', '26.x']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - name: Build and test
+        run: npm run verify
+      - name: Registration smoke
+        run: node scripts/register-smoke.mjs
+      - name: Manifest and package contracts
+        run: |
+          node -e "const fs=require('fs');const m=JSON.parse(fs.readFileSync('openclaw.plugin.json','utf8'));if(m.id!=='psyche-flow')throw new Error('bad id');if(!m.contracts||!m.contracts.tools||!m.contracts.tools.length)throw new Error('no tools');if(!fs.existsSync('dist/index.js'))throw new Error('missing entry');"

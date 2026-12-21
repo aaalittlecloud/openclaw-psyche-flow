@@ -58,7 +58,7 @@
       "sex": {
         "type": "string",
         "enum": ["male", "female"],
-        "description": "Optional weak group-level affect prior only — never a persona, identity or role. Defaults to unset (no effect). Do not infer it from a name or a user."
+        "description": "Optional weak group-level affect prior, included for reference. Defaults to unset (no effect). Do not infer it from a name or a user."
       },
       "voiceOutput": {
         "type": "boolean",
