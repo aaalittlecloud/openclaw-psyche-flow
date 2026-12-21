@@ -48,7 +48,12 @@
 
 ## 3. 安装
 
-需要 Node.js ≥ 24.16.0（< 25）或 ≥ 26.1.0，以及 OpenClaw ≥ 2026.11.5。
+| 依赖 | 支持范围 | 说明 |
+| --- | --- | --- |
+| OpenClaw | ≥ 2026.11.5 | 宿主导出了下面的 Node 范围，本插件只是跟随。 |
+| Node.js | ≥ 24.16.0（< 25）或 ≥ 26.1.0 | 与 `openclaw@2026.11.5` 自身的 `engines` 完全一致。排除 Node 25 是宿主决定，不是本插件限制。 |
+
+Node 范围继承自宿主，不是本插件自行设定。内核与桥接代码在 Node 22 上可运行（完整测试套件通过），但 OpenClaw 本身并未声明支持 22，因此请用宿主支持的 Node 版本安装。
 
 ```bash
 openclaw plugins install npm:openclaw-psyche-flow --accept-capabilities

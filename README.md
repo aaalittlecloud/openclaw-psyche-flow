@@ -51,7 +51,14 @@ admin-only (`openclaw.json`). Whitelisted agents may write the global schedule a
 
 ## 3. Install
 
-Requires Node.js ≥ 24.16.0 (< 25) or ≥ 26.1.0, and OpenClaw ≥ 2026.11.5.
+| Requirement | Supported | Notes |
+| --- | --- | --- |
+| OpenClaw | ≥ 2026.11.5 | The host defines the Node range below; this plugin only follows it. |
+| Node.js | ≥ 24.16.0 `<25`, or ≥ 26.1.0 | Same range as `openclaw@2026.11.5`'s own `engines`. Node 25 is excluded by the host, not by this plugin. |
+
+The Node range is inherited from the host, not chosen by this plugin. The core and bridge code run
+on Node 22 (the full test suite passes there), but OpenClaw itself does not declare support for 22,
+so install with a host-supported Node version.
 
 ```bash
 openclaw plugins install npm:openclaw-psyche-flow --accept-capabilities

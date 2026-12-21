@@ -75,8 +75,12 @@ export default definePluginEntry({
           inputProvenance: ctx.inputProvenance as AgentContextLike["inputProvenance"],
           senderId: ctx.senderId, channelContext: ctx.channelContext,
         }, config);
-        if (!decision.allowed || !decision.agentId) return;
+        if (!decision.allowed || !decision.agentId) {
+          log.debug(`before_prompt_build: skipped (${decision.reason})`);
+          return;
+        }
         const key = decision.agentId;
+        log.debug(`before_prompt_build: admitted via ${decision.reason}`);
 
         try {
           const now = Date.now();
@@ -115,8 +119,12 @@ export default definePluginEntry({
           inputProvenance: ctx.inputProvenance as AgentContextLike["inputProvenance"],
           senderId: ctx.senderId, channelContext: ctx.channelContext,
         }, config);
-        if (!decision.allowed || !decision.agentId) return;
+        if (!decision.allowed || !decision.agentId) {
+          log.debug(`agent_end: skipped (${decision.reason})`);
+          return;
+        }
         const key = decision.agentId;
+        log.debug(`agent_end: admitted via ${decision.reason}`);
 
         const runId = event.runId ?? ctx.runId;
         const outputs = extractOutputs(event.messages);

@@ -12,9 +12,16 @@ export interface AgentContextLike {
   channelContext?: { sender?: { id?: string } };
 }
 
+/** Admission category for diagnostics only — never an identity value, never in the prompt. */
+export type AdmissionReason =
+  | 'whitelist' | 'allSessions' | 'trustHostSender'
+  | 'deny-provenance' | 'deny-no-agent' | 'deny-not-admitted';
+
 export interface InjectionDecision {
   allowed: boolean;
   agentId?: string;
+  /** Why this turn was admitted or denied. Safe to log; contains no ids. */
+  reason: AdmissionReason;
 }
 
 /**
@@ -53,9 +60,15 @@ function hostSender(ctx: AgentContextLike): string | null {
  * the host already applied its own allowlist. The plugin whitelist remains a
  * superset restriction only when the flag is off.
  */
-function admitted(identity: string, config: ResolvedConfig, hostValidated: boolean): boolean {
-  if (config.allSessions || config.whitelist.includes(identity)) return true;
-  return hostValidated && config.trustHostSender;
+function admissionReason(
+  identity: string, config: ResolvedConfig, hostValidated: boolean,
+): AdmissionReason | null {
+  // Order mirrors the allow decision: allSessions first, then explicit whitelist,
+  // then host-validated sender. The reason is a category only — no id is included.
+  if (config.allSessions) return 'allSessions';
+  if (config.whitelist.includes(identity)) return 'whitelist';
+  if (hostValidated && config.trustHostSender) return 'trustHostSender';
+  return null;
 }
 
 /**
@@ -67,15 +80,15 @@ function admitted(identity: string, config: ResolvedConfig, hostValidated: boole
 export function authorizeInjection(ctx: AgentContextLike, config: ResolvedConfig): InjectionDecision {
   const provenance = ctx.inputProvenance?.kind;
   if (provenance !== undefined && provenance !== 'external_user') {
-    return { allowed: false };
+    return { allowed: false, reason: 'deny-provenance' };
   }
   const agentId = resolveAgentIdStrict(ctx);
-  if (!agentId) return { allowed: false };
+  if (!agentId) return { allowed: false, reason: 'deny-no-agent' };
   const sender = hostSender(ctx);
   const hostValidated = provenance === 'external_user' && sender !== null;
-  const ok = admitted(agentId, config, hostValidated);
-  if (!ok) return { allowed: false };
-  return { allowed: true, agentId };
+  const reason = admissionReason(agentId, config, hostValidated);
+  if (!reason) return { allowed: false, reason: 'deny-not-admitted' };
+  return { allowed: true, agentId, reason };
 }
 
 /**
@@ -84,11 +97,11 @@ export function authorizeInjection(ctx: AgentContextLike, config: ResolvedConfig
  */
 export function authorizeTool(ctx: AgentContextLike, config: ResolvedConfig): InjectionDecision {
   const agentId = resolveAgentIdStrict(ctx);
-  if (!agentId) return { allowed: false };
+  if (!agentId) return { allowed: false, reason: 'deny-no-agent' };
   const sender = hostSender(ctx);
   // Tool calls carry no provenance gate; only trust a sender the host marked external.
   const hostValidated = ctx.inputProvenance?.kind === 'external_user' && sender !== null;
-  const ok = admitted(agentId, config, hostValidated);
-  if (!ok) return { allowed: false };
-  return { allowed: true, agentId };
+  const reason = admissionReason(agentId, config, hostValidated);
+  if (!reason) return { allowed: false, reason: 'deny-not-admitted' };
+  return { allowed: true, agentId, reason };
 }

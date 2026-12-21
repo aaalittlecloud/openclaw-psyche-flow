@@ -8,6 +8,7 @@ const cfg = (over = {}) => resolveConfig({ whitelist: ['main', 'alice'], ...over
 test('injection: rejects non-external provenance', () => {
   const d = authorizeInjection({ agentId: 'main', inputProvenance: { kind: 'subagent' } }, cfg());
   assert.equal(d.allowed, false);
+  assert.equal(d.reason, 'deny-provenance');
 });
 
 test('injection: undefined provenance is allowed (host may omit it)', () => {
@@ -18,8 +19,11 @@ test('injection: undefined provenance is allowed (host may omit it)', () => {
 
 test('injection: whitelist gating and missing agentId', () => {
   assert.equal(authorizeInjection({ agentId: 'bob' }, cfg()).allowed, false);
+  assert.equal(authorizeInjection({ agentId: 'bob' }, cfg()).reason, 'deny-not-admitted');
   assert.equal(authorizeInjection({ sessionKey: 'discord:main' }, cfg()).allowed, false, 'untrusted prefix rejected');
-  assert.equal(authorizeInjection({}, cfg()).allowed, false);
+  const missing = authorizeInjection({}, cfg());
+  assert.equal(missing.allowed, false);
+  assert.equal(missing.reason, 'deny-no-agent');
 });
 
 test('injection: sessionKey agent: prefix resolves first segment', () => {
@@ -36,6 +40,7 @@ test('injection: host-validated external sender is admitted via trustHostSender'
     senderId: 'host-allowlisted-user',
   };
   assert.equal(authorizeInjection(ctx, cfg()).allowed, true, 'trusted sender admitted');
+  assert.equal(authorizeInjection(ctx, cfg()).reason, 'trustHostSender', 'reason names the admission path');
   assert.equal(authorizeInjection(ctx, cfg({ trustHostSender: false })).allowed, false, 'flag off requires whitelist');
   assert.equal(
     authorizeInjection({ agentId: 'bob', inputProvenance: { kind: 'external_user' } }, cfg()).allowed,
