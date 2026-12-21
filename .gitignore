@@ -69,3 +69,5 @@ scripts/build-persona-page.py
 scripts/validate-persona-blind.mts
 scripts/validate-persona-long.mts
 diag-persona-long.jsonl
+scripts/validate-mood-rule.mts
+diag-mood-rule.jsonl
