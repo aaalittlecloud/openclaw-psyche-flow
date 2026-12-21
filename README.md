@@ -7,7 +7,7 @@ the agent itself through model tools. A zero-dependency scientific core owns the
 bridge is the only input path; rendering consumes a single frozen snapshot. There is no second set of
 mathematics in the host layer.
 
-> **Version 3.3.4 · state schema v4.** Eight independent Plutchik intensities on a Russell
+> **Version 3.3.5 · state schema v4.** Eight independent Plutchik intensities on a Russell
 > valence–arousal plane, biphasic decay, two-process sleep, mood drift and Big Five personality. Every
 > change flows through one `advance()` facade and exactly one core `step()`.
 
@@ -54,7 +54,7 @@ From source, install the **packed artifact** (`--link .` fails at sidecar startu
 
 ```bash
 npm install && npm run build && npm pack
-openclaw plugins install npm-pack:./openclaw-psyche-flow-3.3.4.tgz --force --accept-capabilities
+openclaw plugins install npm-pack:./openclaw-psyche-flow-3.3.5.tgz --force --accept-capabilities
 openclaw plugins enable psyche-flow
 ```
 

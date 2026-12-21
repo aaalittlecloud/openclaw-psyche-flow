@@ -225,6 +225,9 @@ test('bundled skill explains the loop and every value that looks wrong but is no
   assert.match(SKILL_TEXT, /no scheduled activity/i, 'empty schedule explained');
   assert.match(SKILL_TEXT, /No strong feeling active/i, 'calm label explained');
   assert.match(SKILL_TEXT, /Hard boundaries/i, 'boundaries present');
+  assert.match(SKILL_TEXT, /Batch independent state updates in one reply/i,
+    'parallel tool batching is documented');
+  assert.match(SKILL_TEXT, /same reply|same per-agent lock/i, 'batching rationale present');
   assert.doesNotMatch(SKILL_TEXT, /psyche_about/i, 'no stale tool reference');
 });
 
