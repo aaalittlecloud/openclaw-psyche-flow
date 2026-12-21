@@ -51,14 +51,8 @@ admin-only (`openclaw.json`). Whitelisted agents may write the global schedule a
 
 ## 3. Install
 
-| Requirement | Supported | Notes |
-| --- | --- | --- |
-| OpenClaw | ≥ 2026.11.5 | The host defines the Node range below; this plugin only follows it. |
-| Node.js | ≥ 24.16.0 `<25`, or ≥ 26.1.0 | Same range as `openclaw@2026.11.5`'s own `engines`. Node 25 is excluded by the host, not by this plugin. |
-
-The Node range is inherited from the host, not chosen by this plugin. The core and bridge code run
-on Node 22 (the full test suite passes there), but OpenClaw itself does not declare support for 22,
-so install with a host-supported Node version.
+Requires OpenClaw ≥ 2026.11.5 and the Node.js range it declares: ≥ 24.16.0 `<25` or ≥ 26.1.0.
+This plugin follows the host's own `engines`; use a host-supported Node version.
 
 ```bash
 openclaw plugins install npm:openclaw-psyche-flow --accept-capabilities
@@ -444,9 +438,7 @@ Falsifiable hypotheses for a future A/B study (not yet verified):
 5. A marked joy pulse → higher positive-word ratio in the next reply than a matched no-pulse control.
 
 Run these with fixed transcripts, randomized order and reported effect sizes. Until then, treat the
-plugin as a **state simulator**, not a validated personality model or a clinical instrument. A limited
-local A/B run gave preliminary support to the sleepiness hypothesis only; raw logs and scripts are
-kept outside this package and are not shipped as source.
+plugin as a **state simulator**, not a validated personality model or a clinical instrument.
 
 ---
 

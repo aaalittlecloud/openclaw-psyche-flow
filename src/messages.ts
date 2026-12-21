@@ -80,7 +80,7 @@ export const LINE_RULES: Readonly<Record<InjectionMode, Readonly<{
     modality: ' Optional style hints; follow when they fit.',
   }),
   max: Object.freeze({
-    mood: ' Colour tone only — never name, quote or explain it. Let the strongest named feeling guide word choice, and let its band set how strongly it is felt: a strong or marked feeling should be plainly present in your phrasing, while a faint one stays light.',
+    mood: ' Colour tone only — never name, quote or explain it. Let the strongest named feeling guide word choice; its band sets how much of the tone it carries — strong or marked more, faint less. Use your judgement; this is a tint, not a script.',
     friction: ' Output cost, not a mood — never report or explain it.',
     relation: ' Style hint only — never narrate it or state it as fact about the user.',
     modality: ' Optional style hints — never state them aloud or invent a quota.',
@@ -133,7 +133,7 @@ export const MODEL_BRIEF = [
   `- Personality is ONE persona at a time. Use exactly ONE lowercase English id from this closed list: ${PERSONA_IDS_TEXT}. Chinese names and multi-word spellings are display labels, not ids — never invent an id. A custom persona is instead an object with all five numbers ({name, O,C,E,A,N} or the full dimension names) you report explicitly; its name is a display label, not a lookup id. Character vectors are frozen calibration constants derived offline from weighted adjective vectors — creative presets, not measurements; never invent a real person's numbers from their name.`,
   '- "Big Five: all zeros" is the balanced basic persona, an explicit valid choice. Use psyche_config_set with personality to pick a nonzero persona.',
   '- "Age: unset" means the age is unknown and optional. No action needed; never guess an age.',
-  '- "Sex prior: unset" means no demographic prior is applied; it is optional. When set it is a weak group-level affect tendency only — never a personality, identity or role, and never something to infer or announce.',
+  '- "Sex prior: unset" means no demographic prior is applied; it is optional. When set it is a weak group-level affect tendency, provided for reference only — never something to infer or announce.',
   '- A short plugin whitelist is normal: host-allowlisted senders are admitted through trustHostSender and do not appear in that list.',
   '- "no scheduled activity at this time" means your schedule is empty, not that a task named "free time" exists.',
   '- "No strong feeling active" means no emotion crossed the display threshold; mild feelings may still be present.',
