@@ -45,10 +45,9 @@ function runTool(f, name, params) {
   return run(f.byName(name), params);
 }
 
-test('createTools exposes exactly the eleven tools with descriptions', () => {
+test('createTools exposes exactly the ten tools with descriptions', () => {
   const f = fixture();
   assert.deepEqual(f.tools.map((t) => t.name), [
-    'psyche_about',
     'psyche_schedule_set', 'psyche_schedule_query', 'psyche_event_set', 'psyche_event_query',
     'psyche_config_set', 'psyche_config_query', 'psyche_state_reset', 'psyche_feel',
     'psyche_relation', 'psyche_regulation',

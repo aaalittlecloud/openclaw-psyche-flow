@@ -7,7 +7,7 @@ the agent itself through model tools. A zero-dependency scientific core owns the
 bridge is the only input path; rendering consumes a single frozen snapshot. There is no second set of
 mathematics in the host layer.
 
-> **Version 3.2.5 · state schema v4.** Eight independent Plutchik intensities on a Russell
+> **Version 3.2.6 · state schema v4.** Eight independent Plutchik intensities on a Russell
 > valence–arousal plane, biphasic decay and a smooth wheel-coupling kernel. Borbély/Daan two-process
 > sleep. Mood drift declines linearly in waking rest (Jangraw 2023) and recovers exponentially in sleep.
 > Big Five personality. Every change flows through one `advance()` facade and exactly one core `step()`.
@@ -66,12 +66,12 @@ startup with `Plugin entry is outside its captured source package`):
 
 ```bash
 npm install && npm run build && npm pack
-openclaw plugins install npm-pack:./openclaw-psyche-flow-3.2.5.tgz --force --accept-capabilities
+openclaw plugins install npm-pack:./openclaw-psyche-flow-3.2.6.tgz --force --accept-capabilities
 openclaw plugins enable psyche-flow
 ```
 
 Expect `status=loaded`, hooks `before_prompt_build` + `agent_end` (plus `after_tool_call` + `message_sent`
-when `hostSignalsEnabled` is on), and eleven tools.
+when `hostSignalsEnabled` is on), and ten tools.
 Uninstall: `openclaw plugins uninstall psyche-flow --force`.
 
 ---
@@ -120,7 +120,6 @@ Uses the same whitelist gate as tools. Diagnostics are user-facing only — neve
 
 | Tool | Purpose |
 | --- | --- |
-| `psyche_about` | Read-only explanation for the model: the loop, which tool changes what, which values are normal, hard boundaries. |
 | `psyche_feel` | Report a genuine mood change: `deltas` of ≤3 emotions in −1..1. Wheel coupling eases opposites and lifts neighbours. No `calm`/sleepiness/friction key. |
 | `psyche_schedule_set` / `_query` | Maintain/query weekly or one-off schedule. Add: `title/start/end/kind` + one of `weekday/date`, optional `intensity` (0..1). `kind` is an observable activity (`sleep`/`rest`/`work`/`exercise`/`meal`/`social`/`light`/`screen`), not an invented rate: `sleep` selects sleep mode; while awake all activities accumulate `S` (work/exercise shorten τw, rest lengthens it) — **awake pressure only rises**. Meal/social/exercise/light cue the clock at their start. `scope=global` writes the shared schedule. |
 | `psyche_event_set` / `_query` | Cron events. `emotionDelta` ≤3 Plutchik ids → affect delta; `sleepinessDelta` is a signed dose (positive adds, negative relieves). Cron: `minute hour day-of-month month day-of-week` (dow 1-7, mutually exclusive with day-of-month). |
@@ -128,6 +127,9 @@ Uses the same whitelist gate as tools. Diagnostics are user-facing only — neve
 | `psyche_state_reset` | Reset all dynamic state or one subsystem (emotions, sleepiness, friction, schedule, events, config). |
 | `psyche_relation` | Declare/query/forget a partner and report events (`support`/`presence`/`conflict`/`rejection`/`disclosure`/`affection`). Per-partner state changes expression style and yields only legal core pulses. No text inference. |
 | `psyche_regulation` | Optional — report only when genuinely used. `reappraisal` gates this turn's impulses (or, alone, eases formed stress); `suppression` changes expression only. Not calling it is the default. |
+
+The mechanism guide is a bundled skill (`skills/psyche-flow/SKILL.md`), not a tool. OpenClaw loads it
+when the plugin is enabled and the model reads it on demand, so the tool list stays at ten.
 
 The one thing tools can never change is the whitelist.
 
@@ -184,7 +186,7 @@ a new value replaces the active one and only its resolved Big-Five vector reache
 does not touch current logits, slow phases, `S` or friction — existing state relaxes toward the new
 baseline. Every string persona has exactly **one lowercase English id**; Chinese names, multi-word
 spellings and display labels are not ids. The full closed list is exposed to the model through
-`psyche_about`, `psyche_config_query` and validation errors.
+the bundled `psyche-flow` skill, `psyche_config_query` and validation errors.
 
 - **Basic persona (18)** — directly defined vectors: six whole-vector presets below plus twelve
   adjective markers (`optimistic`, `calm`, `bold`, `gentle`, `curious`, `diligent`, `sociable`,
@@ -439,7 +441,7 @@ openclaw plugins inspect psyche-flow --runtime --json
 ```
 
 `inspect` should show `hookNames` with `before_prompt_build`, `agent_end`, and — when
-`hostSignalsEnabled` is on — `after_tool_call` + `message_sent`, plus eleven tools.
+`hostSignalsEnabled` is on — `after_tool_call` + `message_sent`, plus ten tools.
 
 ### 10.1 Verification boundary
 

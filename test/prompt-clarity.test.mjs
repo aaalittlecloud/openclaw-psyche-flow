@@ -8,13 +8,16 @@ import { defaultAgentState } from '../src/state.ts';
 import { renderInjection } from '../src/injection.ts';
 import { createTools } from '../src/tools.ts';
 import { AgentStateStore } from '../src/state-store.ts';
-import { TOOL_DESCRIPTIONS, BEHAVIOR, MODEL_BRIEF, ENERGY_LINES, LINE_RULES, REAPPRAISAL_LINES, INCLUSIVE_LINES } from '../src/messages.ts';
+import { TOOL_DESCRIPTIONS, BEHAVIOR, ENERGY_LINES, LINE_RULES, REAPPRAISAL_LINES, INCLUSIVE_LINES } from '../src/messages.ts';
 import { PERSONA_IDS } from '../src/persona.ts';
 import { validateConfigPatch } from '../src/config-patch.ts';
 
 const manifest = JSON.parse(readFileSync(
   fileURLToPath(new URL('../openclaw.plugin.json', import.meta.url)), 'utf8',
 ));
+const SKILL_TEXT = readFileSync(
+  fileURLToPath(new URL('../skills/psyche-flow/SKILL.md', import.meta.url)), 'utf8',
+);
 
 function memoryBackend(initial = new Map()) {
   return {
@@ -180,51 +183,38 @@ test('reappraisal and inclusive wording escalate across the three tiers', () => 
   assert.match(INCLUSIVE_LINES.max, /use inclusive/i);
 });
 
-/* 6. psyche_about is a read-only, model-facing explanation of the whole loop. */
-test('psyche_about explains the loop and every value that looks wrong but is normal', async () => {
-  const cfg = resolveConfig({ whitelist: ['main'], timezone: 'UTC' });
-  const backend = memoryBackend();
-  const store = new AgentStateStore(backend);
-  const tools = createTools(
-    { store, getConfig: () => cfg, setConfig: () => {}, setSchedule: () => {} },
-    { agentId: 'main' },
-  );
-  const about = tools.find((t) => t.name === 'psyche_about');
-  assert.ok(about, 'psyche_about is registered');
-  assert.match(about.description, /read-only|changes nothing/i);
-
-  const before = await store.get('main');
-  const result = await about.execute('call-1', {});
-  const after = await store.get('main');
-  assert.equal(result.details.ok, true);
-  assert.deepEqual(after, before, 'read-only: no state written');
-
-  const text = result.content[0].text;
-  assert.match(text, /How it works/i, 'causal chain present');
-  assert.match(text, /psyche_feel/i, 'tool responsibilities present');
-  assert.match(text, /all zeros/i, 'balanced basic persona explained');
-  assert.match(text, /Age: unset/i, 'unset age explained');
-  assert.match(text, /trustHostSender/i, 'whitelist inheritance explained');
-  assert.match(text, /no scheduled activity/i, 'empty schedule explained');
-  assert.match(text, /No strong feeling active/i, 'calm label explained');
-  assert.match(text, /Hard boundaries/i, 'boundaries present');
+/* 6. The bundled skill is the read-only, model-facing explanation of the whole loop. */
+test('bundled skill explains the loop and every value that looks wrong but is normal', () => {
+  assert.match(SKILL_TEXT, /^---\nname: psyche-flow\n/m, 'valid skill name');
+  const description = SKILL_TEXT.match(/^description: "(.*)"$/m)?.[1] ?? '';
+  assert.ok(description.length > 0 && description.length <= 160, 'bounded description');
+  assert.match(SKILL_TEXT, /user-invocable: false/, 'no user slash command');
+  assert.match(SKILL_TEXT, /How it works/i, 'causal chain present');
+  assert.match(SKILL_TEXT, /psyche_feel/i, 'tool responsibilities present');
+  assert.match(SKILL_TEXT, /all zeros/i, 'balanced basic persona explained');
+  assert.match(SKILL_TEXT, /Age: unset/i, 'unset age explained');
+  assert.match(SKILL_TEXT, /trustHostSender/i, 'whitelist inheritance explained');
+  assert.match(SKILL_TEXT, /no scheduled activity/i, 'empty schedule explained');
+  assert.match(SKILL_TEXT, /No strong feeling active/i, 'calm label explained');
+  assert.match(SKILL_TEXT, /Hard boundaries/i, 'boundaries present');
+  assert.doesNotMatch(SKILL_TEXT, /psyche_about/i, 'no stale tool reference');
 });
 
-/* 7. The brief itself is consistent with the current labels. */
-test('MODEL_BRIEF names only labels the renderer prints', () => {
-  assert.doesNotMatch(MODEL_BRIEF, /"calm"/i);
-  assert.doesNotMatch(MODEL_BRIEF, /free time now/i);
-  assert.match(MODEL_BRIEF, /nothing you say is read back as emotion/i, 'no text inference stated');
+/* 7. The skill text is consistent with the current labels. */
+test('bundled skill names only labels the renderer prints', () => {
+  assert.doesNotMatch(SKILL_TEXT, /"calm"/i);
+  assert.doesNotMatch(SKILL_TEXT, /free time now/i);
+  assert.match(SKILL_TEXT, /nothing you say is read back as emotion/i, 'no text inference stated');
 });
 
 /* 8. The full closed id list reaches the model wherever it could set a persona. */
 test('every valid persona id is visible to the model, from one source', async () => {
   for (const id of PERSONA_IDS) {
     assert.ok(TOOL_DESCRIPTIONS.configSet.includes(id), `configSet lists ${id}`);
-    assert.ok(MODEL_BRIEF.includes(id), `psyche_about lists ${id}`);
+    assert.ok(SKILL_TEXT.includes(id), `bundled skill lists ${id}`);
   }
   assert.match(TOOL_DESCRIPTIONS.configSet, /exactly ONE lowercase English id/i);
-  assert.match(MODEL_BRIEF, /exactly ONE lowercase English id/i);
+  assert.match(SKILL_TEXT, /exactly ONE lowercase English id/i);
   assert.match(TOOL_DESCRIPTIONS.configSet, /display labels are not ids/i);
 
   const tool = fixture({ whitelist: ['main'], timezone: 'UTC' });

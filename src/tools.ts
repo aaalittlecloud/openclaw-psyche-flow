@@ -20,7 +20,7 @@ import {
 import type { PsycheInput } from './bridge/index.js';
 import { applyTurn } from './turn.js';
 import { ACTIVITY_KINDS } from './bridge/activity.js';
-import { MODEL_BRIEF, TOOL_DESCRIPTIONS } from './messages.js';
+import { TOOL_DESCRIPTIONS } from './messages.js';
 import type { AgentState, AgentOverrides } from './types.js';
 import type { AgentStateStore } from './state-store.js';
 import { authorizeTool, type AgentContextLike } from './whitelist.js';
@@ -112,17 +112,6 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
   const emotionSchema: Record<string, unknown> = Object.fromEntries(
     EMOTION_IDS.map((id) => [id, { type: 'number', minimum: -1, maximum: 1 }]),
   );
-
-  /* ---------------------------- psyche_about (read-only explanation) */
-  const about: AnyTool = {
-    name: 'psyche_about',
-    description: TOOL_DESCRIPTIONS.about,
-    parameters: { type: 'object', properties: {}, additionalProperties: false },
-    async execute() {
-      if (!authorizedAgentId()) return fail(NOT_WHITELISTED);
-      return ok(MODEL_BRIEF);
-    },
-  };
 
   /* ---------------------------- psyche_schedule_set */
   const scheduleSet: AnyTool = {
@@ -664,5 +653,5 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
     },
   };
 
-  return [about, scheduleSet, scheduleQuery, eventSet, eventQuery, configSet, configQuery, stateReset, feel, relation, regulation];
+  return [scheduleSet, scheduleQuery, eventSet, eventQuery, configSet, configQuery, stateReset, feel, relation, regulation];
 }

@@ -6,7 +6,7 @@
 科学模型是零依赖内核；桥接层是外部输入进入内核的唯一通道；渲染层只消费内核产出的冻结快照。
 宿主层不存在第二套数学。
 
-> **版本 3.2.5 · 状态结构 v4。** 情绪是 Russell 效价–唤醒平面上的八个独立 Plutchik 强度，采用双相衰减与平滑轮环耦合核。
+> **版本 3.2.6 · 状态结构 v4。** 情绪是 Russell 效价–唤醒平面上的八个独立 Plutchik 强度，采用双相衰减与平滑轮环耦合核。
 > 困倦采用 Borbély/Daan 双过程模型。心境漂移在清醒静息时线性下降（Jangraw 2023），睡眠时向中性指数恢复。
 > 人格采用 Big Five。所有状态变化都经过唯一的 `advance()` 门面，每轮只执行一次内核 `step()`。
 
@@ -62,11 +62,11 @@ openclaw plugins inspect psyche-flow --runtime --json   # loaded 表示成功
 
 ```bash
 npm install && npm run build && npm pack
-openclaw plugins install npm-pack:./openclaw-psyche-flow-3.2.5.tgz --force --accept-capabilities
+openclaw plugins install npm-pack:./openclaw-psyche-flow-3.2.6.tgz --force --accept-capabilities
 openclaw plugins enable psyche-flow
 ```
 
-预期：`status=loaded`、钩子 `before_prompt_build` 与 `agent_end`（开启 `hostSignalsEnabled` 时另有 `after_tool_call` 与 `message_sent`）、十一个工具。
+预期：`status=loaded`、钩子 `before_prompt_build` 与 `agent_end`（开启 `hostSignalsEnabled` 时另有 `after_tool_call` 与 `message_sent`）、十个工具。
 卸载：`openclaw plugins uninstall psyche-flow --force`。
 
 ---
@@ -114,7 +114,6 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 
 | 工具 | 用途 |
 | --- | --- |
-| `psyche_about` | 只读：向模型解释插件如何运行——状态循环、哪个工具改什么、哪些值属正常、硬边界。 |
 | `psyche_feel` | 上报真实的情绪变化：`deltas` 最多三个情绪，取值 −1..1。轮环耦合缓释对立情绪、抬升邻近情绪。没有 `calm`/困倦/烦躁键。 |
 | `psyche_schedule_set` / `_query` | 维护/查询每周或单次日程。新增给 `title/start/end/kind` 加 `weekday/date` 二选一，可选 `intensity`（0..1）。`kind` 是**可观察的活动类型**（`sleep`/`rest`/`work`/`exercise`/`meal`/`social`/`light`/`screen`），不是编造的生理速率：`sleep` 切换睡眠模式；清醒时所有活动累积 `S`（工作/运动缩短 τw、休息延长），**清醒期压力只升不降**；meal/social/exercise/light 在开始时作为昼夜线索。`scope=global` 写共享日程。 |
 | `psyche_event_set` / `_query` | cron 事件。`emotionDelta` 最多三个 Plutchik id → 情绪增量；`sleepinessDelta` 是有符号剂量（正加压、负缓解）。cron 顺序为 `分 时 日 月 周`（周 1-7，与日互斥）。 |
@@ -122,6 +121,8 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 | `psyche_state_reset` | 重置全部动态状态或单个子系统：情绪、困倦、烦躁、日程、事件、配置。 |
 | `psyche_relation` | 声明/查询/移除会话对象并上报事件（`support`/`presence`/`conflict`/`rejection`/`disclosure`/`affection`）。按对象状态只改变表达风格、产生合法内核脉冲，不做文本推断。 |
 | `psyche_regulation` | 可选——仅在确实使用时上报。`reappraisal` 门控本轮冲动（或单独上报时缓和已形成的压力）；`suppression` 只改表达。不调用才是默认正确行为。 |
+
+机制说明是插件自带的 skill（`skills/psyche-flow/SKILL.md`），不是工具。OpenClaw 在插件启用时加载它，模型按需读取，因此工具列表保持十个。
 
 工具唯一无法修改的是白名单。
 
@@ -171,7 +172,7 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 
 ### 7.3 人格
 
-`personality` 是一组参数预设，不是新的状态维度，也不是人格"类型"。一次只选一个人格，新值替换当前值，只有解析后的 Big Five 向量进入内核。切换不会改动当前 logit、慢相、`S` 或烦躁值——已有状态只是改为向新基线松弛。每个字符串人格只有**一个唯一的小写英文 id**；中文名、多词拼写和显示标签都不是 id。完整封闭列表通过 `psyche_about`、`psyche_config_query` 和校验错误暴露给模型。
+`personality` 是一组参数预设，不是新的状态维度，也不是人格"类型"。一次只选一个人格，新值替换当前值，只有解析后的 Big Five 向量进入内核。切换不会改动当前 logit、慢相、`S` 或烦躁值——已有状态只是改为向新基线松弛。每个字符串人格只有**一个唯一的小写英文 id**；中文名、多词拼写和显示标签都不是 id。完整封闭列表通过自带的 `psyche-flow` skill、`psyche_config_query` 和校验错误暴露给模型。
 
 - **基础人格（18）**——直接定义的向量：下面 6 个整包坐标，加 12 个形容词标记词（`optimistic`、`calm`、`bold`、`gentle`、`curious`、`diligent`、`sociable`、`withdrawn`、`emotional`、`fiery`、`composed`、`adventurous`）。每个形容词有一个 🟢 词汇学主因子（Goldberg 1990；Digman 1990）、最多两个 🟡 较弱关联、🔴 工程数值；没有文献支持的维度精确为 0。
 - **角色人格（45）**——向量固化在代码里，离线按形容词加权均值算出（Σw·v / Σw），再增益放大（×2.5，截断到 ±1）让每个角色的标志特质更鲜明，或自定义 `{ "name": "…", "O":…, "C":…, "E":…, "A":…, "N":… }`。预设覆盖中外经典名著：`sherlock`、`hermione`、`hamlet`、`wukong`、`daiyu`、`spiderman`、`data`（《星际迷航》安卓角色）、`zelda`；红楼梦 `baoyu`/`baochai`/`xifeng`；傲慢与偏见 `elizabeth`/`darcy`；悲惨世界 `valjean`/`javert`；三国演义 `caocao`/`liubei`/`zhugeliang`/`guanyu`；水浒传 `wusong`/`luzhishen`；西游记 `tangseng`/`bajie`；金庸 `guojing`/`yangguo`；阿Q/祥子/繁漪/觉慧 `aq`/`xiangzi`/`fanyi`/`juehui`；简爱/呼啸山庄 `jane`/`rochester`/`heathcliff`/`catherine`；莎士比亚 `macbeth`/`othello`/`romeo`/`juliet`；堂吉诃德 `donquixote`/`sancho`；罪与罚/安娜·卡列尼娜 `raskolnikov`/`anna`；飘/了不起的盖茨比 `scarlett`/`gatsby`；1984/巴黎圣母院 `winston`/`quasimodo`。
@@ -338,7 +339,7 @@ node scripts/register-smoke.mjs       # 验证注册的钩子与工具
 openclaw plugins inspect psyche-flow --runtime --json
 ```
 
-`inspect` 应显示 `hookNames` 包含 `before_prompt_build`、`agent_end`，以及开启 `hostSignalsEnabled` 时的 `after_tool_call` 与 `message_sent`，还有十一个工具。
+`inspect` 应显示 `hookNames` 包含 `before_prompt_build`、`agent_end`，以及开启 `hostSignalsEnabled` 时的 `after_tool_call` 与 `message_sent`，还有十个工具。
 
 ### 10.1 验证边界
 

@@ -9,9 +9,9 @@ const root = resolve(here, '..');
 const manifest = JSON.parse(readFileSync(resolve(root, 'openclaw.plugin.json'), 'utf8'));
 const pkg = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'));
 
-test('manifest declares the eleven model tools', () => {
+test('manifest declares the ten model tools and the bundled skill', () => {
+  assert.deepEqual(manifest.skills, ['skills/psyche-flow']);
   assert.deepEqual(manifest.contracts.tools, [
-    'psyche_about',
     'psyche_schedule_set',
     'psyche_schedule_query',
     'psyche_event_set',
