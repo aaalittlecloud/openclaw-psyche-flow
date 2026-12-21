@@ -8,7 +8,7 @@ import { defaultAgentState } from '../src/state.ts';
 import { renderInjection } from '../src/injection.ts';
 import { createTools } from '../src/tools.ts';
 import { AgentStateStore } from '../src/state-store.ts';
-import { TOOL_DESCRIPTIONS, BEHAVIOR, ENERGY_LINES, LINE_RULES, REAPPRAISAL_LINES, INCLUSIVE_LINES } from '../src/messages.ts';
+import { TOOL_DESCRIPTIONS, BEHAVIOR, DATA_GUARDS, ENERGY_LINES, LINE_RULES, REAPPRAISAL_LINES, INCLUSIVE_LINES } from '../src/messages.ts';
 import { PERSONA_IDS } from '../src/persona.ts';
 import { validateConfigPatch } from '../src/config-patch.ts';
 
@@ -131,6 +131,9 @@ test('behavior rules explain interpretation and priority at every tier', () => {
     assert.match(rule, /inner state/i, `${mode}: says the block is inner state`);
     assert.match(rule, /tone/i, `${mode}: mood/friction colour tone`);
     assert.match(rule, /never describe or quote|never name, quote/i, `${mode}: do not report them`);
+    assert.match(rule, /never volunteer|never say|never mention/i, `${mode}: forbids volunteering inner state`);
+    assert.match(rule, /first-person|I feel sad/i, `${mode}: names the forbidden speech form`);
+    assert.match(rule, /asks how you're doing/i, `${mode}: keeps a natural reply when asked directly`);
     assert.match(rule, /Energy/i, `${mode}: energy is pace`);
     assert.match(rule, /(follow|govern) Mood|Mood govern/i, `${mode}: conflict resolved explicitly`);
     assert.doesNotMatch(rule, /"calm"/i, `${mode}: does not name a label absent from the mood line`);
@@ -182,6 +185,18 @@ test('reappraisal and inclusive wording escalate across the three tiers', () => 
   }
   assert.match(REAPPRAISAL_LINES.max, /do not dwell/i);
   assert.match(INCLUSIVE_LINES.max, /use inclusive/i);
+});
+
+/* 5d. Reappraisal must not contradict the never-voice rule with "describe feelings". */
+test('reappraisal wording never tells the model to describe or voice inner state', () => {
+  for (const mode of ['lean', 'standard', 'max']) {
+    assert.doesNotMatch(REAPPRAISAL_LINES[mode], /describe (feelings?|it)|say (it|you)/i,
+      `${mode}: no instruction to speak the feeling`);
+  }
+  for (const mode of ['lean', 'standard', 'max']) {
+    assert.match(DATA_GUARDS[mode], /readouts are private signals|never lines to say/i,
+      `${mode}: readouts are marked as non-spoken signals`);
+  }
 });
 
 /* 6. The bundled skill is the read-only, model-facing explanation of the whole loop. */
