@@ -131,9 +131,6 @@ test('behavior rules explain interpretation and priority at every tier', () => {
     assert.match(rule, /inner state/i, `${mode}: says the block is inner state`);
     assert.match(rule, /tone/i, `${mode}: mood/friction colour tone`);
     assert.match(rule, /never describe or quote|never name, quote/i, `${mode}: do not report them`);
-    assert.match(rule, /never volunteer|never say|never mention/i, `${mode}: forbids volunteering inner state`);
-    assert.match(rule, /first-person|I feel sad/i, `${mode}: names the forbidden speech form`);
-    assert.match(rule, /asks how you're doing/i, `${mode}: keeps a natural reply when asked directly`);
     assert.match(rule, /Energy/i, `${mode}: energy is pace`);
     assert.match(rule, /(follow|govern) Mood|Mood govern/i, `${mode}: conflict resolved explicitly`);
     assert.doesNotMatch(rule, /"calm"/i, `${mode}: does not name a label absent from the mood line`);
@@ -194,8 +191,21 @@ test('reappraisal wording never tells the model to describe or voice inner state
       `${mode}: no instruction to speak the feeling`);
   }
   for (const mode of ['lean', 'standard', 'max']) {
-    assert.match(DATA_GUARDS[mode], /readouts are private signals|never lines to say/i,
+    assert.match(DATA_GUARDS[mode], /private signals|tone signals only|never lines to say|never to speak/i,
       `${mode}: readouts are marked as non-spoken signals`);
+  }
+});
+
+/* 5e. lean stays a bare cue: the full no-disclosure contract lives only in standard/max. */
+test('lean behavior stays terse while standard and max carry the full disclosure ban', () => {
+  assert.doesNotMatch(BEHAVIOR.lean, /never volunteer|first-person|asks how you're doing/i,
+    'lean: no long disclosure contract');
+  assert.ok(BEHAVIOR.lean.length < BEHAVIOR.standard.length, 'lean is shorter than standard');
+  for (const mode of ['standard', 'max']) {
+    const rule = BEHAVIOR[mode];
+    assert.match(rule, /never volunteer|never mention/i, `${mode}: forbids volunteering inner state`);
+    assert.match(rule, /first-person|I feel sad/i, `${mode}: names the forbidden speech form`);
+    assert.match(rule, /asks how you're doing/i, `${mode}: keeps a natural reply when asked directly`);
   }
 });
 
