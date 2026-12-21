@@ -67,3 +67,5 @@ scripts/build-persona-page.py
 
 # persona blind experiment (local instrument)
 scripts/validate-persona-blind.mts
+scripts/validate-persona-long.mts
+diag-persona-long.jsonl
