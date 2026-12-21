@@ -87,6 +87,28 @@ test('sanitizeBridgeRuntime clamps phase and filters records', () => {
   );
 });
 
+test('cueAt ledger drops stale entries and caps its size', () => {
+  const now = Date.now();
+  const day = 86_400_000;
+  const fresh = Object.fromEntries(
+    Array.from({ length: 70 }, (_, i) => [`cue-${i}`, now - i * 1000]),
+  );
+  const s = sanitizeBridgeRuntime({
+    cueAt: {
+      ...fresh,
+      ancient: now - 2 * day,
+      future: now + 60_000,
+      bad: 'not-a-number',
+    },
+  });
+  const keys = Object.keys(s.cueAt);
+  assert.equal(Object.hasOwn(s.cueAt, 'ancient'), false, 'older than one cue window is dropped');
+  assert.equal(Object.hasOwn(s.cueAt, 'bad'), false, 'non-numeric is dropped');
+  assert.equal(keys.length, 64, 'ledger capped at 64 entries');
+  assert.equal(Object.hasOwn(s.cueAt, 'future'), true, 'future-dated entry survives clock skew');
+  assert.equal(Object.hasOwn(s.cueAt, 'cue-0'), true, 'newest entries kept');
+});
+
 /* ------------------------------------------------ adapt orchestration */
 test('adapt: affectDelta input produces one affectSet event', () => {
   const r = adapt([{ kind: 'affectDelta', at: 0, deltas: { joy: 0.9 }, source: 'self' }], emptyBridgeRuntime(), { now: 0, localHour: 12 });

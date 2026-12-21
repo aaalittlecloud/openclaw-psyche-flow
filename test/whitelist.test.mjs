@@ -28,6 +28,27 @@ test('injection: sessionKey agent: prefix resolves first segment', () => {
   assert.equal(d.agentId, 'main');
 });
 
+test('injection: host-validated external sender is admitted via trustHostSender', () => {
+  // Non-whitelisted agent, but the host marked this turn external_user and resolved a sender.
+  const ctx = {
+    agentId: 'bob',
+    inputProvenance: { kind: 'external_user' },
+    senderId: 'host-allowlisted-user',
+  };
+  assert.equal(authorizeInjection(ctx, cfg()).allowed, true, 'trusted sender admitted');
+  assert.equal(authorizeInjection(ctx, cfg({ trustHostSender: false })).allowed, false, 'flag off requires whitelist');
+  assert.equal(
+    authorizeInjection({ agentId: 'bob', inputProvenance: { kind: 'external_user' } }, cfg()).allowed,
+    false,
+    'external_user without a sender is not trusted',
+  );
+  assert.equal(
+    authorizeInjection({ ...ctx, channelContext: { sender: { id: 'nested-user' } }, senderId: undefined }, cfg()).allowed,
+    true,
+    'channelContext sender is accepted too',
+  );
+});
+
 test('allSessions bypasses whitelist but still needs an agentId', () => {
   assert.equal(authorizeInjection({ agentId: 'bob' }, cfg({ allSessions: true })).allowed, true);
   assert.equal(authorizeInjection({}, cfg({ allSessions: true })).allowed, false);

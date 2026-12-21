@@ -73,6 +73,7 @@ export default definePluginEntry({
         const decision = authorizeInjection({
           agentId: ctx.agentId, sessionKey: ctx.sessionKey,
           inputProvenance: ctx.inputProvenance as AgentContextLike["inputProvenance"],
+          senderId: ctx.senderId, channelContext: ctx.channelContext,
         }, config);
         if (!decision.allowed || !decision.agentId) return;
         const key = decision.agentId;
@@ -112,6 +113,7 @@ export default definePluginEntry({
         const decision = authorizeInjection({
           agentId: ctx.agentId, sessionKey: ctx.sessionKey,
           inputProvenance: ctx.inputProvenance as AgentContextLike["inputProvenance"],
+          senderId: ctx.senderId, channelContext: ctx.channelContext,
         }, config);
         if (!decision.allowed || !decision.agentId) return;
         const key = decision.agentId;

@@ -9,6 +9,11 @@ import {
 import { sanitizeRelations, sanitizePartnerId } from './relation.js';
 import { MAX_PHASE_OFFSET_HOURS, type BridgeRuntimeState, type HabituationRecord } from './types.js';
 
+/** A cue ledger entry is only useful for one day (see facade's cueDue window). */
+const CUE_TTL_MS = 86_400_000;
+/** Bound the ledger so churning schedule ids cannot grow it without limit. */
+const MAX_CUE_ENTRIES = 64;
+
 /** Fresh bridge runtime: no history, no partners, no cue ledger, no support. */
 export function emptyBridgeRuntime(now = Date.now()): BridgeRuntimeState {
   return {
@@ -21,6 +26,7 @@ export function emptyBridgeRuntime(now = Date.now()): BridgeRuntimeState {
 export function sanitizeBridgeRuntime(raw: unknown): BridgeRuntimeState {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return emptyBridgeRuntime();
   const r = raw as Record<string, unknown>;
+  const now = Date.now();
   const phase = Number(r.phaseOffset);
   const phaseAt = Number(r.phaseAt);
   const habituation: Record<string, HabituationRecord> = {};
@@ -37,24 +43,29 @@ export function sanitizeBridgeRuntime(raw: unknown): BridgeRuntimeState {
     }
   }
   // Relational and support fields default to empty when absent.
-  const relations = sanitizeRelations(r.relations, Date.now());
+  const relations = sanitizeRelations(r.relations, now);
   const activeCandidate = sanitizePartnerId(r.activePartnerId);
   const activePartnerId = activeCandidate && relations[activeCandidate] ? activeCandidate : null;
   const cueAt: Record<string, number> = {};
   const rawCues = r.cueAt && typeof r.cueAt === 'object' && !Array.isArray(r.cueAt)
     ? r.cueAt as Record<string, unknown> : {};
+  const recent: Array<[string, number]> = [];
   for (const [key, value] of Object.entries(rawCues)) {
     const t = Number(value);
     if (key === '' || key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
-    if (Number.isFinite(t) && t >= 0) cueAt[key] = t;
+    // Drop entries older than one cue window: they can never make cueDue true.
+    if (Number.isFinite(t) && t >= 0 && now - t < CUE_TTL_MS) recent.push([key, t]);
   }
+  // Keep only the newest entries when the ledger exceeds its bound.
+  recent.sort((a, b) => b[1] - a[1]);
+  for (const [key, t] of recent.slice(0, MAX_CUE_ENTRIES)) cueAt[key] = t;
   const support = Number(r.supportBuffer);
   const supportAt = Number(r.supportAt);
   return {
     version: 4,
     phaseOffset: Number.isFinite(phase)
       ? Math.max(-MAX_PHASE_OFFSET_HOURS, Math.min(MAX_PHASE_OFFSET_HOURS, phase)) : 0,
-    phaseAt: Number.isFinite(phaseAt) ? Math.max(0, Math.min(1e15, phaseAt)) : Date.now(),
+    phaseAt: Number.isFinite(phaseAt) ? Math.max(0, Math.min(1e15, phaseAt)) : now,
     habituation,
     relations,
     activePartnerId,
