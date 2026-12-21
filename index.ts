@@ -8,7 +8,7 @@ import { authorizeInjection, authorizeTool, type AgentContextLike } from "./src/
 import { applyTurn } from "./src/turn.js";
 import { extractOutputs } from "./src/adapters/outputs.js";
 import {
-  hostSignalInputs, isSignalFresh, markSignal,
+  hostSignalInputs, isSignalFresh, markSignal, signalDose,
   type HostSignalFact,
 } from "./src/host-signals.js";
 import { renderInjection } from "./src/injection.js";
@@ -144,6 +144,13 @@ export default definePluginEntry({
             const seen = seenSignals.get(key) ?? {};
             const fresh = queued.filter((f) => isSignalFresh(seen, f.id, now));
             diagnostics.noteConsumed(key, fresh.length, queued.length - fresh.length);
+            // Audit trail: kind + mapped dose + outcome only, no ids or text.
+            for (const f of fresh) {
+              diagnostics.noteSignalOutcome(key, f.kind, signalDose(f), 'consumed', now);
+            }
+            for (const f of queued) {
+              if (!fresh.includes(f)) diagnostics.noteSignalOutcome(key, f.kind, signalDose(f), 'deduped', now);
+            }
             let nextSeen = seen;
             for (const f of fresh) if (f.id) nextSeen = markSignal(nextSeen, f.id, now);
             if (fresh.length > 0) seenSignals.set(key, nextSeen);

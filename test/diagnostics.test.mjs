@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createDiagnostics, MAX_INJECTION_SAMPLES } from '../src/diagnostics.ts';
+import { createDiagnostics, MAX_INJECTION_SAMPLES, MAX_SIGNAL_RECORDS } from '../src/diagnostics.ts';
 import { createPsycheCommand } from '../src/commands.ts';
 import { AgentStateStore } from '../src/state-store.ts';
 import { resolveConfig } from '../src/config.ts';
@@ -32,6 +32,28 @@ test('diagnostics counters accumulate and never expose live objects', () => {
   assert.equal(d.forAgent('main').signals.byKind.toolFailure, 1);
 });
 
+test('signal audit records are newest-first, bounded and copy-safe', () => {
+  const d = createDiagnostics();
+  for (let i = 0; i < MAX_SIGNAL_RECORDS + 5; i++) {
+    d.noteSignalOutcome('main', 'toolFailure', 0.1 + i / 1000, 'consumed', 1000 + i);
+  }
+  d.noteSignalOutcome('main', 'deliverySuccess', 0.02, 'deduped', 2000);
+  const view = d.forAgent('main');
+  assert.equal(view.signals.recent.length, MAX_SIGNAL_RECORDS);
+  assert.equal(view.signals.recent[0].status, 'deduped');
+  assert.equal(view.signals.recent[0].kind, 'deliverySuccess');
+  assert.equal(view.signals.recent[0].dose, 0.02);
+  assert.ok(view.signals.recent[1].at > view.signals.recent[2].at, 'newest first');
+  view.signals.recent[0].dose = 999;
+  assert.equal(d.forAgent('main').signals.recent[0].dose, 0.02, 'returned copy is isolated');
+  // Bad kinds/status are ignored without throwing.
+  d.noteSignalOutcome('main', 'bogus', 1, 'consumed', 3000);
+  d.noteSignalOutcome('main', 'toolFailure', 1, 'ignored', 3000);
+  d.noteSignalOutcome('main', 'toolFailure', NaN, 'consumed', NaN);
+  assert.equal(d.forAgent('main').signals.recent.length, MAX_SIGNAL_RECORDS);
+  assert.ok(Number.isFinite(d.forAgent('main').signals.recent[0].at));
+});
+
 test('diagnostics isolates agents and tolerates bad input', () => {
   const d = createDiagnostics();
   d.noteBuffered('a', 'deliveryFailure');
@@ -60,6 +82,7 @@ test('/psyche diagnostics exposes counters without touching model prompt', async
   const d = createDiagnostics();
   d.noteBuffered('main', 'toolFailure');
   d.noteConsumed('main', 1, 0);
+  d.noteSignalOutcome('main', 'toolFailure', 0.15, 'consumed', 1700000000000);
   d.noteInjection('main', 812, 'standard', 2400, 1700000000000);
   const config = resolveConfig({ whitelist: ['main'], hostSignalsEnabled: true });
   const store = new AgentStateStore(memoryBackend());
@@ -68,6 +91,8 @@ test('/psyche diagnostics exposes counters without touching model prompt', async
   assert.match(text, /host signals: on/);
   assert.match(text, /buffered 1 · consumed 1 · deduped 0/);
   assert.match(text, /toolFailure 1/);
+  assert.match(text, /recent signals \(newest first\):/);
+  assert.match(text, /toolFailure · dose 0\.150 · consumed/);
   assert.match(text, /standard · 812\/2400 chars/);
   assert.match(text, /never injected into the model prompt/);
 });

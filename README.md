@@ -309,6 +309,11 @@ measured effects. No message text, tool parameters or results are ever read, and
 enable this switch. This closes the loop from real interaction outcomes to state without a second
 mathematics; a restart may drop a few buffered signals, which is acceptable for a weak signal.
 
+`/psyche diagnostics` shows a bounded, in-memory audit trail of these facts — kind, mapped dose,
+timestamp and consumed/deduped outcome, never ids, text or persona. It is read-only, never injected
+into the model prompt and never persisted. The plugin stores no dialogue or fact memory: OpenClaw's
+memory-core owns that; this layer only records how structural events moved the inner state.
+
 ### 8.3 Input contract (`PsycheInput`)
 
 | Kind | Payload | Role |

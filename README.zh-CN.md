@@ -241,6 +241,8 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 
 **可选的宿主结果信号**（`hostSignalsEnabled`，默认关闭）：开启后，两个生产者钩子 `after_tool_call` 与 `message_sent` 只读取宿主的结构化结果标志——工具调用的 `error` 与投递的 `success`——并在内存中缓冲。下一次提示词构建步骤按 toolCallId/messageId 去重（有界账簿）、封顶剂量，然后把它们作为普通 `affectDelta` 输入，与 cron 事件送进**同一个** `applyTurn()` 批次。失败映射为轻度负性情绪，成功映射为微弱期待；剂量都是很小的工程值，不是实测效应。绝不读取消息文本、工具参数或结果，模型也无法打开这个开关。这让真实交互结果到状态之间形成闭环，而不引入第二套数学；重启可能丢失少量缓冲信号，对弱信号而言可以接受。
 
+`/psyche diagnostics` 会显示这些结果信号的有界内存审计记录：类型、映射剂量、时间与消费/去重状态；绝不记录 id、文本或人格。该视图只读，不注入模型提示词，也不持久化。插件不保存对话或事实记忆——那属于 OpenClaw 的 memory-core；本层只记录结构化事件如何改变了内在状态。
+
 ### 8.3 输入契约（`PsycheInput`）
 
 | 类型 | 载荷 | 角色 |

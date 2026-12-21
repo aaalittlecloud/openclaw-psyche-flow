@@ -5,6 +5,22 @@
  */
 import type { HostSignalFact } from './host-signals.js';
 
+/** Whether a recorded outcome fact was applied or dropped by dedupe. */
+export type SignalStatus = 'consumed' | 'deduped';
+
+/**
+ * One auditable outcome fact. Deliberately carries no message text, no raw
+ * host id and no persona information: only the kind, its mapped dose, time
+ * and whether it reached the core. Kept in memory only, never persisted.
+ */
+export interface SignalRecord {
+  at: number;
+  kind: HostSignalFact['kind'];
+  /** Absolute mapped magnitude, rounded to three decimals. */
+  dose: number;
+  status: SignalStatus;
+}
+
 /** Counters for the opt-in host-outcome signal pipeline. */
 export interface SignalCounters {
   /** Facts observed by the producer hooks. */
@@ -15,6 +31,8 @@ export interface SignalCounters {
   deduped: number;
   /** Buffered facts by kind. */
   byKind: Record<HostSignalFact['kind'], number>;
+  /** Most-recent first, capped; audit trail for the event→state loop. */
+  recent: SignalRecord[];
 }
 
 /** A bounded ring of recent injection sizes for one agent. */
@@ -35,11 +53,21 @@ export interface AgentDiagnostics {
 /** Cap on retained injection samples per agent. */
 export const MAX_INJECTION_SAMPLES = 16;
 
+/** Cap on retained signal audit records per agent. */
+export const MAX_SIGNAL_RECORDS = 16;
+
 export interface Diagnostics {
   /** Read a copy; never returns the live object. */
   forAgent(agentId: string): AgentDiagnostics;
   noteBuffered(agentId: string, kind: HostSignalFact['kind']): void;
   noteConsumed(agentId: string, consumed: number, deduped: number): void;
+  noteSignalOutcome(
+    agentId: string,
+    kind: HostSignalFact['kind'],
+    dose: number,
+    status: SignalStatus,
+    at: number,
+  ): void;
   noteInjection(agentId: string, chars: number, mode: string, limit: number, at: number): void;
 }
 
@@ -52,6 +80,7 @@ const emptyCounters = (): SignalCounters => ({
   byKind: {
     toolFailure: 0, toolSuccess: 0, deliveryFailure: 0, deliverySuccess: 0,
   },
+  recent: [],
 });
 
 const emptyAgent = (): AgentDiagnostics => ({
@@ -61,7 +90,11 @@ const emptyAgent = (): AgentDiagnostics => ({
 /** Clone with plain objects so callers can never mutate internal state. */
 function cloneAgent(d: AgentDiagnostics): AgentDiagnostics {
   return {
-    signals: { ...d.signals, byKind: { ...d.signals.byKind } },
+    signals: {
+      ...d.signals,
+      byKind: { ...d.signals.byKind },
+      recent: d.signals.recent.map((r) => ({ ...r })),
+    },
     injections: d.injections.map((s) => ({ ...s })),
     lastInjectionAt: d.lastInjectionAt,
   };
@@ -89,6 +122,19 @@ export function createDiagnostics(): Diagnostics {
       const d = get(agentId);
       if (Number.isFinite(consumed)) d.signals.consumed += Math.max(0, Math.round(consumed));
       if (Number.isFinite(deduped)) d.signals.deduped += Math.max(0, Math.round(deduped));
+    },
+    noteSignalOutcome(agentId, kind, dose, status, at) {
+      if (!SIGNAL_KINDS.includes(kind)) return;
+      if (status !== 'consumed' && status !== 'deduped') return;
+      const d = get(agentId);
+      const record: SignalRecord = {
+        at: Number.isFinite(at) ? at : Date.now(),
+        kind,
+        dose: Number.isFinite(dose) ? Math.max(0, Math.round(dose * 1000) / 1000) : 0,
+        status,
+      };
+      d.signals.recent.unshift(record);
+      if (d.signals.recent.length > MAX_SIGNAL_RECORDS) d.signals.recent.length = MAX_SIGNAL_RECORDS;
     },
     noteInjection(agentId, chars, mode, limit, at) {
       const d = get(agentId);

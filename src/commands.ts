@@ -156,11 +156,15 @@ function renderDiagnostics(agentId: string, config: ResolvedConfig, diagnostics?
     .join(', ') || 'none';
   const recent = d.injections.slice(0, 5).map((s) =>
     `  ${iso(s.at)} · ${s.mode} · ${s.chars}/${s.limit} chars`);
+  const recentSignals = sig.recent.slice(0, 5).map((r) =>
+    `  ${iso(r.at)} · ${r.kind} · dose ${r.dose.toFixed(3)} · ${r.status}`);
   return [
     `PsycheFlow — diagnostics (${iso(Date.now())})`,
     `  agent: ${agentId} · host signals: ${config.hostSignalsEnabled ? 'on' : 'off'}`,
     `  signals: buffered ${sig.buffered} · consumed ${sig.consumed} · deduped ${sig.deduped}`,
     `  by kind: ${kinds}`,
+    '  recent signals (newest first):',
+    ...(recentSignals.length > 0 ? recentSignals : ['  none']),
     `  last injection: ${iso(d.lastInjectionAt)}`,
     '  recent injections (newest first):',
     ...(recent.length > 0 ? recent : ['  none']),

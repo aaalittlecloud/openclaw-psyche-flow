@@ -38,6 +38,22 @@ const FACT_DELTAS: Readonly<Record<HostSignalFact['kind'], Readonly<Partial<Reco
   deliverySuccess: Object.freeze({ anticipation: 0.02 }),
 });
 
+/**
+ * Absolute magnitude of one fact's mapped deltas, for audit only.
+ * It never feeds back into state; it only lets /psyche diagnostics show what
+ * dose a recorded outcome fact would carry. 🔴 engineering magnitude.
+ */
+export function signalDose(fact: HostSignalFact): number {
+  if (!fact || typeof fact !== 'object') return 0;
+  const delta = FACT_DELTAS[(fact as HostSignalFact).kind];
+  if (!delta) return 0;
+  let total = 0;
+  for (const v of Object.values(delta) as Array<number | undefined>) {
+    if (Number.isFinite(v)) total += Math.abs(v as number);
+  }
+  return Math.round(total * 1000) / 1000;
+}
+
 /** Cap on the summed magnitude of one emotion after folding a batch. 🔴 */
 export const MAX_SIGNAL_DELTA = 0.25;
 

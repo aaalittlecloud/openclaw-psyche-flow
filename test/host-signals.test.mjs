@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  hostSignalInputs, isSignalFresh, markSignal,
+  hostSignalInputs, isSignalFresh, markSignal, signalDose,
   MAX_SIGNAL_DELTA, MAX_SEEN_SIGNALS, SIGNAL_DEDUPE_MS,
 } from '../src/host-signals.ts';
 import { resolveConfig, resolveForAgent } from '../src/config.ts';
@@ -42,6 +42,14 @@ test('batch sums are capped per emotion and never exceed the bound', () => {
     assert.ok(Math.abs(v) <= MAX_SIGNAL_DELTA, `${id} within cap`);
   }
   assert.ok(input.deltas.sadness <= MAX_SIGNAL_DELTA);
+});
+
+test('signalDose reports only the mapped magnitude for audit', () => {
+  // 0.10 sadness + 0.05 anger; the audit value is their absolute sum.
+  assert.equal(signalDose({ kind: 'toolFailure', id: 't1', at: NOW }), 0.15);
+  assert.equal(signalDose({ kind: 'deliverySuccess', id: 'm1', at: NOW }), 0.02);
+  assert.equal(signalDose({ kind: 'bogus', id: 'x', at: NOW }), 0);
+  assert.equal(signalDose(null), 0);
 });
 
 test('unknown kinds and malformed facts are dropped without throwing', () => {
