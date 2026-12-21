@@ -74,13 +74,13 @@ export const LINE_RULES: Readonly<Record<InjectionMode, Readonly<{
 }>>> = Object.freeze({
   lean: Object.freeze({ mood: '', friction: '', relation: '', modality: '' }),
   standard: Object.freeze({
-    mood: ' Background for tone; never quote it.',
+    mood: ' Background for tone; never quote it. Stronger feelings colour more, faint ones stay light.',
     friction: ' Output cost, not a mood; no action needed.',
     relation: ' Style hint only; follow when it fits.',
     modality: ' Optional style hints; follow when they fit.',
   }),
   max: Object.freeze({
-    mood: ' Colour tone only — never name, quote or explain it; let the strongest named feeling guide word choice.',
+    mood: ' Colour tone only — never name, quote or explain it. Let the strongest named feeling guide word choice, and let its band set how strongly it is felt: a strong or marked feeling should be plainly present in your phrasing, while a faint one stays light.',
     friction: ' Output cost, not a mood — never report or explain it.',
     relation: ' Style hint only — never narrate it or state it as fact about the user.',
     modality: ' Optional style hints — never state them aloud or invent a quota.',

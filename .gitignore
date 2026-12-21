@@ -71,3 +71,5 @@ scripts/validate-persona-long.mts
 diag-persona-long.jsonl
 scripts/validate-mood-rule.mts
 diag-mood-rule.jsonl
+scripts/validate-dynamic-trait.mts
+diag-dynamic-trait.jsonl
