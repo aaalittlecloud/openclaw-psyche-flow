@@ -1,5 +1,7 @@
 /**
  * One hardcoded id table, one lookup path; the core sees only the Big Five vector.
+ * Character entries may also carry demographic defaults for the host, never
+ * injected as a persona or role prompt.
  * Ids are single lowercase English words; labels are display-only, never ids.
  * `PERSONA_IDS` is the closed list exposed to models.
  *

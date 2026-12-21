@@ -127,13 +127,14 @@ export function resolveConfig(raw: unknown): ResolvedConfig {
   const rawPersona = r.personality ?? r.persona;
   const persona = resolvePersona(rawPersona);
   const personaId = persona && typeof rawPersona === 'string' ? rawPersona.trim() : null;
+  const traits = persona?.traits;
   const individual: IndividualTraits = {
     // Explicit null means "no prior", not "fall back to the persona default".
-    age: r.age === undefined ? persona?.traits?.age ?? null : parseAge(r.age),
-    sex: r.sex === undefined ? persona?.traits?.sex ?? null : parseSex(r.sex),
+    age: r.age === undefined ? traits?.age ?? null : parseAge(r.age),
+    sex: r.sex === undefined ? traits?.sex ?? null : parseSex(r.sex),
   };
-  const ageFromPersona = r.age === undefined && persona?.traits?.age != null;
-  const sexFromPersona = r.sex === undefined && persona?.traits?.sex != null;
+  const ageFromPersona = r.age === undefined && traits?.age != null;
+  const sexFromPersona = r.sex === undefined && traits?.sex != null;
   const base = coreConfigFor(persona ? persona.vector : undefined, individual);
   const input = coreInput(r);
   if (persona) input.personality = persona.vector;
@@ -195,17 +196,16 @@ export function resolveForAgent(global: ResolvedConfig, overrides: unknown): Res
     if (persona) corePatch.personality = persona.vector;
     else delete corePatch.personality;
   }
-  const ageFromTraits = persona?.traits?.age != null;
-  const sexFromTraits = persona?.traits?.sex != null;
+  const traits = persona?.traits;
+  const ageFromTraits = traits?.age != null;
+  const sexFromTraits = traits?.sex != null;
   // Precedence: explicit agent > explicit global > persona default > null.
   const useGlobalAge = o.age === undefined && !global.ageFromPersona;
   const useGlobalSex = o.sex === undefined && !global.sexFromPersona;
   const age = o.age !== undefined ? parseAge(o.age)
-    : useGlobalAge ? global.age
-    : ageFromTraits ? persona!.traits!.age! : global.age;
+    : useGlobalAge ? global.age : traits?.age ?? global.age;
   const sex = o.sex !== undefined ? parseSex(o.sex)
-    : useGlobalSex ? global.sex
-    : sexFromTraits ? persona!.traits!.sex! : global.sex;
+    : useGlobalSex ? global.sex : traits?.sex ?? global.sex;
   const ageFromPersona = o.age === undefined && !useGlobalAge && (ageFromTraits || global.ageFromPersona);
   const sexFromPersona = o.sex === undefined && !useGlobalSex && (sexFromTraits || global.sexFromPersona);
   const individual: IndividualTraits = { age, sex };
