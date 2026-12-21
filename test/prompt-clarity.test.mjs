@@ -196,17 +196,19 @@ test('reappraisal wording never tells the model to describe or voice inner state
   }
 });
 
-/* 5e. lean stays a bare cue: the full no-disclosure contract lives only in standard/max. */
-test('lean behavior stays terse while standard and max carry the full disclosure ban', () => {
+/* 5e. Disclosure ban escalates: lean bare, standard brief, max full contract. */
+test('no-disclosure contract escalates across lean, standard and max', () => {
   assert.doesNotMatch(BEHAVIOR.lean, /never volunteer|first-person|asks how you're doing/i,
-    'lean: no long disclosure contract');
-  assert.ok(BEHAVIOR.lean.length < BEHAVIOR.standard.length, 'lean is shorter than standard');
-  for (const mode of ['standard', 'max']) {
-    const rule = BEHAVIOR[mode];
-    assert.match(rule, /never volunteer|never mention/i, `${mode}: forbids volunteering inner state`);
-    assert.match(rule, /first-person|I feel sad/i, `${mode}: names the forbidden speech form`);
-    assert.match(rule, /asks how you're doing/i, `${mode}: keeps a natural reply when asked directly`);
-  }
+    'lean: no disclosure contract');
+  assert.match(BEHAVIOR.standard, /never volunteer|never speak a readout/i,
+    'standard: brief ban');
+  assert.doesNotMatch(BEHAVIOR.standard, /first-person|asks how you're doing/i,
+    'standard: no full contract');
+  assert.match(BEHAVIOR.max, /never volunteer|never mention/i, 'max: full ban');
+  assert.match(BEHAVIOR.max, /first-person|I feel sad/i, 'max: names the forbidden speech form');
+  assert.match(BEHAVIOR.max, /asks how you're doing/i, 'max: keeps a natural reply when asked directly');
+  assert.ok(BEHAVIOR.lean.length < BEHAVIOR.standard.length
+    && BEHAVIOR.standard.length < BEHAVIOR.max.length, 'ban detail escalates lean < standard < max');
 });
 
 /* 6. The bundled skill is the read-only, model-facing explanation of the whole loop. */
