@@ -6,7 +6,7 @@
 科学模型是零依赖内核；桥接层是外部输入进入内核的唯一通道；渲染层只消费内核产出的冻结快照。
 宿主层不存在第二套数学。
 
-> **版本 3.2.4 · 状态结构 v4。** 情绪是 Russell 效价–唤醒平面上的八个独立 Plutchik 强度，采用双相衰减与平滑轮环耦合核。
+> **版本 3.2.5 · 状态结构 v4。** 情绪是 Russell 效价–唤醒平面上的八个独立 Plutchik 强度，采用双相衰减与平滑轮环耦合核。
 > 困倦采用 Borbély/Daan 双过程模型。心境漂移在清醒静息时线性下降（Jangraw 2023），睡眠时向中性指数恢复。
 > 人格采用 Big Five。所有状态变化都经过唯一的 `advance()` 门面，每轮只执行一次内核 `step()`。
 
@@ -42,6 +42,7 @@
 | 模型能自我提权吗？ | **不能**——白名单只存在于 `openclaw.json`。 |
 | 能直接写核心状态吗？ | **不能**——`psyche_feel` 与 cron 事件提交情绪增量，输出计数经 `output` 回流。 |
 | 会写文件或改配置吗？ | **不会**——状态存放在宿主键值存储中。 |
+| 会自建记忆吗？ | **不会**——事实与对话记忆属于 OpenClaw memory-core；本插件只把结构化事件与自报信号映射为内在状态增量。 |
 | 重复的 `agent_end` 会重复计费吗？ | **不会**——runId 原子认领并持久化，可跨重启。 |
 
 ---
@@ -61,7 +62,7 @@ openclaw plugins inspect psyche-flow --runtime --json   # loaded 表示成功
 
 ```bash
 npm install && npm run build && npm pack
-openclaw plugins install npm-pack:./openclaw-psyche-flow-3.2.4.tgz --force --accept-capabilities
+openclaw plugins install npm-pack:./openclaw-psyche-flow-3.2.5.tgz --force --accept-capabilities
 openclaw plugins enable psyche-flow
 ```
 
@@ -102,7 +103,7 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 | `/psyche verbose` | 完整详情：全部强度、logit 与慢相、`S`、桥接运行时、配置、今日日程 |
 | `/psyche mood` | 八种强度、困倦、烦躁 |
 | `/psyche mood reset` | 将动态核心重置为模板默认值 |
-| `/psyche diagnostics` | 只读计数：注入块大小、宿主信号缓冲/消费/去重总数 |
+| `/psyche diagnostics` | 只读审计：注入块大小、宿主信号总数与近期类型/剂量/处理结果 |
 | `/psyche schedule` · `/psyche help` | 今日日程 · 命令列表 |
 
 命令与工具使用同一白名单门槛。
@@ -337,7 +338,7 @@ node scripts/register-smoke.mjs       # 验证注册的钩子与工具
 openclaw plugins inspect psyche-flow --runtime --json
 ```
 
-`inspect` 应显示 `hookNames` 包含 `before_prompt_build` 与 `agent_end`，以及十一个工具。
+`inspect` 应显示 `hookNames` 包含 `before_prompt_build`、`agent_end`，以及开启 `hostSignalsEnabled` 时的 `after_tool_call` 与 `message_sent`，还有十一个工具。
 
 ### 10.1 验证边界
 

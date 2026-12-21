@@ -7,7 +7,7 @@ the agent itself through model tools. A zero-dependency scientific core owns the
 bridge is the only input path; rendering consumes a single frozen snapshot. There is no second set of
 mathematics in the host layer.
 
-> **Version 3.2.4 · state schema v4.** Eight independent Plutchik intensities on a Russell
+> **Version 3.2.5 · state schema v4.** Eight independent Plutchik intensities on a Russell
 > valence–arousal plane, biphasic decay and a smooth wheel-coupling kernel. Borbély/Daan two-process
 > sleep. Mood drift declines linearly in waking rest (Jangraw 2023) and recovers exponentially in sleep.
 > Big Five personality. Every change flows through one `advance()` facade and exactly one core `step()`.
@@ -45,6 +45,7 @@ admin-only (`openclaw.json`). Whitelisted agents may write the global schedule a
 | Can the model escalate privileges? | **No** — the whitelist lives only in `openclaw.json`. |
 | Can it write core state directly? | **No** — `psyche_feel` and cron events submit affect deltas; output counts return via `output`. |
 | Writes files or changes config? | **No** — state lives in the host's keyed store. |
+| Builds its own memory? | **No** — fact/dialogue memory belongs to OpenClaw memory-core; this plugin only maps structural events and self-reports into inner-state deltas. |
 | Double-counts duplicate `agent_end`? | **No** — run ids are claimed atomically and persisted across restarts. |
 
 ---
@@ -65,7 +66,7 @@ startup with `Plugin entry is outside its captured source package`):
 
 ```bash
 npm install && npm run build && npm pack
-openclaw plugins install npm-pack:./openclaw-psyche-flow-3.2.4.tgz --force --accept-capabilities
+openclaw plugins install npm-pack:./openclaw-psyche-flow-3.2.5.tgz --force --accept-capabilities
 openclaw plugins enable psyche-flow
 ```
 
@@ -108,7 +109,7 @@ optional (section 7).
 | `/psyche verbose` | Full detail: all intensities, logits/slow phases, `S`, bridge runtime, config, today's schedule |
 | `/psyche mood` | Eight intensities, sleepiness, friction |
 | `/psyche mood reset` | Reset the dynamic core to template defaults |
-| `/psyche diagnostics` | Read-only counters: injection block sizes and host-signal buffered/consumed/deduped totals |
+| `/psyche diagnostics` | Read-only audit: injection sizes, host-signal totals and recent kind/dose/outcome records |
 | `/psyche schedule` · `/psyche help` | Today's schedule · command list |
 
 Uses the same whitelist gate as tools. Diagnostics are user-facing only — never injected into the model prompt and never persisted.
@@ -437,7 +438,8 @@ node scripts/register-smoke.mjs       # registered hooks and tools
 openclaw plugins inspect psyche-flow --runtime --json
 ```
 
-`inspect` should show `hookNames` with `before_prompt_build` and `agent_end`, plus eleven tools.
+`inspect` should show `hookNames` with `before_prompt_build`, `agent_end`, and — when
+`hostSignalsEnabled` is on — `after_tool_call` + `message_sent`, plus eleven tools.
 
 ### 10.1 Verification boundary
 
