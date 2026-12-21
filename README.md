@@ -108,9 +108,10 @@ optional (section 7).
 | `/psyche verbose` | Full detail: all intensities, logits/slow phases, `S`, bridge runtime, config, today's schedule |
 | `/psyche mood` | Eight intensities, sleepiness, friction |
 | `/psyche mood reset` | Reset the dynamic core to template defaults |
+| `/psyche diagnostics` | Read-only counters: injection block sizes and host-signal buffered/consumed/deduped totals |
 | `/psyche schedule` · `/psyche help` | Today's schedule · command list |
 
-Uses the same whitelist gate as tools.
+Uses the same whitelist gate as tools. Diagnostics are user-facing only — never injected into the model prompt and never persisted.
 
 ---
 

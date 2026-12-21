@@ -10,6 +10,7 @@ import { applyTurn, turnContext } from './turn.js';
 import { EMOTION_IDS as EMOTION_ID_ARRAY } from './core/index.js';
 import { formatItem, formatScheduleText, upcoming, type CurrentActivity } from './schedule.js';
 import { energyLine, moodPhrase } from './injection.js';
+import type { Diagnostics } from './diagnostics.js';
 import type { AgentState } from './types.js';
 
 export interface CommandStore {
@@ -17,7 +18,12 @@ export interface CommandStore {
   set(agentId: string, state: AgentState): Promise<void>;
   withAgentLock<T>(agentId: string, fn: () => Promise<T>): Promise<T>;
 }
-export interface CommandDeps { store: CommandStore; getConfig: () => ResolvedConfig; }
+export interface CommandDeps {
+  store: CommandStore;
+  getConfig: () => ResolvedConfig;
+  /** Optional read-only observability; absent in standalone use. */
+  diagnostics?: Diagnostics;
+}
 export interface CommandContextLike extends AgentContextLike { args?: string; }
 export interface CommandResult { text: string; }
 
@@ -31,6 +37,7 @@ const HELP = [
   '  /psyche mood        emotion intensities + sleepiness + friction',
   '  /psyche mood reset  reset state to template defaults',
   '  /psyche schedule    today’s schedule',
+  '  /psyche diagnostics read-only injection/host-signal counters',
 ].join('\n');
 
 interface Snapshot {
@@ -74,7 +81,7 @@ function renderStatus(state: AgentState, config: ResolvedConfig, now: number): s
     `  friction: ${s.friction.toFixed(1)}/100`,
     `  activity: ${s.act.kind === 'item' ? formatItem(s.act.item) : 'no scheduled activity at this time'}`,
     `  schedule: ${config.scheduleItems.length} global + ${state.scheduleItems.length} agent · events: ${s.cfg.randomEventsEnabled ? 'on' : 'off'} (${s.cfg.randomEvents.length})${nextText}`,
-    '  Details: /psyche verbose · /psyche help',
+    '  Details: /psyche verbose · /psyche diagnostics · /psyche help',
   ].join('\n');
 }
 
@@ -137,6 +144,30 @@ function renderMood(state: AgentState, config: ResolvedConfig, now: number): str
   ].join('\n');
 }
 
+/** Read-only observability view; never part of the model prompt. */
+function renderDiagnostics(agentId: string, config: ResolvedConfig, diagnostics?: Diagnostics): string {
+  if (!diagnostics) return 'Diagnostics are unavailable in this context.';
+  const d = diagnostics.forAgent(agentId);
+  const iso = (t: number) => (Number.isFinite(t) && t > 0 ? new Date(t).toISOString() : '—');
+  const sig = d.signals;
+  const kinds = Object.entries(sig.byKind)
+    .filter(([, n]) => n > 0)
+    .map(([k, n]) => `${k} ${n}`)
+    .join(', ') || 'none';
+  const recent = d.injections.slice(0, 5).map((s) =>
+    `  ${iso(s.at)} · ${s.mode} · ${s.chars}/${s.limit} chars`);
+  return [
+    `PsycheFlow — diagnostics (${iso(Date.now())})`,
+    `  agent: ${agentId} · host signals: ${config.hostSignalsEnabled ? 'on' : 'off'}`,
+    `  signals: buffered ${sig.buffered} · consumed ${sig.consumed} · deduped ${sig.deduped}`,
+    `  by kind: ${kinds}`,
+    `  last injection: ${iso(d.lastInjectionAt)}`,
+    '  recent injections (newest first):',
+    ...(recent.length > 0 ? recent : ['  none']),
+    '  This view is read-only and is never injected into the model prompt.',
+  ].join('\n');
+}
+
 export function createPsycheCommand(deps: CommandDeps) {
   return {
     name: 'psyche',
@@ -170,6 +201,7 @@ export function createPsycheCommand(deps: CommandDeps) {
         ) };
       }
       if (sub === 'verbose') return { text: renderVerbose(await deps.store.get(agentId), cfg, now) };
+      if (sub === 'diagnostics') return { text: renderDiagnostics(agentId, cfg, deps.diagnostics) };
       if (sub === 'help') return { text: HELP };
       if (sub !== '' && sub !== 'status') return { text: `Unknown argument: ${sub}\n\n${HELP}` };
       return { text: renderStatus(await deps.store.get(agentId), cfg, now) };

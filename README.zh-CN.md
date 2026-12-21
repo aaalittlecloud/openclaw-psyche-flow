@@ -102,6 +102,7 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 | `/psyche verbose` | 完整详情：全部强度、logit 与慢相、`S`、桥接运行时、配置、今日日程 |
 | `/psyche mood` | 八种强度、困倦、烦躁 |
 | `/psyche mood reset` | 将动态核心重置为模板默认值 |
+| `/psyche diagnostics` | 只读计数：注入块大小、宿主信号缓冲/消费/去重总数 |
 | `/psyche schedule` · `/psyche help` | 今日日程 · 命令列表 |
 
 命令与工具使用同一白名单门槛。

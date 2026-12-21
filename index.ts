@@ -12,6 +12,8 @@ import {
   type HostSignalFact,
 } from "./src/host-signals.js";
 import { renderInjection } from "./src/injection.js";
+import { createDiagnostics } from "./src/diagnostics.js";
+import { INJECTION_LIMITS } from "./src/config.js";
 import { createTools } from "./src/tools.js";
 import { createPsycheCommand } from "./src/commands.js";
 import { createLog } from "./src/log.js";
@@ -63,6 +65,7 @@ export default definePluginEntry({
       // keeping this out of persisted state avoids a second idempotency ledger.
       const pendingSignals = new Map<string, HostSignalFact[]>();
       const seenSignals = new Map<string, Record<string, number>>();
+      const diagnostics = createDiagnostics();
       const enqueueSignal = (agentId: string, fact: HostSignalFact): void => {
         const queue = pendingSignals.get(agentId) ?? [];
         queue.push(fact);
@@ -96,6 +99,7 @@ export default definePluginEntry({
         enqueueSignal(decision.agentId, {
           kind: failed ? 'toolFailure' : 'toolSuccess', id, at: Date.now(),
         });
+        diagnostics.noteBuffered(decision.agentId, failed ? 'toolFailure' : 'toolSuccess');
         log.debug(`after_tool_call: buffered ${failed ? 'failure' : 'success'} signal for ${decision.agentId}`);
       });
 
@@ -109,6 +113,7 @@ export default definePluginEntry({
         enqueueSignal(decision.agentId, {
           kind: failed ? 'deliveryFailure' : 'deliverySuccess', id, at: Date.now(),
         });
+        diagnostics.noteBuffered(decision.agentId, failed ? 'deliveryFailure' : 'deliverySuccess');
         log.debug(`message_sent: buffered ${failed ? 'failure' : 'success'} signal for ${decision.agentId}`);
       });
 
@@ -138,6 +143,7 @@ export default definePluginEntry({
             pendingSignals.delete(key);
             const seen = seenSignals.get(key) ?? {};
             const fresh = queued.filter((f) => isSignalFresh(seen, f.id, now));
+            diagnostics.noteConsumed(key, fresh.length, queued.length - fresh.length);
             let nextSeen = seen;
             for (const f of fresh) if (f.id) nextSeen = markSignal(nextSeen, f.id, now);
             if (fresh.length > 0) seenSignals.set(key, nextSeen);
@@ -159,6 +165,7 @@ export default definePluginEntry({
           if (dynamic === "") {
             log.error(`before_prompt_build: guard exceeds the ${config.injectionMode} budget for agent ${key}`);
           } else {
+            diagnostics.noteInjection(key, [...dynamic].length, config.injectionMode, INJECTION_LIMITS[config.injectionMode], now);
             log.debug(`before_prompt_build: appended ${[...dynamic].length} chars for agent ${key}`);
           }
           return { appendContext: dynamic };
@@ -217,7 +224,7 @@ export default definePluginEntry({
         ((toolContext: AgentContextLike) => createTools(deps, toolContext)) as never,
         { optional: false },
       );
-      api.registerCommand(createPsycheCommand({ store, getConfig: () => config }) as never);
+      api.registerCommand(createPsycheCommand({ store, getConfig: () => config, diagnostics }) as never);
       log.info("registration complete: bridge facade with relational gate, eleven tools and /psyche ready");
     } catch (error) {
       log.error(`registration failed; plugin stays dormant: ${errText(error)}`);
