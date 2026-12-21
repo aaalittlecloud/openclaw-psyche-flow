@@ -8,7 +8,7 @@ import {
   BEHAVIOR, DATA_GUARDS, ENERGY_LINES, relationBehavior, temperamentLine,
 } from '../src/messages.ts';
 
-// moodLine consumes the core's intensity vector directly.
+// moodLine consumes the core's intensity vector and the agent's own baselines.
 const calmIntensities = {};
 const withJoy = (level) => ({ joy: level });
 
@@ -29,20 +29,27 @@ test('moodLine shows top emotions in qualitative bands, never fake precision', (
   assert.doesNotMatch(moodLine(l), /%/, 'no percentage is shown');
 });
 
-test('moodLine ignores emotions below the display floor but shows baseline tint', () => {
-  assert.match(moodLine({ joy: 0.1 }), /no strong feeling active/);
-  assert.match(moodLine({ joy: 0.1 }), /near their baseline, not absent/,
-    'a resting readout is explained, not mistaken for an empty state');
-  assert.match(moodLine({ joy: 0.14, trust: 0.17 }), /Trust faint · Joy faint/);
-  assert.doesNotMatch(moodLine({ joy: 0.14, trust: 0.17 }), /near their baseline/);
+test('moodLine reads deviations from own baseline, not absolute intensity', () => {
+  // At rest every intensity sits at its baseline -> calm, no false negative tint.
+  assert.match(moodLine({ joy: 0.1 }, { joy: 0.1 }), /no strong feeling active/);
+  assert.match(moodLine({ joy: 0.1 }, { joy: 0.1 }), /all near baseline/);
+  // A low-baseline negative emotion that moved outranks a high-baseline positive one at rest.
+  const text = moodLine(
+    { joy: 0.15, trust: 0.18, sadness: 0.19 },
+    { joy: 0.15, trust: 0.18, sadness: 0.09 },
+  );
+  assert.match(text, /Sadness faint/, 'moved sadness is shown');
+  assert.doesNotMatch(text, /Joy|Trust/, 'quiet positive emotions do not mask it');
+  assert.doesNotMatch(text, /near their baseline/);
 });
 
-test('moodLine bands are monotone and never emit percentages', () => {
-  assert.match(moodLine({ joy: 0.3 }), /Joy faint/);
-  assert.match(moodLine({ joy: 0.5 }), /Joy moderate/);
-  assert.match(moodLine({ joy: 0.7 }), /Joy marked/);
-  assert.match(moodLine({ joy: 0.85 }), /Joy strong/);
-  assert.doesNotMatch(moodLine({ sadness: 0.77 }), /%/);
+test('moodLine bands are monotone relative to baseline and never emit percentages', () => {
+  const b = { joy: 0.05 };
+  assert.match(moodLine({ joy: 0.35 }, b), /Joy faint/);
+  assert.match(moodLine({ joy: 0.55 }, b), /Joy moderate/);
+  assert.match(moodLine({ joy: 0.75 }, b), /Joy marked/);
+  assert.match(moodLine({ joy: 0.9 }, b), /Joy strong/);
+  assert.doesNotMatch(moodLine({ sadness: 0.77 }, {}), /%/);
 });
 
 test('frictionLine: silent below threshold, escalating words', () => {

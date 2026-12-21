@@ -110,20 +110,17 @@ export const BEHAVIOR: Readonly<Record<InjectionMode, string>> = Object.freeze({
  * Deliberately terse: call condition + argument contract only. The mechanism,
  * normal-looking values and hard boundaries live in the psyche-flow skill, so
  * this always-resident surface does not duplicate that text. For the full
- * persona id list see the skill, psyche_config_query, or a validation error.
+ * persona id list see the skill, psyche_config action=query, or a validation error.
  */
 export const TOOL_DESCRIPTIONS = Object.freeze({
   feel: 'Report a real mood change in this turn. deltas: ≤3 changed emotions, −1..1 (+ stronger); no calm key. Never report friction here — it accrues from output automatically.',
-  scheduleSet: 'Add / update / remove routine schedule entries. Add: title, start, end, kind, and exactly one of weekday or date. Update/remove: id. kind: sleep, rest, work, exercise, meal, social, light, screen. Optional intensity 0..1. No negative sleepiness rate — only sleep relieves pressure.',
-  scheduleQuery: 'Inspect the schedule by range (today / tomorrow / week / all) and scope (agent / global).',
-  eventSet: 'Add / update / remove cron events. A matching minute rolls once; a hit applies its emotion and sleepiness deltas. Update/remove: id.',
-  eventQuery: 'Inspect cron events and the on/off switch.',
+  scheduleSet: 'Routine schedule. action=query: inspect by range (today / tomorrow / week / all) and scope (agent / global). action=add / update / remove: add needs title, start, end, kind, and exactly one of weekday or date; update/remove need id. kind: sleep, rest, work, exercise, meal, social, light, screen. Optional intensity 0..1. Only sleep relieves pressure.',
+  eventSet: 'Cron random events. action=query: list events and the on/off switch. action=add / update / remove: a matching minute rolls once and applies its emotion and sleepiness deltas; update/remove need id.',
   configSet: [
-    'Change safe settings. scope=global for shared defaults, scope=agent for this agent only.',
-    `personality: exactly ONE lowercase English id (see the psyche-flow skill or psyche_config_query for the closed list), or a custom five-dimension vector (O,C,E,A,N or full names, each -1..1) with optional display name. Never invent an id or infer a real person\'s numbers from a name.`,
+    'Safe settings. action=query: effective settings, full persona id list, and labels for values that look odd but are normal (all-zero Big Five, unset age/sex, host-allowlisted senders). action=set: change settings; scope=global shared defaults, scope=agent this agent only.',
+    `personality: exactly ONE lowercase English id (see the psyche-flow skill or psyche_config action=query for the closed list), or a custom five-dimension vector (O,C,E,A,N or full names, each -1..1) with optional display name. Never invent an id or infer a real person\'s numbers from a name.`,
     'Optional: age (1..120), sex (null / male / female), voiceOutput, stickersOutput, randomEventsEnabled, dynamics, affect, sleep, friction. Leaving age/sex unset is normal — never guess either. To change mood use psyche_feel; state is not writable here. The whitelist is admin-only.',
   ].join(' '),
-  configQuery: 'Inspect effective settings and the full list of valid persona ids; labels values that are valid but look odd (all-zero Big Five, unset age/sex, host-allowlisted senders). Those are normal — not faults.',
   stateReset: "Reset this agent's dynamic state or one subsystem to template defaults.",
   relation: 'Manage a conversation partner. action=define: partnerId, optional label / model (communal/authority/equality/market) / anxiety / avoidance (0..1). action=event: partnerId + event (support, presence, conflict, rejection, disclosure, affection), optional intensity 0..1. action=select / query / remove. Changes expression style, never raw inner state.',
   regulation: 'Optional — call only if you genuinely regulated this turn. strategy=reappraisal: strength 0..1 gates this turn\'s impulses; suppression: expression only, inner intensity unchanged. Not calling it is the correct default.',

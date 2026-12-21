@@ -113,15 +113,16 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
     EMOTION_IDS.map((id) => [id, { type: 'number', minimum: -1, maximum: 1 }]),
   );
 
-  /* ---------------------------- psyche_schedule_set */
+  /* ---------------------------- psyche_schedule */
   const scheduleSet: AnyTool = {
-    name: 'psyche_schedule_set',
+    name: 'psyche_schedule',
     description: TOOL_DESCRIPTIONS.scheduleSet,
     parameters: {
       type: 'object',
       properties: {
-        action: { type: 'string', enum: ['add', 'update', 'remove'] },
+        action: { type: 'string', enum: ['query', 'add', 'update', 'remove'] },
         scope: { type: 'string', enum: ['agent', 'global'] },
+        range: { type: 'string', enum: ['today', 'tomorrow', 'week', 'all'] },
         entries: {
           type: 'array',
           items: {
@@ -129,16 +130,13 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
             properties: {
               id: { type: 'string' },
               title: { type: 'string' },
-              weekday: { type: 'integer', minimum: 1, maximum: 7, description: '1=Mon..7=Sun; mutually exclusive with date' },
-              date: { type: 'string', description: 'YYYY-MM-DD; mutually exclusive with weekday' },
+              weekday: { type: 'integer', minimum: 1, maximum: 7 },
+              date: { type: 'string' },
               start: { type: 'string' },
               end: { type: 'string' },
               note: { type: 'string' },
-              kind: {
-                type: 'string', enum: [...ACTIVITY_KINDS],
-                description: 'Required on add: the observable activity — sleep, rest, work, exercise, meal, social, light or screen.',
-              },
-              intensity: { type: 'number', minimum: 0, maximum: 1, description: 'Cue strength / mental load, 0..1 (default 1).' },
+              kind: { type: 'string', enum: [...ACTIVITY_KINDS] },
+              intensity: { type: 'number', minimum: 0, maximum: 1 },
             },
             // On add: title/start/end/kind plus exactly one of weekday/date.
             // On update/remove: id only is enough; keep this out of the top-level required.
@@ -149,7 +147,7 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
           },
         },
       },
-      required: ['action', 'entries'],
+      required: ['action'],
       additionalProperties: false,
     },
     async execute(_id, params) {
@@ -158,7 +156,21 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
         const agentId = authorizedAgentId();
         if (!agentId) return fail(NOT_WHITELISTED);
         const action = String(params.action ?? '');
-        if (action !== 'add' && action !== 'update' && action !== 'remove') return fail('action must be "add", "update" or "remove". Example: { action: "add", entries: [{ title, start, end, kind, weekday }] }. No change was made.');
+        if (action === 'query') {
+          const agent = await agentFor();
+          if (!agent) return fail(NOT_WHITELISTED);
+          const range = ['today', 'tomorrow', 'week', 'all'].includes(String(params.range)) ? String(params.range) : 'week';
+          const qScope = ['agent', 'global'].includes(String(params.scope)) ? String(params.scope) : 'merged';
+          const tz = resolveForAgent(cfg, agent.state.overrides).timezone;
+          let items;
+          if (qScope === 'global') items = cfg.scheduleItems;
+          else if (qScope === 'agent') items = agent.state.scheduleItems;
+          else items = [...cfg.scheduleItems, ...agent.state.scheduleItems];
+          let summary = formatScheduleText(items, range, Date.now(), tz, true);
+          if (summary.trim() === '') summary = 'No schedule entries at the moment.';
+          return ok(summary);
+        }
+        if (action !== 'add' && action !== 'update' && action !== 'remove') return fail('action must be "query", "add", "update" or "remove". Example: { action: "add", entries: [{ title, start, end, kind, weekday }] }. No change was made.');
         const { entries, error } = parseEntryList(params);
         if (error) return fail(error);
         const scope = params.scope === 'global' ? 'global' : 'agent';
@@ -185,47 +197,14 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
     },
   };
 
-  /* ---------------------------- psyche_schedule_query */
-  const scheduleQuery: AnyTool = {
-    name: 'psyche_schedule_query',
-    description: TOOL_DESCRIPTIONS.scheduleQuery,
-    parameters: {
-      type: 'object',
-      properties: {
-        range: { type: 'string', enum: ['today', 'tomorrow', 'week', 'all'] },
-        scope: { type: 'string', enum: ['agent', 'global'] },
-      },
-      additionalProperties: false,
-    },
-    async execute(_id, params) {
-      try {
-        const cfg = getConfig();
-        const range = ['today', 'tomorrow', 'week', 'all'].includes(String(params.range)) ? String(params.range) : 'week';
-        const scope = ['agent', 'global'].includes(String(params.scope)) ? String(params.scope) : 'merged';
-        const agent = await agentFor();
-        if (!agent) return fail(NOT_WHITELISTED);
-        const tz = resolveForAgent(cfg, agent.state.overrides).timezone;
-        let items;
-        if (scope === 'global') items = cfg.scheduleItems;
-        else if (scope === 'agent') items = agent.state.scheduleItems;
-        else items = [...cfg.scheduleItems, ...agent.state.scheduleItems];
-        let summary = formatScheduleText(items, range, Date.now(), tz, true);
-        if (summary.trim() === '') summary = 'No schedule entries at the moment.';
-        return ok(summary);
-      } catch (error) {
-        return fail(`Query failed: ${errText(error)}`);
-      }
-    },
-  };
-
-  /* ---------------------------- psyche_event_set */
+  /* ---------------------------- psyche_event */
   const eventSet: AnyTool = {
-    name: 'psyche_event_set',
+    name: 'psyche_event',
     description: TOOL_DESCRIPTIONS.eventSet,
     parameters: {
       type: 'object',
       properties: {
-        action: { type: 'string', enum: ['add', 'update', 'remove'] },
+        action: { type: 'string', enum: ['query', 'add', 'update', 'remove'] },
         entries: {
           type: 'array',
           items: {
@@ -242,7 +221,7 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
           },
         },
       },
-      required: ['action', 'entries'],
+      required: ['action'],
       additionalProperties: false,
     },
     async execute(_id, params) {
@@ -250,7 +229,17 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
         const agentId = authorizedAgentId();
         if (!agentId) return fail(NOT_WHITELISTED);
         const action = String(params.action ?? '');
-        if (action !== 'add' && action !== 'update' && action !== 'remove') return fail('action must be "add", "update" or "remove". Example: { action: "add", entries: [{ name, text, cron, probability }] }. No change was made.');
+        if (action === 'query') {
+          const agent = await agentFor();
+          if (!agent) return fail(NOT_WHITELISTED);
+          const cfg = resolveForAgent(getConfig(), agent.state.overrides);
+          const events = cfg.randomEvents;
+          const lines = [`Random events ${cfg.randomEventsEnabled ? 'enabled' : 'disabled'}, ${events.length} total:`];
+          for (const ev of events) lines.push(`- ${describeEvent(ev)}`);
+          if (events.length === 0) lines.push('(No events yet.)');
+          return ok(lines.join('\n'));
+        }
+        if (action !== 'add' && action !== 'update' && action !== 'remove') return fail('action must be "query", "add", "update" or "remove". Example: { action: "add", entries: [{ name, text, cron, probability }] }. No change was made.');
         const { entries, error } = parseEntryList(params);
         if (error) return fail(error);
         return store.mutate(agentId, (agent) => {
@@ -316,45 +305,66 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
     },
   };
 
-  /* ---------------------------- psyche_event_query */
-  const eventQuery: AnyTool = {
-    name: 'psyche_event_query',
-    description: TOOL_DESCRIPTIONS.eventQuery,
-    parameters: { type: 'object', properties: {}, additionalProperties: false },
-    async execute() {
-      try {
-        const agent = await agentFor();
-        if (!agent) return fail(NOT_WHITELISTED);
-        const cfg = resolveForAgent(getConfig(), agent.state.overrides);
-        const events = cfg.randomEvents;
-        const lines = [`Random events ${cfg.randomEventsEnabled ? 'enabled' : 'disabled'}, ${events.length} total:`];
-        for (const ev of events) lines.push(`- ${describeEvent(ev)}`);
-        if (events.length === 0) lines.push('(No events yet.)');
-        return ok(lines.join('\n'));
-      } catch (error) {
-        return fail(`Query failed: ${errText(error)}`);
-      }
-    },
-  };
+  /* ---------------------------- psyche_config */
 
-  /* ---------------------------- psyche_config_set */
+  /** Read-only view of the effective settings, shared by action=query. */
+  async function renderConfigQuery(): Promise<ToolResult> {
+    try {
+      const agent = await agentFor();
+      if (!agent) return fail(NOT_WHITELISTED);
+      const cfg = resolveForAgent(getConfig(), agent.state.overrides);
+      const core = cfg.core;
+      const big = core.personality;
+      const allZero = [big.openness, big.conscientiousness, big.extraversion, big.agreeableness, big.neuroticism]
+        .every((v) => Math.abs(v) < 1e-9);
+      const lines = [
+        `Timezone: ${cfg.timezone}`,
+        `Persona: ${cfg.personaLabel ? `${cfg.personaLabel} (a preset or reported persona — the vector below is defined, never inferred from the name)` : 'an unnamed Big-Five vector'}.`,
+        `Valid persona ids (lowercase English, use exactly ONE; display labels are not ids): ${PERSONA_IDS.join(', ')}.`,
+        `${profileLine(big)}${allZero ? ' All zeros = the balanced reference, a valid explicit choice — not an initialization error.' : ''}`,
+        `Emotion model: Plutchik 8 independent intensities (${EMOTION_IDS.join(', ')}); each ∈(0,1), coexistence allowed; wheel coupling κ=${core.affect.coupling.toFixed(2)}.`,
+        `Affect dynamics: coupling=${core.affect.coupling.toFixed(2)} · fast weight=${core.affect.fastWeight.toFixed(2)} · fast/slow ratio=${core.affect.fastRatio.toFixed(2)}/${core.affect.slowRatio.toFixed(1)} · gain=${core.affect.gain.toFixed(2)} · damp k=${core.affect.dampK.toFixed(2)} · waking drift/h=${core.affect.driftPerHour.toFixed(3)} · sleep recovery half-life=${core.affect.sleepRecoveryHalfLifeHours.toFixed(2)}h · mood recovery=${core.affect.moodRecovery.toFixed(2)} · drift gain=${core.affect.driftGain.toFixed(2)}.`,
+        `Emotion baselines/half-lives: ${EMOTION_IDS.map((id) => `${id} b=${core.dynamics[id].baseline.toFixed(3)} h=${core.dynamics[id].halfLifeHours.toFixed(2)}h`).join('; ')}`,
+        `Sleep (two-process): tauWake=${core.sleep.tauWake}h · tauSleep=${core.sleep.tauSleep}h · S∈[${core.sleep.floor},${core.sleep.ceiling}] · circadian ±${core.sleep.circadianAmplitude} · alert peak ${core.sleep.alertPeakHour.toFixed(2)}h`,
+        `Friction: half-life ${core.friction.halfLifeHours.toFixed(2)}h · saturation ${core.friction.saturationScale}`,
+        `Output metering (host): fatigue text ${cfg.outputRates.sleep.textPerChar}/char, voice ${cfg.outputRates.sleep.voicePerChar}/char · friction text ${cfg.outputRates.friction.textPerChar}/char, voice ${cfg.outputRates.friction.voicePerChar}/char`,
+        `Age: ${cfg.age === null ? 'unset (optional — no action needed)' : cfg.age + ' years'}${cfg.ageFromPersona ? ' (from persona)' : ''}`,
+        `Sex prior: ${cfg.sex === null ? 'unset (optional — no action needed)' : cfg.sex + ' (a weak group-level affect prior, NOT a persona, identity or role)'}${cfg.sexFromPersona ? ' (from persona)' : ''}`,
+        `Random events: ${cfg.randomEventsEnabled ? 'on' : 'off'}, ${cfg.randomEvents.length} total`,
+        `Voice output: ${cfg.voiceOutput ? 'on' : 'off'}; sticker output: ${cfg.stickersOutput ? 'on' : 'off'}`,
+        `Injection mode: ${cfg.injectionMode} (${INJECTION_LIMITS[cfg.injectionMode]} chars)`,
+      ];
+      const g = getConfig();
+      const wl = g.allSessions ? 'all agents' : g.whitelist.length > 0 ? g.whitelist.join(', ') : 'none';
+      lines.push(`Plugin whitelist: ${wl} (explicit agent ids; editable only in openclaw.json)`);
+      lines.push(`Admission: allSessions=${g.allSessions ? 'on' : 'off'}, trustHostSender=${g.trustHostSender ? 'on' : 'off'}. With trustHostSender on, host-allowlisted senders are admitted automatically and do NOT appear in this list — absent here is expected, not a failure.`);
+      return ok(lines.join('\n'));
+    } catch (error) {
+      return fail(`Query failed: ${errText(error)}`);
+    }
+  }
+
   const configSet: AnyTool = {
-    name: 'psyche_config_set',
+    name: 'psyche_config',
     description: TOOL_DESCRIPTIONS.configSet,
     parameters: {
       type: 'object',
       properties: {
+        action: { type: 'string', enum: ['query', 'set'] },
         scope: { type: 'string', enum: ['agent', 'global'] },
         patch: { type: 'object', additionalProperties: true },
       },
-      required: ['patch'],
+      required: ['action'],
       additionalProperties: false,
     },
     async execute(_id, params) {
       try {
-        const cfg = getConfig();
         const agentId = authorizedAgentId();
         if (!agentId) return fail(NOT_WHITELISTED);
+        const action = String(params.action ?? '');
+        if (action === 'query') return renderConfigQuery();
+        if (action !== 'set') return fail('action must be "query" or "set". Example: { action: "set", patch: { personality: "calm" } }. No change was made.');
+        const cfg = getConfig();
         const { filtered, ignored, error } = validateConfigPatch(params.patch, MAX_TOOL_ENTRIES);
         if (error) return fail(error);
         const scope = params.scope === 'global' ? 'global' : 'agent';
@@ -407,48 +417,6 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
     },
   };
 
-  /* ---------------------------- psyche_config_query */
-  const configQuery: AnyTool = {
-    name: 'psyche_config_query',
-    description: TOOL_DESCRIPTIONS.configQuery,
-    parameters: { type: 'object', properties: {}, additionalProperties: false },
-    async execute() {
-      try {
-        const agent = await agentFor();
-        if (!agent) return fail(NOT_WHITELISTED);
-        const cfg = resolveForAgent(getConfig(), agent.state.overrides);
-        const core = cfg.core;
-        const big = core.personality;
-        const allZero = [big.openness, big.conscientiousness, big.extraversion, big.agreeableness, big.neuroticism]
-          .every((v) => Math.abs(v) < 1e-9);
-        const lines = [
-          `Timezone: ${cfg.timezone}`,
-          `Persona: ${cfg.personaLabel ? `${cfg.personaLabel} (a preset or reported persona — the vector below is defined, never inferred from the name)` : 'an unnamed Big-Five vector'}.`,
-          `Valid persona ids (lowercase English, use exactly ONE; display labels are not ids): ${PERSONA_IDS.join(', ')}.`,
-          `${profileLine(big)}${allZero ? ' All zeros = the balanced reference, a valid explicit choice — not an initialization error.' : ''}`,
-          `Emotion model: Plutchik 8 independent intensities (${EMOTION_IDS.join(', ')}); each ∈(0,1), coexistence allowed; wheel coupling κ=${core.affect.coupling.toFixed(2)}.`,
-          `Affect dynamics: coupling=${core.affect.coupling.toFixed(2)} · fast weight=${core.affect.fastWeight.toFixed(2)} · fast/slow ratio=${core.affect.fastRatio.toFixed(2)}/${core.affect.slowRatio.toFixed(1)} · gain=${core.affect.gain.toFixed(2)} · damp k=${core.affect.dampK.toFixed(2)} · waking drift/h=${core.affect.driftPerHour.toFixed(3)} · sleep recovery half-life=${core.affect.sleepRecoveryHalfLifeHours.toFixed(2)}h · mood recovery=${core.affect.moodRecovery.toFixed(2)} · drift gain=${core.affect.driftGain.toFixed(2)}.`,
-          `Emotion baselines/half-lives: ${EMOTION_IDS.map((id) => `${id} b=${core.dynamics[id].baseline.toFixed(3)} h=${core.dynamics[id].halfLifeHours.toFixed(2)}h`).join('; ')}`,
-          `Sleep (two-process): tauWake=${core.sleep.tauWake}h · tauSleep=${core.sleep.tauSleep}h · S∈[${core.sleep.floor},${core.sleep.ceiling}] · circadian ±${core.sleep.circadianAmplitude} · alert peak ${core.sleep.alertPeakHour.toFixed(2)}h`,
-          `Friction: half-life ${core.friction.halfLifeHours.toFixed(2)}h · saturation ${core.friction.saturationScale}`,
-          `Output metering (host): fatigue text ${cfg.outputRates.sleep.textPerChar}/char, voice ${cfg.outputRates.sleep.voicePerChar}/char · friction text ${cfg.outputRates.friction.textPerChar}/char, voice ${cfg.outputRates.friction.voicePerChar}/char`,
-          `Age: ${cfg.age === null ? 'unset (optional — no action needed)' : cfg.age + ' years'}${cfg.ageFromPersona ? ' (from persona)' : ''}`,
-          `Sex prior: ${cfg.sex === null ? 'unset (optional — no action needed)' : cfg.sex + ' (a weak group-level affect prior, NOT a persona, identity or role)'}${cfg.sexFromPersona ? ' (from persona)' : ''}`,
-          `Random events: ${cfg.randomEventsEnabled ? 'on' : 'off'}, ${cfg.randomEvents.length} total`,
-          `Voice output: ${cfg.voiceOutput ? 'on' : 'off'}; sticker output: ${cfg.stickersOutput ? 'on' : 'off'}`,
-          `Injection mode: ${cfg.injectionMode} (${INJECTION_LIMITS[cfg.injectionMode]} chars)`,
-        ];
-        const g = getConfig();
-        const wl = g.allSessions ? 'all agents' : g.whitelist.length > 0 ? g.whitelist.join(', ') : 'none';
-        lines.push(`Plugin whitelist: ${wl} (explicit agent ids; editable only in openclaw.json)`);
-        lines.push(`Admission: allSessions=${g.allSessions ? 'on' : 'off'}, trustHostSender=${g.trustHostSender ? 'on' : 'off'}. With trustHostSender on, host-allowlisted senders are admitted automatically and do NOT appear in this list — absent here is expected, not a failure.`);
-        return ok(lines.join('\n'));
-      } catch (error) {
-        return fail(`Query failed: ${errText(error)}`);
-      }
-    },
-  };
-
   /* ---------------------------- psyche_state_reset */
   const stateReset: AnyTool = {
     name: 'psyche_state_reset',
@@ -490,7 +458,7 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
     parameters: {
       type: 'object',
       properties: {
-        deltas: { type: 'object', additionalProperties: false, maxProperties: 3, description: 'Changed emotions only, each -1..1 (+ = stronger); at most 3 keys.', properties: emotionSchema },
+        deltas: { type: 'object', additionalProperties: false, maxProperties: 3, properties: emotionSchema },
       },
       required: ['deltas'],
       additionalProperties: false,
@@ -617,7 +585,7 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
       type: 'object',
       properties: {
         strategy: { type: 'string', enum: ['reappraisal', 'suppression'] },
-        strength: { type: 'number', minimum: 0, maximum: 1, description: 'Reappraisal attenuation 0..1; ignored for suppression.' },
+        strength: { type: 'number', minimum: 0, maximum: 1 },
       },
       required: ['strategy'],
       additionalProperties: false,
@@ -653,5 +621,5 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
     },
   };
 
-  return [scheduleSet, scheduleQuery, eventSet, eventQuery, configSet, configQuery, stateReset, feel, relation, regulation];
+  return [scheduleSet, eventSet, configSet, stateReset, feel, relation, regulation];
 }

@@ -9,7 +9,7 @@ import { clamp } from './utils.js';
 import {
   sanitizeScheduleItems, timeInZone, currentActivity, upcoming, formatItem,
 } from './schedule.js';
-import { EMOTION_NAMES } from './core/index.js';
+import { EMOTION_NAMES, EMOTION_IDS } from './core/index.js';
 import type { EmotionId } from './core/index.js';
 import { activeEvents } from './events.js';
 import {
@@ -39,8 +39,14 @@ export function energyIndex(sleepiness: unknown): number {
     : v >= 40 ? 5 : v >= 30 ? 6 : v >= 20 ? 7 : v >= 10 ? 8 : 9;
 }
 
-/** Display floor 🔴: below resting joy/trust/anticipation so idle agents show a baseline tint. */
-export const MOOD_DISPLAY_FLOOR = 0.12;
+/**
+ * Display floor 🔴: a deviation from one's OWN baseline, not an absolute
+ * intensity. Resting intensities sit exactly at their baselines, so an
+ * absolute floor systematically hid the low-baseline negative emotions
+ * (anger/fear/sadness/disgust ≈ 0.07–0.10) while always showing joy/trust.
+ * A deviation gate shows whichever emotion actually moved, in either direction.
+ */
+export const MOOD_DEVIATION_FLOOR = 0.04;
 
 const NAMES = EMOTION_NAMES as Readonly<Record<EmotionId, string>>;
 
@@ -53,26 +59,36 @@ function intensityBand(v: number): string {
 }
 
 /**
- * Top emotions whose core intensity exceeds the display floor, at most three.
- * Consumes core.intensities directly — no logits, no re-derivation, no percentages.
+ * Emotions whose intensity deviates most from the agent's OWN baseline, at
+ * most three. Consumes core.intensities directly — no logits, no re-derivation,
+ * no percentages. Deviation (not absolute intensity) decides what is shown, so
+ * a low-baseline negative emotion that actually moved is not hidden by a
+ * high-baseline positive one sitting quietly at rest.
  */
-export function moodPhrase(intensities: Readonly<Partial<Record<EmotionId, number>>>): string {
+export function moodPhrase(
+  intensities: Readonly<Partial<Record<EmotionId, number>>>,
+  baselines: Readonly<Partial<Record<EmotionId, number>>> = {},
+): string {
   const top = (Object.keys(intensities) as EmotionId[])
-    .map((id) => ({ id, intensity: Number(intensities[id]) || 0 }))
-    .filter((e) => e.intensity >= MOOD_DISPLAY_FLOOR)
-    .sort((a, b) => b.intensity - a.intensity)
+    .map((id) => {
+      const intensity = Number(intensities[id]) || 0;
+      const baseline = Number(baselines[id]) || 0;
+      return { id, intensity, deviation: intensity - baseline };
+    })
+    .filter((e) => Math.abs(e.deviation) >= MOOD_DEVIATION_FLOOR)
+    .sort((a, b) => Math.abs(b.deviation) - Math.abs(a.deviation))
     .slice(0, 3);
-  // A resting readout is not an empty one: unshown emotions sit near baseline.
-  if (top.length === 0) return 'no strong feeling active — unshown feelings are near their baseline, not absent';
+  if (top.length === 0) return 'no strong feeling active — all near baseline';
   return top.map((e) => `${NAMES[e.id]} ${intensityBand(e.intensity)}`).join(' · ');
 }
 
 export function moodLine(
   intensities: Readonly<Partial<Record<EmotionId, number>>>,
+  baselines: Readonly<Partial<Record<EmotionId, number>>> = {},
   mode: InjectionMode = 'standard',
 ): string {
   const rule = LINE_RULES[mode]?.mood ?? LINE_RULES.standard.mood;
-  return `${LABELS.mood} ${moodPhrase(intensities)}.${rule}`;
+  return `${LABELS.mood} ${moodPhrase(intensities, baselines)}.${rule}`;
 }
 
 /** Friction line: a soft description of the core's friction scalar. */
@@ -183,6 +199,11 @@ export function renderInjection(
     ? `${LABELS.schedule} ${upToday.map((u) => formatItem(u.item)).join('; ')}`
     : '';
 
+  // Baseline deviation, not absolute intensity, decides which emotions are
+  // shown. Each emotion is compared to the agent's own derived baseline.
+  const baselines = Object.fromEntries(
+    EMOTION_IDS.map((id) => [id, config.core.dynamics[id].baseline]),
+  );
   const sleepiness = output.displaySleepiness;
   const energy = energyLine(sleepiness, config.injectionMode);
   // Relational guidance is expression-layer only: it changes HOW the frozen
@@ -200,7 +221,7 @@ export function renderInjection(
   return buildInjection({
     guardText: DATA_GUARDS[config.injectionMode],
     contextText, eventsText, scheduleText,
-    moodText: moodLine(output.core.intensities, config.injectionMode),
+    moodText: moodLine(output.core.intensities, baselines, config.injectionMode),
     frictionText: frictionLine(output.core.state.friction, config.injectionMode),
     // Behavioral rules are protected; the other three lines are optional
     // style guidance and are dropped whole before the rules are touched.

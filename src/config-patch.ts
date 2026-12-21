@@ -1,5 +1,5 @@
 /**
- * Validation for `psyche_config_set` patches.
+ * Validation for `psyche_config` patches.
  *
  * Model fields use the core's names: personality / dynamics / affect / sleep /
  * friction. Direct state writes are not patch keys; mood changes go through
@@ -97,7 +97,7 @@ export function validateConfigPatch(raw: unknown, maxEntries = 50): ConfigPatchV
   if ('randomEvents' in filtered) {
     const events = filtered.randomEvents;
     if (!Array.isArray(events)) {
-      return { filtered, ignored, error: invalid('randomEvents', events, 'an array of events; use psyche_event_set to edit events') };
+      return { filtered, ignored, error: invalid('randomEvents', events, 'an array of events; use psyche_event action=set to edit events') };
     }
     if (events.length > maxEntries) {
       return { filtered, ignored, error: invalid('randomEvents', `${events.length} entries`, `at most ${maxEntries} events`) };

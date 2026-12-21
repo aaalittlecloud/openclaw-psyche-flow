@@ -56,7 +56,7 @@ a new value replaces the active one and only its resolved Big-Five vector reache
 does not touch current logits, slow phases, `S` or friction — existing state relaxes toward the new
 baseline. Every string persona has exactly **one lowercase English id**; Chinese names, multi-word
 spellings and display labels are not ids. The full closed list is exposed to the model through
-the bundled `psyche-flow` skill, `psyche_config_query` and validation errors.
+the bundled `psyche-flow` skill, `psyche_config action=query` and validation errors.
 
 - **Basic persona (18)** — six whole-vector presets below plus twelve adjective markers
   (`optimistic`, `calm`, `bold`, `gentle`, `curious`, `diligent`, `sociable`, `withdrawn`, `emotional`,
@@ -75,7 +75,7 @@ the bundled `psyche-flow` skill, `psyche_config_query` and validation errors.
 
 **Character personas are for reference only.** Setting a personality loads a Big-Five vector that
 re-derives model parameters; it does not generate "you are X" role-play text. The active label is
-visible only in the read-only `psyche_config_query` result; the injected block carries state readouts
+visible only in the read-only `psyche_config action=query` result; the injected block carries state readouts
 plus a Big-Five-derived temperament style hint. To role-play a character, give the agent a separate
 system prompt — this plugin only shapes inner-state dynamics. Personas are user-set presets, a
 reference, not a verified profile.

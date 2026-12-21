@@ -45,12 +45,11 @@ function runTool(f, name, params) {
   return run(f.byName(name), params);
 }
 
-test('createTools exposes exactly the ten tools with descriptions', () => {
+test('createTools exposes exactly the seven tools with descriptions', () => {
   const f = fixture();
   assert.deepEqual(f.tools.map((t) => t.name), [
-    'psyche_schedule_set', 'psyche_schedule_query', 'psyche_event_set', 'psyche_event_query',
-    'psyche_config_set', 'psyche_config_query', 'psyche_state_reset', 'psyche_feel',
-    'psyche_relation', 'psyche_regulation',
+    'psyche_schedule', 'psyche_event', 'psyche_config',
+    'psyche_state_reset', 'psyche_feel', 'psyche_relation', 'psyche_regulation',
   ]);
   for (const t of f.tools) assert.ok(t.description.length > 0, `${t.name} has a description`);
 });
@@ -100,27 +99,27 @@ test('psyche_feel filters unknown ids and empty deltas; caps at 3 applied', asyn
   assert.match(r.content[0].text, /3 emotion\(s\) changed/);
 });
 
-test('psyche_config_set rejects direct state writes and applies personality overrides', async () => {
+test('psyche_config rejects direct state writes and applies personality overrides', async () => {
   const f = fixture();
   // Direct state writes are not config fields: rejected as unknown keys.
-  assert.equal((await runTool(f, 'psyche_config_set', { patch: { sleepiness: 42 } })).details.ok, false);
-  const ok = await runTool(f, 'psyche_config_set', { patch: { personality: 'reactive', affect: { coupling: 0.3 } } });
+  assert.equal((await runTool(f, 'psyche_config', { action: 'set', patch: { sleepiness: 42 } })).details.ok, false);
+  const ok = await runTool(f, 'psyche_config', { action: 'set', patch: { personality: 'reactive', affect: { coupling: 0.3 } } });
   assert.equal(ok.details.ok, true);
   const s = await f.store.get('main');
   assert.equal(s.overrides.personality, 'reactive');
   assert.equal(s.overrides.affect.coupling, 0.3);
 });
 
-test('psyche_config_set rejects an unknown emotion id in dynamics', async () => {
+test('psyche_config rejects an unknown emotion id in dynamics', async () => {
   const f = fixture();
-  const r = await runTool(f, 'psyche_config_set', { patch: { dynamics: { contempt: { halfLifeHours: 2 } } } });
+  const r = await runTool(f, 'psyche_config', { action: 'set', patch: { dynamics: { contempt: { halfLifeHours: 2 } } } });
   assert.equal(r.details.ok, false);
   assert.match(r.content[0].text, /dynamics key/);
 });
 
-test('psyche_config_query reports the core model and resolved rates', async () => {
+test('psyche_config reports the core model and resolved rates', async () => {
   const f = fixture();
-  const r = await runTool(f, 'psyche_config_query');
+  const r = await runTool(f, 'psyche_config', { action: 'query' });
   assert.equal(r.details.ok, true);
   const text = r.content[0].text;
   assert.match(text, /Plutchik 8/);
@@ -133,7 +132,7 @@ test('psyche_config_query reports the core model and resolved rates', async () =
 test('config_query rounds half-lives so binary float tails never leak', async () => {
   // moderate produces raw values like 0.17450000000000002 and 3.9599999999999995.
   const f = fixture({ personality: 'moderate' });
-  const r = await runTool(f, 'psyche_config_query');
+  const r = await runTool(f, 'psyche_config', { action: 'query' });
   assert.equal(r.details.ok, true);
   const text = r.content[0].text;
   // Every printed half-life is `h=<number>h` or `half-life <number>h`, at most 2 decimals.
@@ -145,9 +144,9 @@ test('config_query rounds half-lives so binary float tails never leak', async ()
   assert.equal(text.includes('0000000'), false, 'no binary float tail anywhere');
 });
 
-test('psyche_schedule_set/query round-trip an agent schedule', async () => {
+test('psyche_schedule/query round-trip an agent schedule', async () => {
   const f = fixture();
-  const add = await runTool(f, 'psyche_schedule_set', {
+  const add = await runTool(f, 'psyche_schedule', {
     action: 'add',
     entries: [{ title: 'Rest', weekday: 1, start: '22:00', end: '23:00', kind: 'rest' }],
   });
@@ -156,15 +155,15 @@ test('psyche_schedule_set/query round-trip an agent schedule', async () => {
   const s = await f.store.get('main');
   assert.equal(s.scheduleItems.length, 1);
   assert.ok(s.scheduleItems[0].id);
-  const q = await runTool(f, 'psyche_schedule_query', { scope: 'agent', range: 'week' });
+  const q = await runTool(f, 'psyche_schedule', { action: 'query', scope: 'agent', range: 'week' });
   assert.equal(q.details.ok, true);
   assert.match(q.content[0].text, /Rest/);
   assert.match(q.content[0].text, /kind rest/, 'query exposes activity kind');
 });
 
-test('psyche_event_query exposes cooldownDays and exclusiveGroup', async () => {
+test('psyche_event query exposes cooldownDays and exclusiveGroup', async () => {
   const f = fixture();
-  const add = await runTool(f, 'psyche_event_set', {
+  const add = await runTool(f, 'psyche_event', {
     action: 'add',
     entries: [{
       name: 'Test event', text: 'x', cron: '0 12 * * *', probability: 0.5,
@@ -172,14 +171,14 @@ test('psyche_event_query exposes cooldownDays and exclusiveGroup', async () => {
     }],
   });
   assert.equal(add.details.ok, true);
-  const q = await runTool(f, 'psyche_event_query');
+  const q = await runTool(f, 'psyche_event', { action: 'query' });
   assert.match(q.content[0].text, /cooldown 3d/);
   assert.match(q.content[0].text, /group testgrp/);
 });
 
-test('psyche_config_query exposes timezone', async () => {
+test('psyche_config exposes timezone', async () => {
   const f = fixture();
-  const q = await runTool(f, 'psyche_config_query');
+  const q = await runTool(f, 'psyche_config', { action: 'query' });
   assert.match(q.content[0].text, /Timezone: UTC/);
 });
 
@@ -195,28 +194,28 @@ test('psyche_feel reports applied deltas without debug residue', async () => {
   assert.equal(text.includes('no noticeable change'), false);
 });
 
-test('psyche_schedule_set validates action and rejects an empty list', async () => {
+test('psyche_schedule validates action and rejects an empty list', async () => {
   const f = fixture();
-  assert.equal((await runTool(f, 'psyche_schedule_set', { action: 'bogus', entries: [] })).details.ok, false);
-  assert.equal((await runTool(f, 'psyche_schedule_set', { action: 'add', entries: [] })).details.ok, false);
+  assert.equal((await runTool(f, 'psyche_schedule', { action: 'bogus', entries: [] })).details.ok, false);
+  assert.equal((await runTool(f, 'psyche_schedule', { action: 'add', entries: [] })).details.ok, false);
 });
 
-test('psyche_event_set/query round-trip an event with Plutchik ids', async () => {
+test('psyche_event/query round-trip an event with Plutchik ids', async () => {
   const f = fixture();
-  const add = await runTool(f, 'psyche_event_set', {
+  const add = await runTool(f, 'psyche_event', {
     action: 'add',
     entries: [{ name: 'Good news', text: 'A small joy', cron: '0 9 * * *', emotionDelta: { anticipation: 0.5 } }],
   });
   assert.equal(add.details.ok, true);
-  const q = await runTool(f, 'psyche_event_query');
+  const q = await runTool(f, 'psyche_event', { action: 'query' });
   assert.equal(q.details.ok, true);
   assert.match(q.content[0].text, /Good news/);
   assert.match(q.content[0].text, /anticipation/);
 });
 
-test('psyche_event_set rejects an unknown emotion id', async () => {
+test('psyche_event rejects an unknown emotion id', async () => {
   const f = fixture();
-  const r = await runTool(f, 'psyche_event_set', {
+  const r = await runTool(f, 'psyche_event', {
     action: 'add',
     entries: [{ name: 'Bad', text: 'x', cron: '0 9 * * *', emotionDelta: { contempt: 0.5 } }],
   });

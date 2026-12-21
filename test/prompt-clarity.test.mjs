@@ -45,13 +45,13 @@ function fixture(over = {}) {
     },
     { agentId: 'main' },
   );
-  return tools.find((t) => t.name === 'psyche_config_query');
+  return tools.find((t) => t.name === 'psyche_config');
 }
 
 /* 1. An all-zero Big Five is reported as the balanced reference, not a fault. */
 test('config_query labels the balanced all-zero basic persona as valid', async () => {
   const tool = fixture({ whitelist: ['main'], personality: 'balanced' });
-  const result = await tool.execute('call-1', {});
+  const result = await tool.execute('call-1', { action: 'query' });
   const text = result.content[0].text;
   assert.match(text, /Big Five: O 0\.00/);
   assert.match(text, /balanced reference/i);
@@ -61,7 +61,7 @@ test('config_query labels the balanced all-zero basic persona as valid', async (
 /* 2. Whitelist output exposes the inheritance mechanism. */
 test('config_query explains host sender inheritance', async () => {
   const tool = fixture({ whitelist: ['main', 'fatblue', 'shoyo_hinata'], trustHostSender: true });
-  const result = await tool.execute('call-1', {});
+  const result = await tool.execute('call-1', { action: 'query' });
   const text = result.content[0].text;
   assert.match(text, /Plugin whitelist: main, fatblue, shoyo_hinata/);
   assert.match(text, /trustHostSender=on/);
@@ -116,7 +116,7 @@ test('injection states no scheduled activity without naming an entity', () => {
 
 /* 4. Tool descriptions are terse call contracts; mechanism detail lives in the skill. */
 test('tool descriptions stay terse and defer mechanism detail to the skill', () => {
-  assert.match(TOOL_DESCRIPTIONS.configQuery, /normal — not faults/i);
+  assert.match(TOOL_DESCRIPTIONS.configSet, /look odd but are normal/i);
   assert.match(TOOL_DESCRIPTIONS.configSet, /leaving age\/sex unset is normal/i);
   assert.match(TOOL_DESCRIPTIONS.configSet, /see the psyche-flow skill/i);
   assert.match(TOOL_DESCRIPTIONS.regulation, /not calling it is the correct default/i);
@@ -217,7 +217,7 @@ test('every valid persona id is visible in the skill, query result and validatio
     'the 565-char id list is not duplicated in the always-resident tool description');
 
   const tool = fixture({ whitelist: ['main'], timezone: 'UTC' });
-  const result = await tool.execute('call-1', {});
+  const result = await tool.execute('call-1', { action: 'query' });
   const text = result.content[0].text;
   for (const id of PERSONA_IDS) assert.match(text, new RegExp(`\\b${id}\\b`), `config_query lists ${id}`);
   assert.match(text, /use exactly ONE; display labels are not ids/i);

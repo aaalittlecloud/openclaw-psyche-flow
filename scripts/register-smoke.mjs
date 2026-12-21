@@ -89,8 +89,8 @@ console.log("keyedStores:", keyedStores.map((s) => `${s.namespace}/${s.maxEntrie
 
 const expectHooks = ["before_prompt_build", "agent_end"];
 const expectTools = [
-  "psyche_config_query", "psyche_config_set", "psyche_event_query", "psyche_event_set",
-  "psyche_feel", "psyche_schedule_query", "psyche_schedule_set", "psyche_state_reset",
+  "psyche_config", "psyche_event", "psyche_feel",
+  "psyche_schedule", "psyche_state_reset",
 ];
 const hooksOk = expectHooks.every((h) => hooks.some((x) => x.name === h));
 const toolsOk = expectTools.every((t) => names.includes(t));
@@ -137,11 +137,11 @@ try {
   );
   endOk = true;
 
-  // Tool smoke: actually call psyche_config_query, confirm execute returns ok.
-  const configQuery = tools.find((t) => t.name === "psyche_config_query");
-  const toolRes = await configQuery.execute("c1", {});
+  // Tool smoke: actually call psyche_config action=query, confirm execute returns ok.
+  const config = tools.find((t) => t.name === "psyche_config");
+  const toolRes = await config.execute("c1", { action: "query" });
   toolOk = !!(toolRes && toolRes.details && toolRes.details.ok === true);
-  console.log("tool psyche_config_query summary:", toolRes?.details?.summary);
+  console.log("tool psyche_config query summary:", toolRes?.details?.summary);
 
   // Command smoke: invoke /psyche and /psyche verbose, confirm both return text.
   const psyche = commands.find((c) => c.name === "psyche");
