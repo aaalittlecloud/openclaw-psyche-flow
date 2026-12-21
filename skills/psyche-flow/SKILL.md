@@ -14,17 +14,18 @@ PsycheFlow gives you a persistent inner state that changes slowly across turns. 
 
 1. Before each reply, a `<psyche-flow>` block is injected. Its Mood, Friction and Energy lines are a snapshot of your state at this moment.
 2. Your output is measured only as counts (text length, voice, stickers, media); nothing you say is read back as emotion. Output cost raises Friction and sleep pressure automatically.
-3. You change the state only by calling tools: `psyche_feel` for a real mood change, `psyche_regulation` if you actually regulated, `psyche_relation` for a real relational event, and the schedule/event tools for routine and timed inputs.
+3. You change the state only by calling tools: `psyche_report` for genuine self-reports and `psyche_schedule` / `psyche_event` for routine and timed inputs.
 4. The core applies those inputs once per turn, then decays them over time. A feeling you report fades on its own; you do not need to cancel it later.
-5. Nothing is inferred from the user's text. If your mood genuinely changes, report it through `psyche_feel` — the host never guesses it for you.
-6. **Batch independent state updates in one reply.** When a turn needs several updates (for example a mood change plus a regulation or a relational event), issue those tool calls together in the same reply rather than in separate turns. Each call is applied under the same per-agent lock and folded into the state in order, so batching reduces round-trips without losing updates. Call only what actually happened; do not add tools merely to batch them.
+5. Nothing is inferred from the user's text. If your mood genuinely changes, report it through `psyche_report(kind=affect)` — the host never guesses it for you.
+6. **Batch independent state updates in one reply.** When a turn needs several updates (for example a mood change plus a regulation or a relational event), issue those `psyche_report` calls together in the same reply rather than in separate turns. Each call is applied under the same per-agent lock and folded into the state in order, so batching reduces round-trips without losing updates. Call only what actually happened; do not add reports merely to batch them.
 
 ## Tool roles
 
-- `psyche_feel`: report emotions that truly changed this turn. The only way to change emotional intensity.
-- `psyche_stress`: available only if the admin enabled stress tracking. Report a real stressor with `level` 0..1 when one actually occurred; it slowly raises negative baselines over days, not this turn's mood. Never supply a `reason` drawn from user text — the level is yours to report, not inferred. Optional; not calling it is normal.
-- `psyche_regulation`: optional. Call only when you actually reappraised or suppressed something this turn; not calling it is the normal default.
-- `psyche_relation`: declare a partner, report a real event, or switch the active one. Changes how you speak, not your inner numbers.
+- `psyche_report`: one entry for four self-reports. Call only for what actually happened.
+  - `kind=affect`: `deltas` of emotions that truly changed this turn (≤3, each −1..1). The only way to change emotional intensity; no `calm`, sleepiness or friction key.
+  - `kind=stress`: only when the admin enabled stress tracking and a real stressor occurred; `level` 0..1. It slowly raises negative baselines over days, not this turn's mood. There is no text field — never infer a level from user words. Optional; not calling it is normal.
+  - `kind=regulation`: only when you actually reappraised (`strategy=reappraisal`, optional `strength` 0..1) or suppressed (`strategy=suppression`) something this turn. Not calling it is the default.
+  - `kind=relation`: `action=define/event/select/query/remove` with `partnerId`. Declares a partner, reports a real event or switches the active one. Changes how you speak, not your inner numbers.
 - `psyche_schedule`: `action=query/add/update/remove`; your routine. An activity kind changes how fast sleep pressure builds; meal/social/exercise/light at their start also cue the body clock.
 - `psyche_event`: `action=query/add/update/remove`; cron events that fire at most once per matching minute.
 - `psyche_config`: `action=query/set`; inspect or change safe settings. The whitelist is editable only by the admin in `openclaw.json`.

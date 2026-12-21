@@ -153,7 +153,7 @@ test('relationBehavior is silent without a partner and style-aware with one', ()
 
 test('all three tiers carry the core rules and none repeats the energy line', () => {
   for (const tier of ['lean', 'standard', 'max']) {
-    assert.match(BEHAVIOR[tier], /psyche_feel/);
+    assert.match(BEHAVIOR[tier], /psyche_report/);
     assert.match(DATA_GUARDS[tier], /data/i);
     assert.ok(!BEHAVIOR[tier].includes('Energy:'));
   }

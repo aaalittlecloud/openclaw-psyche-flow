@@ -3,7 +3,7 @@
  *
  * Model fields use the core's names: personality / dynamics / affect / sleep /
  * friction. Direct state writes are not patch keys; mood changes go through
- * `psyche_feel` and cron events. Deep numeric validation is delegated to the
+ * `psyche_report(kind=affect)` and cron events. Deep numeric validation is delegated to the
  * core's sanitizers at resolve time; here we enforce patch shape and ranges.
  */
 import { EMOTION_IDS, normalizeBigFive } from './core/index.js';

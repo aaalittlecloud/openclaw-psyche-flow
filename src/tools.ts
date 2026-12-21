@@ -451,97 +451,150 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
     },
   };
 
-  /* ---------------------------- psyche_feel */
-  const feel: AnyTool = {
-    name: 'psyche_feel',
-    description: TOOL_DESCRIPTIONS.feel,
+  /* ---------------------------- report: affect */
+  async function reportAffect(agentId: string, params: Record<string, unknown>): Promise<ToolResult> {
+    const deltas = cleanDeltas(params.deltas);
+    if (Object.keys(deltas).length === 0) return fail('No emotion delta was recorded. Supply at least one known emotion with a non-zero value in -1..1, e.g. { kind: "affect", deltas: { sadness: 0.3 } }. Do not call this tool if your mood did not actually change.');
+    return store.withAgentLock(agentId, async () => {
+      const st = await store.get(agentId);
+      const now = Date.now();
+      const outcome = applyTurn(st, getConfig(), now, [
+        { kind: 'affectDelta', at: now, deltas, source: 'self' },
+      ]);
+      st.core = outcome.state.core;
+      st.bridge = outcome.state.bridge;
+      // Report the submitted delta directions; display thresholds are not a
+      // reliable record of what was applied.
+      const applied = Object.entries(deltas)
+        .map(([id, value]) => `${EMOTION_NAMES[id as keyof typeof EMOTION_NAMES]} ${value > 0 ? '+' : ''}${value}`)
+        .join(', ');
+      await store.set(agentId, st);
+      return ok(`Recorded your inner state: ${outcome.output.core.applied} emotion(s) changed (${applied}).`);
+    });
+  }
+
+  /* ---------------------------- report: stress (opt-in allostatic load) */
+  async function reportStress(agentId: string, params: Record<string, unknown>): Promise<ToolResult> {
+    if (!getConfig().loadEnabled) return fail('Stress tracking is disabled. Ask the admin to enable loadEnabled in openclaw.json.');
+    const level = Number(params.level);
+    if (!Number.isFinite(level) || level < 0 || level > 1) {
+      return fail('level must be a number in 0..1. Do not report a stressor unless one actually occurred.');
+    }
+    const clean = Math.round(level * 1000) / 1000;
+    if (clean === 0) return fail('level is zero; no stressor to record.');
+    return store.withAgentLock(agentId, async () => {
+      const st = await store.get(agentId);
+      const now = Date.now();
+      // No free text is read: no reason field exists in the tool schema.
+      const outcome = applyTurn(st, getConfig(), now, [
+        { kind: 'stressDose', at: now, level: clean, source: 'self' },
+      ]);
+      st.core = outcome.state.core;
+      st.bridge = outcome.state.bridge;
+      diagnostics?.noteStressDose(agentId, clean, 'self', now);
+      await store.set(agentId, st);
+      const load = Math.round(Math.max(0, Math.min(1, Number(outcome.state.bridge?.load) || 0)) * 100) / 100;
+      return ok(`Recorded a stressor at level ${clean}; cumulative load is now ${load}. This shifts negative baselines slightly over the next days, not this turn's mood.`);
+    });
+  }
+
+  /* ---------------------------- report: relation */
+  async function reportRelation(agentId: string, params: Record<string, unknown>): Promise<ToolResult> {
+    const action = String(params.action ?? '');
+    if (action === 'query') {
+      const agent = await store.get(agentId);
+      const rt = agent.bridge ?? emptyBridgeRuntime();
+      const rels = rt.relations ?? {};
+      const lines = [`Relations (${Object.keys(rels).length}), active: ${rt.activePartnerId ?? 'none'}:`];
+      for (const r of Object.values(rels)) {
+        lines.push(`- ${r.partnerId} [${r.label}] model=${r.model} anxiety=${r.orientation.anxiety.toFixed(2)} avoidance=${r.orientation.avoidance.toFixed(2)} closeness=${r.closeness.toFixed(2)} interactions=${r.interactions}`);
+      }
+      if (Object.keys(rels).length === 0) lines.push('(No partners declared yet.)');
+      return ok(lines.join('\n'));
+    }
+    if (!['define', 'event', 'select', 'remove'].includes(action)) {
+      return fail('relation action must be "define", "event", "select", "query" or "remove". Use action="query" to list current partners.');
+    }
+    const partnerId = sanitizePartnerId(params.partnerId);
+    if (!partnerId) return fail('A valid partnerId is required (1-80 characters, not a prototype key) for define, event, select and remove. Use action="query" with no partnerId to list partners.');
+
+    let input: PsycheInput;
+    if (action === 'define') {
+      input = {
+        kind: 'relationDefine', partnerId,
+        ...(typeof params.label === 'string' ? { label: params.label } : {}),
+        ...(isRelationalModel(params.model) ? { model: params.model } : {}),
+        ...(params.anxiety !== undefined ? { anxiety: Number(params.anxiety) } : {}),
+        ...(params.avoidance !== undefined ? { avoidance: Number(params.avoidance) } : {}),
+      };
+    } else if (action === 'event') {
+      if (!isRelationalEvent(params.event)) {
+        return fail('event must be one of: support, presence, conflict, rejection, disclosure, affection. Report only an event that actually happened.');
+      }
+      input = {
+        kind: 'relationEvent', partnerId, type: params.event,
+        ...(params.intensity !== undefined ? { intensity: Number(params.intensity) } : {}),
+      };
+    } else if (action === 'select') {
+      input = { kind: 'relationSelect', partnerId };
+    } else {
+      input = { kind: 'relationRemove', partnerId };
+    }
+
+    // Every relational write goes through the single facade transition, like
+    // affect reports. It never writes core state directly.
+    return store.withAgentLock(agentId, async () => {
+      const st = await store.get(agentId);
+      const now = Date.now();
+      const outcome = applyTurn(st, getConfig(), now, [input]);
+      st.core = outcome.state.core;
+      st.bridge = outcome.state.bridge;
+      await store.set(agentId, st);
+      const summary = action === 'define' ? `Defined partner ${partnerId}.`
+        : action === 'event' ? `Recorded ${String(params.event)} from ${partnerId}.`
+        : action === 'select' ? `Now speaking with ${partnerId}.`
+        : `Forgot partner ${partnerId}.`;
+      return ok(summary);
+    });
+  }
+
+  /* ---------------------------- report: regulation */
+  async function reportRegulation(agentId: string, params: Record<string, unknown>): Promise<ToolResult> {
+    const strategy = String(params.strategy ?? '');
+    if (strategy !== 'reappraisal' && strategy !== 'suppression') {
+      return fail('strategy must be "reappraisal" or "suppression". Report it only if you actually used the strategy this turn; otherwise do not call this tool.');
+    }
+    const strength = strategy === 'reappraisal'
+      ? Math.max(0, Math.min(1, Number(params.strength ?? 0.5)))
+      : undefined;
+    const input: PsycheInput = strength === undefined
+      ? { kind: 'regulation', strategy }
+      : { kind: 'regulation', strategy, strength };
+    return store.withAgentLock(agentId, async () => {
+      const st = await store.get(agentId);
+      const now = Date.now();
+      const outcome = applyTurn(st, getConfig(), now, [input]);
+      st.core = outcome.state.core;
+      st.bridge = outcome.state.bridge;
+      await store.set(agentId, st);
+      return ok(strategy === 'reappraisal'
+        ? `Recorded reappraisal (strength ${strength}). It gates same-turn affect impulses when present; otherwise it eases the negative response already formed.`
+        : 'Recorded expression suppression. Your inner intensity is unchanged.');
+    });
+  }
+
+  /* ---------------------------- psyche_report: one entry for all self-reports */
+  const report: AnyTool = {
+    name: 'psyche_report',
+    description: TOOL_DESCRIPTIONS.report,
     parameters: {
       type: 'object',
       properties: {
+        kind: { type: 'string', enum: ['affect', 'stress', 'regulation', 'relation'] },
         deltas: { type: 'object', additionalProperties: false, maxProperties: 3, properties: emotionSchema },
-      },
-      required: ['deltas'],
-      additionalProperties: false,
-    },
-    async execute(_id, params) {
-      try {
-        const agentId = authorizedAgentId();
-        if (!agentId) return fail(NOT_WHITELISTED);
-        const deltas = cleanDeltas(params.deltas);
-        if (Object.keys(deltas).length === 0) return fail('No emotion delta was recorded. Supply at least one known emotion with a non-zero value in -1..1, e.g. { sadness: 0.3 }. Do not call this tool if your mood did not actually change.');
-        return store.withAgentLock(agentId, async () => {
-          const st = await store.get(agentId);
-          const now = Date.now();
-          const outcome = applyTurn(st, getConfig(), now, [
-            { kind: 'affectDelta', at: now, deltas, source: 'self' },
-          ]);
-          st.core = outcome.state.core;
-          st.bridge = outcome.state.bridge;
-          // Report the submitted delta directions; display thresholds are not a
-          // reliable record of what was applied.
-          const applied = Object.entries(deltas)
-            .map(([id, value]) => `${EMOTION_NAMES[id as keyof typeof EMOTION_NAMES]} ${value > 0 ? '+' : ''}${value}`)
-            .join(', ');
-          await store.set(agentId, st);
-          return ok(`Recorded your inner state: ${outcome.output.core.applied} emotion(s) changed (${applied}).`);
-        });
-      } catch (error) {
-        return fail(`Could not record inner state: ${errText(error)}`);
-      }
-    },
-  };
-
-  /* ---------------------------- psyche_stress (opt-in allostatic load) */
-  const stress: AnyTool = {
-    name: 'psyche_stress',
-    description: TOOL_DESCRIPTIONS.stress,
-    parameters: {
-      type: 'object',
-      properties: {
         level: { type: 'number', minimum: 0, maximum: 1 },
-        reason: { type: 'string' },
-      },
-      required: ['level'],
-      additionalProperties: false,
-    },
-    async execute(_id, params) {
-      try {
-        const agentId = authorizedAgentId();
-        if (!agentId) return fail(NOT_WHITELISTED);
-        if (!getConfig().loadEnabled) return fail('Stress tracking is disabled. Ask the admin to enable loadEnabled in openclaw.json.');
-        const level = Number(params.level);
-        if (!Number.isFinite(level) || level < 0 || level > 1) {
-          return fail('level must be a number in 0..1. Do not call this tool unless a real stressor occurred.');
-        }
-        const clean = Math.round(level * 1000) / 1000;
-        if (clean === 0) return fail('level is zero; no stressor to record.');
-        return store.withAgentLock(agentId, async () => {
-          const st = await store.get(agentId);
-          const now = Date.now();
-          // reason is deliberately NOT read: no text enters the state model.
-          const outcome = applyTurn(st, getConfig(), now, [
-            { kind: 'stressDose', at: now, level: clean, source: 'self' },
-          ]);
-          st.core = outcome.state.core;
-          st.bridge = outcome.state.bridge;
-          diagnostics?.noteStressDose(agentId, clean, 'self', now);
-          await store.set(agentId, st);
-          const load = Math.round(Math.max(0, Math.min(1, Number(outcome.state.bridge?.load) || 0)) * 100) / 100;
-          return ok(`Recorded a stressor at level ${clean}; cumulative load is now ${load}. This shifts negative baselines slightly over the next days, not this turn's mood.`);
-        });
-      } catch (error) {
-        return fail(`Could not record stressor: ${errText(error)}`);
-      }
-    },
-  };
-
-  /* ---------------------------- psyche_relation */
-  const relation: AnyTool = {
-    name: 'psyche_relation',
-    description: TOOL_DESCRIPTIONS.relation,
-    parameters: {
-      type: 'object',
-      properties: {
+        strategy: { type: 'string', enum: ['reappraisal', 'suppression'] },
+        strength: { type: 'number', minimum: 0, maximum: 1 },
         action: { type: 'string', enum: ['define', 'event', 'select', 'query', 'remove'] },
         partnerId: { type: 'string' },
         label: { type: 'string' },
@@ -551,119 +604,24 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
         event: { type: 'string', enum: ['support', 'presence', 'conflict', 'rejection', 'disclosure', 'affection'] },
         intensity: { type: 'number', minimum: 0, maximum: 1 },
       },
-      required: ['action'],
+      required: ['kind'],
       additionalProperties: false,
     },
     async execute(_id, params) {
       try {
         const agentId = authorizedAgentId();
         if (!agentId) return fail(NOT_WHITELISTED);
-        const action = String(params.action ?? '');
-        if (action === 'query') {
-          const agent = await agentFor();
-          if (!agent) return fail(NOT_WHITELISTED);
-          const rt = agent.state.bridge ?? emptyBridgeRuntime();
-          const rels = rt.relations ?? {};
-          const lines = [`Relations (${Object.keys(rels).length}), active: ${rt.activePartnerId ?? 'none'}:`];
-          for (const r of Object.values(rels)) {
-            lines.push(`- ${r.partnerId} [${r.label}] model=${r.model} anxiety=${r.orientation.anxiety.toFixed(2)} avoidance=${r.orientation.avoidance.toFixed(2)} closeness=${r.closeness.toFixed(2)} interactions=${r.interactions}`);
-          }
-          if (Object.keys(rels).length === 0) lines.push('(No partners declared yet.)');
-          return ok(lines.join('\n'));
-        }
-        if (!['define', 'event', 'select', 'remove'].includes(action)) {
-          return fail('action must be "define", "event", "select", "query" or "remove". Use action="query" to list current partners.');
-        }
-        const partnerId = sanitizePartnerId(params.partnerId);
-        if (!partnerId) return fail('A valid partnerId is required (1-80 characters, not a prototype key) for define, event, select and remove. Use action="query" with no partnerId to list partners.');
-
-        let input: PsycheInput;
-        if (action === 'define') {
-          input = {
-            kind: 'relationDefine', partnerId,
-            ...(typeof params.label === 'string' ? { label: params.label } : {}),
-            ...(isRelationalModel(params.model) ? { model: params.model } : {}),
-            ...(params.anxiety !== undefined ? { anxiety: Number(params.anxiety) } : {}),
-            ...(params.avoidance !== undefined ? { avoidance: Number(params.avoidance) } : {}),
-          };
-        } else if (action === 'event') {
-          if (!isRelationalEvent(params.event)) {
-            return fail('event must be one of: support, presence, conflict, rejection, disclosure, affection. Report only an event that actually happened.');
-          }
-          input = {
-            kind: 'relationEvent', partnerId, type: params.event,
-            ...(params.intensity !== undefined ? { intensity: Number(params.intensity) } : {}),
-          };
-        } else if (action === 'select') {
-          input = { kind: 'relationSelect', partnerId };
-        } else {
-          input = { kind: 'relationRemove', partnerId };
-        }
-
-        // Every relational write goes through the single facade transition,
-        // exactly like psyche_feel. It never writes core state directly.
-        return store.withAgentLock(agentId, async () => {
-          const st = await store.get(agentId);
-          const now = Date.now();
-          const outcome = applyTurn(st, getConfig(), now, [input]);
-          st.core = outcome.state.core;
-          st.bridge = outcome.state.bridge;
-          await store.set(agentId, st);
-          const summary = action === 'define' ? `Defined partner ${partnerId}.`
-            : action === 'event' ? `Recorded ${String(params.event)} from ${partnerId}.`
-            : action === 'select' ? `Now speaking with ${partnerId}.`
-            : `Forgot partner ${partnerId}.`;
-          return ok(summary);
-        });
+        const kind = String(params.kind ?? '');
+        if (kind === 'affect') return reportAffect(agentId, params);
+        if (kind === 'stress') return reportStress(agentId, params);
+        if (kind === 'regulation') return reportRegulation(agentId, params);
+        if (kind === 'relation') return reportRelation(agentId, params);
+        return fail('kind must be "affect", "stress", "regulation" or "relation". Example: { kind: "affect", deltas: { joy: 0.3 } }. No change was made.');
       } catch (error) {
-        return fail(`Relation operation failed: ${errText(error)}`);
+        return fail(`Report failed: ${errText(error)}`);
       }
     },
   };
 
-  /* ---------------------------- psyche_regulation */
-  const regulation: AnyTool = {
-    name: 'psyche_regulation',
-    description: TOOL_DESCRIPTIONS.regulation,
-    parameters: {
-      type: 'object',
-      properties: {
-        strategy: { type: 'string', enum: ['reappraisal', 'suppression'] },
-        strength: { type: 'number', minimum: 0, maximum: 1 },
-      },
-      required: ['strategy'],
-      additionalProperties: false,
-    },
-    async execute(_id, params) {
-      try {
-        const agentId = authorizedAgentId();
-        if (!agentId) return fail(NOT_WHITELISTED);
-        const strategy = String(params.strategy ?? '');
-        if (strategy !== 'reappraisal' && strategy !== 'suppression') {
-          return fail('strategy must be "reappraisal" or "suppression". Call this tool only if you actually used the strategy this turn; otherwise do not call it.');
-        }
-        const strength = strategy === 'reappraisal'
-          ? Math.max(0, Math.min(1, Number(params.strength ?? 0.5)))
-          : undefined;
-        const input: PsycheInput = strength === undefined
-          ? { kind: 'regulation', strategy }
-          : { kind: 'regulation', strategy, strength };
-        return store.withAgentLock(agentId, async () => {
-          const st = await store.get(agentId);
-          const now = Date.now();
-          const outcome = applyTurn(st, getConfig(), now, [input]);
-          st.core = outcome.state.core;
-          st.bridge = outcome.state.bridge;
-          await store.set(agentId, st);
-          return ok(strategy === 'reappraisal'
-            ? `Recorded reappraisal (strength ${strength}). It gates same-turn affect impulses when present; otherwise it eases the negative response already formed.`
-            : 'Recorded expression suppression. Your inner intensity is unchanged.');
-        });
-      } catch (error) {
-        return fail(`Could not record regulation: ${errText(error)}`);
-      }
-    },
-  };
-
-  return [scheduleSet, eventSet, configSet, stateReset, feel, stress, relation, regulation];
+  return [scheduleSet, eventSet, configSet, stateReset, report];
 }

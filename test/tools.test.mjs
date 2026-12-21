@@ -45,13 +45,22 @@ function runTool(f, name, params) {
   return run(f.byName(name), params);
 }
 
-test('createTools exposes exactly the eight tools with descriptions', () => {
+test('createTools exposes exactly the five tools with descriptions', () => {
   const f = fixture();
   assert.deepEqual(f.tools.map((t) => t.name), [
-    'psyche_schedule', 'psyche_event', 'psyche_config',
-    'psyche_state_reset', 'psyche_feel', 'psyche_stress', 'psyche_relation', 'psyche_regulation',
+    'psyche_schedule', 'psyche_event', 'psyche_config', 'psyche_state_reset', 'psyche_report',
   ]);
   for (const t of f.tools) assert.ok(t.description.length > 0, `${t.name} has a description`);
+});
+
+test('psyche_report rejects an unknown kind without changing state', async () => {
+  const f = fixture();
+  const before = await f.store.get('main');
+  const result = await runTool(f, 'psyche_report', { kind: 'bogus' });
+  assert.equal(result.details.ok, false);
+  assert.match(result.content[0].text, /kind must be/);
+  const after = await f.store.get('main');
+  assert.equal(after.core.logits.joy, before.core.logits.joy);
 });
 
 test('tools fail closed for a non-whitelisted agent', async () => {
@@ -67,20 +76,20 @@ test('tools fail closed for a non-whitelisted agent', async () => {
     { agentId: 'bob' },
   );
   for (const tool of tools) {
-    const result = await tool.execute('c', tool.name === 'psyche_feel' ? { deltas: { joy: 0.5 } } : {});
+    const result = await tool.execute('c', tool.name === 'psyche_report' ? { kind: 'affect', deltas: { joy: 0.5 } } : {});
     assert.equal(result.details.ok, false, `${tool.name} rejects bob`);
     assert.match(result.content[0].text, /whitelist/i);
   }
 });
 
-test('psyche_feel applies mood deltas through the facade and auto-eases the opposite', async () => {
+test('affect report applies mood deltas through the facade and auto-eases the opposite', async () => {
   const f = fixture();
   const before = await f.store.get('main');
   assert.equal(before.version, 4);
   // Snapshot values: the store reuses the cached object, so capture scalars first.
   const joyBefore = before.core.logits.joy;
   const sadnessBefore = before.core.logits.sadness;
-  const result = await runTool(f, 'psyche_feel', { deltas: { joy: 1 } });
+  const result = await runTool(f, 'psyche_report', { kind: 'affect', deltas: { joy: 1 } });
   assert.equal(result.details.ok, true);
   const after = await f.store.get('main');
   // joy logit lifted, sadness (opposite on wheel) suppressed
@@ -88,13 +97,13 @@ test('psyche_feel applies mood deltas through the facade and auto-eases the oppo
   assert.ok(after.core.logits.sadness < sadnessBefore);
 });
 
-test('psyche_feel filters unknown ids and empty deltas; caps at 3 applied', async () => {
+test('affect report filters unknown ids and empty deltas; caps at 3 applied', async () => {
   const f = fixture();
-  assert.equal((await runTool(f, 'psyche_feel', { deltas: { calm: 0.5 } })).details.ok, false);
-  assert.equal((await runTool(f, 'psyche_feel', { deltas: { joy: 0 } })).details.ok, false);
+  assert.equal((await runTool(f, 'psyche_report', { kind: 'affect', deltas: { calm: 0.5 } })).details.ok, false);
+  assert.equal((await runTool(f, 'psyche_report', { kind: 'affect', deltas: { joy: 0 } })).details.ok, false);
   // Four keys are accepted but only the strongest three are applied (core global cap).
   const four = Object.fromEntries(EMOTION_IDS.slice(0, 4).map((id) => [id, 0.5]));
-  const r = await runTool(f, 'psyche_feel', { deltas: four });
+  const r = await runTool(f, 'psyche_report', { kind: 'affect', deltas: four });
   assert.equal(r.details.ok, true);
   assert.match(r.content[0].text, /3 emotion\(s\) changed/);
 });
@@ -182,9 +191,9 @@ test('psyche_config exposes timezone', async () => {
   assert.match(q.content[0].text, /Timezone: UTC/);
 });
 
-test('psyche_feel reports applied deltas without debug residue', async () => {
+test('affect report reports applied deltas without debug residue', async () => {
   const f = fixture();
-  const r = await runTool(f, 'psyche_feel', { deltas: { joy: 0.3, fear: -0.2 } });
+  const r = await runTool(f, 'psyche_report', { kind: 'affect', deltas: { joy: 0.3, fear: -0.2 } });
   assert.equal(r.details.ok, true);
   const text = r.content[0].text;
   assert.match(text, /2 emotion\(s\) changed/);
@@ -223,12 +232,12 @@ test('psyche_event rejects an unknown emotion id', async () => {
   assert.match(r.content[0].text, /Unknown emotionDelta key/);
 });
 
-test('psyche_relation defines, reports, queries and forgets a partner through the facade', async () => {
+test('relation report defines, reports, queries and forgets a partner through the facade', async () => {
   const f = fixture();
-  const bad = await runTool(f, 'psyche_relation', { action: 'define', partnerId: '__proto__' });
+  const bad = await runTool(f, 'psyche_report', { kind: 'relation', action: 'define', partnerId: '__proto__' });
   assert.equal(bad.details.ok, false, 'prototype keys are rejected');
 
-  const defined = await runTool(f, 'psyche_relation', {
+  const defined = await runTool(f, 'psyche_report', { kind: 'relation',
     action: 'define', partnerId: 'alice', label: 'romantic', anxiety: 0.6, avoidance: 0.2,
   });
   assert.equal(defined.details.ok, true);
@@ -237,7 +246,7 @@ test('psyche_relation defines, reports, queries and forgets a partner through th
   assert.equal(st.bridge.relations.alice.orientation.anxiety, 0.6);
   assert.equal(st.bridge.activePartnerId, 'alice');
 
-  const event = await runTool(f, 'psyche_relation', {
+  const event = await runTool(f, 'psyche_report', { kind: 'relation',
     action: 'event', partnerId: 'alice', event: 'disclosure',
   });
   assert.equal(event.details.ok, true);
@@ -245,28 +254,28 @@ test('psyche_relation defines, reports, queries and forgets a partner through th
   assert.ok(st.bridge.relations.alice.closeness > 0, 'reciprocal disclosure builds closeness');
   assert.equal(st.bridge.relations.alice.interactions, 1);
 
-  const query = await runTool(f, 'psyche_relation', { action: 'query' });
+  const query = await runTool(f, 'psyche_report', { kind: 'relation', action: 'query' });
   assert.match(query.content[0].text, /alice/);
   assert.match(query.content[0].text, /communal/);
 
-  const removed = await runTool(f, 'psyche_relation', { action: 'remove', partnerId: 'alice' });
+  const removed = await runTool(f, 'psyche_report', { kind: 'relation', action: 'remove', partnerId: 'alice' });
   assert.equal(removed.details.ok, true);
   st = await f.store.get('main');
   assert.equal(st.bridge.relations.alice, undefined);
   assert.equal(st.bridge.activePartnerId, null);
 });
 
-test('psyche_regulation records reappraisal and suppression through the facade', async () => {
+test('regulation report records reappraisal and suppression through the facade', async () => {
   const f = fixture();
-  const bad = await runTool(f, 'psyche_regulation', { strategy: 'bogus' });
+  const bad = await runTool(f, 'psyche_report', { kind: 'regulation', strategy: 'bogus' });
   assert.equal(bad.details.ok, false, 'unknown strategy rejected');
 
-  const reap = await runTool(f, 'psyche_regulation', { strategy: 'reappraisal', strength: 0.7 });
+  const reap = await runTool(f, 'psyche_report', { kind: 'regulation', strategy: 'reappraisal', strength: 0.7 });
   assert.equal(reap.details.ok, true);
   assert.match(reap.content[0].text, /gates same-turn affect impulses when present/);
   assert.match(reap.content[0].text, /otherwise it eases the negative response/);
 
-  const sup = await runTool(f, 'psyche_regulation', { strategy: 'suppression' });
+  const sup = await runTool(f, 'psyche_report', { kind: 'regulation', strategy: 'suppression' });
   assert.equal(sup.details.ok, true);
   assert.match(sup.content[0].text, /unchanged/, 'suppression leaves inner state alone');
 });

@@ -333,7 +333,7 @@ export function validateEventEntry(raw: unknown, partial: boolean): ValidateEven
       problems.push('emotionDelta must be an object');
     } else {
       const entries = Object.entries(e.emotionDelta as Record<string, unknown>);
-      if (entries.length > 3) problems.push('emotionDelta must have at most 3 emotions (same limit as psyche_feel)');
+      if (entries.length > 3) problems.push('emotionDelta must have at most 3 emotions (same limit as affect reports)');
       for (const [k, v] of entries) {
         if (!(EMOTION_IDS as readonly string[]).includes(k)) problems.push(`Unknown emotionDelta key "${k}"`);
         else if (typeof v !== 'number' || !Number.isFinite(v)) problems.push(`emotionDelta.${k} must be a number`);

@@ -9,10 +9,7 @@
       "psyche_event",
       "psyche_config",
       "psyche_state_reset",
-      "psyche_feel",
-      "psyche_stress",
-      "psyche_relation",
-      "psyche_regulation"
+      "psyche_report"
     ]
   },
   "activation": {
@@ -39,7 +36,7 @@
       "loadEnabled": {
         "type": "boolean",
         "default": false,
-        "description": "Admin-only: enable the psyche_stress tool and cumulative allostatic stress load. Stress slowly raises negative baselines/reactivity over days; no text is read. Global only; the model cannot change it."
+        "description": "Admin-only: enable stress reports and cumulative allostatic stress load in psyche_report. Stress slowly raises negative baselines/reactivity over days; no text is read. Global only; the model cannot change it."
       },
       "whitelist": {
         "type": "array",

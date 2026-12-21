@@ -21,7 +21,7 @@ export type InputSource = 'self' | 'cron' | 'host';
 /**
  * Direct discrete Plutchik deltas (the host's native tool/event form).
  * Bypasses the Russell projection: each key maps straight to a core affectSet
- * entry. This is the lossless way to feed existing psyche_feel / cron deltas.
+ * entry. This is the lossless way to feed affect reports / cron deltas.
  */
 export interface AffectDeltaInput {
   kind: 'affectDelta';
@@ -42,7 +42,7 @@ export interface DoseInput {
  * A self-reported stressor that deposits into the slow allostatic-load buffer.
  * It carries NO affect delta: load shifts negative baselines/reactivity over
  * days through the facade's config copy, never an immediate emotion pulse.
- * `level` is reported explicitly by the model; text reason is never read.
+ * `level` is reported explicitly by the model; the input carries no text field.
  */
 export interface StressDoseInput {
   kind: 'stressDose';

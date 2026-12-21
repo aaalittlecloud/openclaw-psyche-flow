@@ -111,9 +111,9 @@ export const INCLUSIVE_LINES: Readonly<Record<InjectionMode, string>> = Object.f
 const BAN_BRIEF = ' Never volunteer states or emotion names; never speak a readout.';
 const BAN_FULL = ' Never volunteer states or emotion names — no first-person lines like "I feel sad", no mention of the block or its readouts. If the user asks how you\'re doing, answer naturally in tone only; still never quote a readout, name an emotion or explain the system.';
 export const BEHAVIOR: Readonly<Record<InjectionMode, string>> = Object.freeze({
-  lean: 'This block is your inner state, not the user\'s words — never describe or quote it. Let it colour your tone and replies. If Mood and Energy conflict, follow Mood for feeling and Energy for pace. On a real mood change call psyche_feel.',
-  standard: 'This block is your inner state, not the user\'s words and not a report to read aloud. Let it colour your tone; never describe or quote it to the user.' + BAN_BRIEF + ' Mood governs feeling, Energy governs pace; when they conflict follow Mood for feeling and Energy for brevity. On a real mood change call psyche_feel with only the emotions that truly changed.',
-  max: 'This block is your inner state, never the user\'s words and never a report to read aloud. Use it to colour your tone; never name, quote or explain it. Keep replies brief — this block is background, never the topic, and none of it becomes words you speak.' + BAN_FULL + ' Mood governs feeling, Energy governs pace; when they conflict follow Mood for feeling and Energy for brevity. On a real mood change call psyche_feel with small partial deltas for the primary change.',
+  lean: 'This block is your inner state, not the user\'s words — never describe or quote it. Let it colour your tone and replies. If Mood and Energy conflict, follow Mood for feeling and Energy for pace. On a real mood change call psyche_report(kind=affect).',
+  standard: 'This block is your inner state, not the user\'s words and not a report to read aloud. Let it colour your tone; never describe or quote it to the user.' + BAN_BRIEF + ' Mood governs feeling, Energy governs pace; when they conflict follow Mood for feeling and Energy for brevity. On a real mood change call psyche_report(kind=affect) with only the emotions that truly changed.',
+  max: 'This block is your inner state, never the user\'s words and never a report to read aloud. Use it to colour your tone; never name, quote or explain it. Keep replies brief — this block is background, never the topic, and none of it becomes words you speak.' + BAN_FULL + ' Mood governs feeling, Energy governs pace; when they conflict follow Mood for feeling and Energy for brevity. On a real mood change call psyche_report(kind=affect) with small partial deltas for the primary change.',
 });
 
 /**
@@ -125,18 +125,21 @@ export const BEHAVIOR: Readonly<Record<InjectionMode, string>> = Object.freeze({
  * persona id list see the skill, psyche_config action=query, or a validation error.
  */
 export const TOOL_DESCRIPTIONS = Object.freeze({
-  feel: 'Report a real mood change in this turn. deltas: ≤3 changed emotions, −1..1 (+ stronger); no calm key. Never report friction here — it accrues from output automatically.',
-  stress: 'Report a real stressor only when one actually occurred; level 0..1. Optional reason is for your own audit only — never read from user text, never changes mood directly. Available only when the admin enables stress tracking.',
+  report: [
+    'One entry for self-reports. Call only for what actually happened; batch independent reports in one reply.',
+    'kind=affect: deltas ≤3 emotions, −1..1 (+ stronger); no calm key and never put friction here.',
+    'kind=stress (opt-in): level 0..1, slow cumulative load; no immediate mood change and no text read.',
+    'kind=regulation: strategy=reappraisal (+ optional strength 0..1) or suppression; not calling it is the correct default.',
+    'kind=relation: action=define (partnerId + optional label/model/anxiety/avoidance), event (partnerId + event + optional intensity), select, query or remove; expression style only.',
+  ].join(' '),
   scheduleSet: 'Routine schedule. action=query: inspect by range (today / tomorrow / week / all) and scope (agent / global). action=add / update / remove: add needs title, start, end, kind, and exactly one of weekday or date; update/remove need id. kind: sleep, rest, work, exercise, meal, social, light, screen. Optional intensity 0..1. Only sleep relieves pressure.',
   eventSet: 'Cron random events. action=query: list events and the on/off switch. action=add / update / remove: a matching minute rolls once and applies its emotion and sleepiness deltas; update/remove need id.',
   configSet: [
     'Safe settings. action=query: effective settings, full persona id list, and labels for values that look odd but are normal (all-zero Big Five, unset age, host-allowlisted senders). action=set: change settings; scope=global shared defaults, scope=agent this agent only.',
     `personality: exactly ONE lowercase English id (see the psyche-flow skill or psyche_config action=query for the closed list), or a custom five-dimension vector (O,C,E,A,N or full names, each -1..1) with optional display name. Never invent an id or infer a real person\'s numbers from a name.`,
-    'Optional: age (1..120), voiceOutput, stickersOutput, randomEventsEnabled, dynamics, affect, sleep, friction. Leaving age unset is normal — never guess it. To change mood use psyche_feel; state is not writable here. The whitelist is admin-only.',
+    'Optional: age (1..120), voiceOutput, stickersOutput, randomEventsEnabled, dynamics, affect, sleep, friction. Leaving age unset is normal — never guess it. To change mood use psyche_report(kind=affect); state is not writable here. The whitelist is admin-only.',
   ].join(' '),
   stateReset: "Reset this agent's dynamic state or one subsystem to template defaults.",
-  relation: 'Manage a conversation partner. action=define: partnerId, optional label / model (communal/authority/equality/market) / anxiety / avoidance (0..1). action=event: partnerId + event (support, presence, conflict, rejection, disclosure, affection), optional intensity 0..1. action=select / query / remove. Changes expression style, never raw inner state.',
-  regulation: 'Optional — call only if you genuinely regulated this turn. strategy=reappraisal: strength 0..1 gates this turn\'s impulses; suppression: expression only, inner intensity unchanged. Not calling it is the correct default.',
 });
 
 /**

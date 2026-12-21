@@ -35,7 +35,7 @@ export interface SignalCounters {
   recent: SignalRecord[];
 }
 
-/** One auditable stress dose. No reason text, no identity — only magnitude. */
+/** One auditable stress dose. No text, no identity — only magnitude. */
 export interface StressRecord {
   at: number;
   /** Reported level in [0,1]. */

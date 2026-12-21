@@ -233,7 +233,7 @@ export default definePluginEntry({
         { optional: false },
       );
       api.registerCommand(createPsycheCommand({ store, getConfig: () => config, diagnostics }) as never);
-      log.info("registration complete: bridge facade with relational gate, eight tools and /psyche ready");
+      log.info("registration complete: bridge facade with relational gate, five tools and /psyche ready");
     } catch (error) {
       log.error(`registration failed; plugin stays dormant: ${errText(error)}`);
     }

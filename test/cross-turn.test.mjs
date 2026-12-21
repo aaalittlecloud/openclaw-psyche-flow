@@ -41,7 +41,7 @@ test('reappraisal gate alone has no state write; recovery event is the cross-tur
 
 /* ------------------------------------------- bridge: cross-turn reappraisal */
 
-test('a separate psyche_regulation call still lowers the mood it targets', () => {
+test('a separate regulation report still lowers the mood it targets', () => {
   const t0 = 0;
   const t1 = t0 + 60_000;
   const stressed = advance({

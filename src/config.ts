@@ -45,7 +45,7 @@ export const DEFAULTS = deepFreeze({
   stickersOutput: false,
   /** Off by default: opt-in structural host-outcome signals (tool/delivery success/failure). */
   hostSignalsEnabled: false,
-  /** Off by default: opt-in cumulative allostatic stress load (psyche_stress tool). */
+  /** Off by default: opt-in cumulative allostatic stress load (psyche_report kind=stress). */
   loadEnabled: false,
   randomEventsEnabled: true,
   randomEvents: [
@@ -85,7 +85,7 @@ export interface ResolvedConfig {
   stickersOutput: boolean;
   /** Opt-in: translate host tool/delivery outcome facts into gentle affect signals. */
   hostSignalsEnabled: boolean;
-  /** Opt-in: enable the psyche_stress tool and cumulative allostatic load. */
+  /** Opt-in: enable stress reports and cumulative allostatic load. */
   loadEnabled: boolean;
   scheduleItems: ScheduleItem[];
   randomEventsEnabled: boolean;

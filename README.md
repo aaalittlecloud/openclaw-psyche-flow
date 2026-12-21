@@ -7,7 +7,7 @@ the agent itself through model tools. A zero-dependency scientific core owns the
 bridge is the only input path; rendering consumes a single frozen snapshot. There is no second set of
 mathematics in the host layer.
 
-> **Version 3.5.0 · state schema v4.** Eight independent Plutchik intensities on a Russell
+> **Version 3.6.0 · state schema v4.** Eight independent Plutchik intensities on a Russell
 > valence–arousal plane, biphasic decay, two-process sleep, mood drift and Big Five personality. Every
 > change flows through one `advance()` facade and exactly one core `step()`.
 
@@ -34,9 +34,9 @@ its own state through tools; the plugin never edits your config. The whitelist i
 | Truncates output? | **No** — sleepiness, friction and regulation are soft guidance only. |
 | Affects non-whitelisted agents? | **No** — fail-closed: neither injection nor tools. |
 | Can the model escalate privileges? | **No** — the whitelist lives only in `openclaw.json`. |
-| Can it write core state directly? | **No** — `psyche_feel` and cron events submit affect deltas; output counts return via `output`. |
+| Can it write core state directly? | **No** — `psyche_report(kind=affect)` and cron events submit affect deltas; output counts return via `output`. |
 | Builds its own memory? | **No** — fact/dialogue memory belongs to OpenClaw memory-core; this plugin only maps structural events and self-reports into inner-state deltas. |
-| Reads message text to infer emotion? | **No** — stress level is reported explicitly by the model; the optional `reason` is never read into state. |
+| Reads message text to infer emotion? | **No** — stress level is reported explicitly by the model; there is no text field to read. |
 | Double-counts duplicate `agent_end`? | **No** — run ids are claimed atomically and persisted across restarts. |
 
 ---
@@ -55,12 +55,12 @@ From source, install the **packed artifact** (`--link .` fails at sidecar startu
 
 ```bash
 npm install && npm run build && npm pack
-openclaw plugins install npm-pack:./openclaw-psyche-flow-3.5.0.tgz --force --accept-capabilities
+openclaw plugins install npm-pack:./openclaw-psyche-flow-3.6.0.tgz --force --accept-capabilities
 openclaw plugins enable psyche-flow
 ```
 
 Expect `status=loaded`, hooks `before_prompt_build` + `agent_end` (plus `after_tool_call` +
-`message_sent` when `hostSignalsEnabled` is on), and eight tools.
+`message_sent` when `hostSignalsEnabled` is on), and five tools.
 
 ## First-time setup
 
@@ -94,14 +94,11 @@ Diagnostics are user-facing only — never injected into the model prompt and ne
 
 | Tool | Purpose |
 | --- | --- |
-| `psyche_feel` | Report a real mood change: `deltas` of ≤3 emotions in −1..1. No `calm`/sleepiness/friction key. |
-| `psyche_stress` | Opt-in (`loadEnabled`): report a real stressor, `level` 0..1. Slowly raises negative baselines over days; no immediate mood change, no text read. |
+| `psyche_report` | One entry for self-reports: `kind=affect` (≤3 emotion deltas), `stress` (opt-in level 0..1), `regulation` (reappraisal/suppression), `relation` (define/event/select/query/remove). Call only for what actually happened. |
 | `psyche_schedule` | `action=query/add/update/remove` — weekly or one-off schedule with an observable activity `kind`. |
 | `psyche_event` | `action=query/add/update/remove` — cron events that fire at most once per matching minute. |
 | `psyche_config` | `action=query/set` — inspect or change safe settings; `scope=global` writes new-agent defaults. |
 | `psyche_state_reset` | Reset all dynamic state or one subsystem. |
-| `psyche_relation` | Declare/query/forget a partner and report events. Per-partner state changes expression style only. |
-| `psyche_regulation` | Report actual use of reappraisal/suppression. Not calling it is the default. |
 
 The mechanism guide — loop, tool roles, normal-looking values, hard boundaries, full persona id list — is
 a bundled skill (`skills/psyche-flow/SKILL.md`), loaded on demand rather than resident in every tool
@@ -157,7 +154,7 @@ personality model or clinical instrument.
 | `Plugin entry is outside its captured source package` | Install the packed artifact, not `--link` |
 | Hooks not active | Grant `allowPromptModification` and `allowConversationAccess` |
 | Settings panel empty | Check `inspect` for `configSchema`; reinstall if absent |
-| `psyche_config` rejects patch | Model patches use safe config keys; mood changes use `psyche_feel` |
+| `psyche_config` rejects patch | Model patches use safe config keys; mood changes use `psyche_report(kind=affect)` |
 
 ---
 

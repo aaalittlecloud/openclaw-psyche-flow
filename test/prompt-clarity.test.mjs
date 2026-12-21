@@ -120,7 +120,10 @@ test('tool descriptions stay terse and defer mechanism detail to the skill', () 
   assert.match(TOOL_DESCRIPTIONS.configSet, /leaving age unset is normal/i);
   assert.doesNotMatch(TOOL_DESCRIPTIONS.configSet, /sex/i, 'no sex prior in the tool surface');
   assert.match(TOOL_DESCRIPTIONS.configSet, /see the psyche-flow skill/i);
-  assert.match(TOOL_DESCRIPTIONS.regulation, /not calling it is the correct default/i);
+  assert.match(TOOL_DESCRIPTIONS.report, /not calling it is the correct default/i);
+  for (const gone of ['psyche_feel', 'psyche_stress', 'psyche_relation', 'psyche_regulation']) {
+    assert.doesNotMatch(JSON.stringify(TOOL_DESCRIPTIONS), new RegExp(gone), `no stale tool ${gone}`);
+  }
   const total = Object.values(TOOL_DESCRIPTIONS).reduce((n, v) => n + v.length, 0);
   assert.ok(total < 2600, `descriptions stay compact (got ${total})`);
 });
@@ -219,7 +222,10 @@ test('bundled skill explains the loop and every value that looks wrong but is no
   assert.ok(description.length > 0 && description.length <= 160, 'bounded description');
   assert.match(SKILL_TEXT, /user-invocable: false/, 'no user slash command');
   assert.match(SKILL_TEXT, /How it works/i, 'causal chain present');
-  assert.match(SKILL_TEXT, /psyche_feel/i, 'tool responsibilities present');
+  assert.match(SKILL_TEXT, /psyche_report/i, 'tool responsibilities present');
+  for (const gone of ['psyche_feel', 'psyche_stress', 'psyche_relation', 'psyche_regulation']) {
+    assert.doesNotMatch(SKILL_TEXT, new RegExp(gone), `no stale tool ${gone}`);
+  }
   assert.match(SKILL_TEXT, /all zeros/i, 'balanced basic persona explained');
   assert.match(SKILL_TEXT, /Age: unset/i, 'unset age explained');
   assert.match(SKILL_TEXT, /trustHostSender/i, 'whitelist inheritance explained');

@@ -11,7 +11,7 @@ import type { BridgeRuntimeState } from './bridge/index.js';
 export type { EmotionId };
 export type { CoreState, BridgeRuntimeState };
 
-/** A one-shot mood delta from psyche_feel or a random event: −1..1 on any of the eight emotions. */
+/** A one-shot mood delta from an affect report or a random event: −1..1 on any of the eight emotions. */
 export type EmotionDelta = Partial<Record<EmotionId, number>>;
 
 import type { ActivityKind } from './bridge/activity.js';

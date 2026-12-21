@@ -109,7 +109,7 @@ function memoryBackend(initial = new Map()) {
   };
 }
 
-test('psyche_stress rejects a disabled loadEnabled config', async () => {
+test('stress reports reject a disabled loadEnabled config', async () => {
   const { createTools } = await import('../src/tools.ts');
   const { AgentStateStore } = await import('../src/state-store.ts');
   const { resolveConfig } = await import('../src/config.ts');
@@ -119,9 +119,31 @@ test('psyche_stress rejects a disabled loadEnabled config', async () => {
     { store, getConfig: () => disabled, setConfig: () => {}, setSchedule: () => {} },
     { agentId: 'main', sessionKey: 'agent:main', sessionId: 's1', inputProvenance: { kind: 'external_user' } },
   );
-  const stress = tools.find((t) => t.name === 'psyche_stress');
-  assert.ok(stress, 'psyche_stress is registered');
-  const result = await stress.execute('c1', { level: 0.5 });
+  const report = tools.find((t) => t.name === 'psyche_report');
+  assert.ok(report, 'psyche_report is registered');
+  const result = await report.execute('c1', { kind: 'stress', level: 0.5 });
   assert.equal(result.details.ok, false);
   assert.match(result.content[0].text, /disabled/i);
+});
+
+test('stress reports deposit load and audit only magnitude when enabled', async () => {
+  const { createTools } = await import('../src/tools.ts');
+  const { AgentStateStore } = await import('../src/state-store.ts');
+  const { resolveConfig } = await import('../src/config.ts');
+  const { createDiagnostics } = await import('../src/diagnostics.ts');
+  const store = new AgentStateStore(memoryBackend());
+  const diagnostics = createDiagnostics();
+  const enabled = resolveConfig({ whitelist: ['main'], loadEnabled: true });
+  const tools = createTools(
+    { store, getConfig: () => enabled, setConfig: () => {}, setSchedule: () => {}, diagnostics },
+    { agentId: 'main', sessionKey: 'agent:main', sessionId: 's1', inputProvenance: { kind: 'external_user' } },
+  );
+  const report = tools.find((t) => t.name === 'psyche_report');
+  const result = await report.execute('c1', { kind: 'stress', level: 0.6 });
+  assert.equal(result.details.ok, true);
+  const state = await store.get('main');
+  assert.ok(state.bridge.load > 0, 'tool path deposits load');
+  const snap = diagnostics.forAgent('main');
+  assert.equal(snap.stress.doses, 1);
+  assert.deepEqual(Object.keys(snap.stress.recent[0]).sort(), ['at', 'level', 'source']);
 });

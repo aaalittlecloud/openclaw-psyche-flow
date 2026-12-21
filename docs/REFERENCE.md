@@ -20,7 +20,7 @@ the [main README](../README.md). [中文版](REFERENCE.zh-CN.md)
 | `age` | unset | Optional whole years 1..120; a weak group-level affect prior (positivity effect), not an individual measurement |
 | `voiceOutput` / `stickersOutput` | `false` | Capability switches (MAY use); no frequency or emotional prediction |
 | `hostSignalsEnabled` | `false` | Opt-in: translate host tool/delivery outcomes (error/success flags, no text) into gentle affect signals. Global only. |
-| `loadEnabled` | `false` | Opt-in: enable `psyche_stress` and cumulative allostatic stress load. Global only; the model cannot change it. |
+| `loadEnabled` | `false` | Opt-in: enable stress reports in `psyche_report` and cumulative allostatic stress load. Global only; the model cannot change it. |
 | `randomEventsEnabled` | `true` | Master switch for cron events |
 
 ### 1.2 Scientific core fields
@@ -144,12 +144,12 @@ switching persona does not leave the old prior stuck.
 and lower recovery over time (McEwen 1998/2007; Lupien et al. 2009), but the direction is robust while
 the magnitude and timescale are not fitted to any individual. The plugin therefore models it as a
 single bounded slow variable `load ∈ [0,1]` in the bridge runtime, advanced every turn: it decays with
-a 72 h half-life and accumulates from explicit `psyche_stress` reports (`level` 0..1) through a
-saturating dose. The facade applies it to a **per-step config copy** — negative-emotion baselines rise
+a 72 h half-life and accumulates from explicit `psyche_report(kind=stress)` reports (`level` 0..1)
+through a saturating dose. The facade applies it to a **per-step config copy** — negative-emotion baselines rise
 by at most 20%, affect gain by at most 15%; positive emotions, sleep and affect geometry are untouched.
 `step()` still receives a standard `CoreConfig`, so the mathematics, semigroup and replay stay pure.
-No message text is read: the optional `reason` is never stored, and the load is never injected as
-prompt text. This is a 🟢 directional design prior with 🔴 engineering magnitudes, not a claim about
+No message text is read: the report has no text field, and the load is never injected as prompt
+text. This is a 🟢 directional design prior with 🔴 engineering magnitudes, not a claim about
 how an artificial agent experiences stress. It is off by default and cannot be toggled by the model.
 
 **Why no sex prior.** Sex differences in self-reported affect are small (d ≈ −0.27 for guilt/shame,
@@ -173,7 +173,7 @@ linguistic style matching is deliberately absent (Niederhoffer & Pennebaker 2002
 
 | Kind | Payload | Role |
 | --- | --- | --- |
-| `affectDelta` | discrete deltas + `source` | Lossless path for `psyche_feel` and cron. |
+| `affectDelta` | discrete deltas + `source` | Lossless path for affect reports and cron. |
 | `zeitgeber` | `light`/`exercise`/`meal`/`social`, intensity | Entraining cues only; phase and masking are separate channels. |
 | `sleepState` | `asleep`/`awake` | Selects Process-S mode. |
 | `dose` | signed `sleep` | One-shot homeostatic input; negative relief suppressed in a sleep slot. |

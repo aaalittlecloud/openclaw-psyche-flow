@@ -100,11 +100,11 @@ test('/psyche diagnostics exposes counters without touching model prompt', async
   assert.match(text, /never injected into the model prompt/);
 });
 
-test('stress doses are audited with magnitude only, no reason text, bounded', () => {
+test('stress doses are audited with magnitude only, bounded', () => {
   const d = createDiagnostics();
   d.noteStressDose('main', 0.5, 'self', 1000);
   d.noteStressDose('main', 0.9, 'host', 2000);
-  d.noteStressDose('main', 5, 'self', 3000, 'SECRET REASON');
+  d.noteStressDose('main', 5, 'self', 3000);
   d.noteStressDose('main', 0.3, 'bogus', 4000);
   const snap = d.forAgent('main');
   assert.equal(snap.stress.doses, 3, 'only valid sources counted; bogus source dropped');
@@ -112,8 +112,9 @@ test('stress doses are audited with magnitude only, no reason text, bounded', ()
   assert.equal(snap.stress.recent.length, 3);
   assert.equal(snap.stress.recent[0].level, 1, 'newest first, clamped');
   assert.equal(snap.stress.recent[0].source, 'self');
-  const text = JSON.stringify(snap.stress);
-  assert.doesNotMatch(text, /SECRET/, 'no reason text is ever retained');
+  for (const record of snap.stress.recent) {
+    assert.deepEqual(Object.keys(record).sort(), ['at', 'level', 'source'], 'no text field is ever retained');
+  }
   // live object cannot be mutated through the snapshot
   snap.stress.recent.push({ at: 0, level: 0, source: 'self' });
   assert.equal(d.forAgent('main').stress.recent.length, 3);

@@ -6,7 +6,7 @@
 科学模型是零依赖内核；桥接层是外部输入进入内核的唯一通道；渲染层只消费内核产出的冻结快照。
 宿主层不存在第二套数学。
 
-> **版本 3.5.0 · 状态结构 v4。** 情绪是 Russell 效价–唤醒平面上的八个独立 Plutchik 强度，采用双相衰减、双过程睡眠、心境漂移与 Big Five 人格。所有状态变化都经过唯一的 `advance()` 门面，每轮只执行一次内核 `step()`。
+> **版本 3.6.0 · 状态结构 v4。** 情绪是 Russell 效价–唤醒平面上的八个独立 Plutchik 强度，采用双相衰减、双过程睡眠、心境漂移与 Big Five 人格。所有状态变化都经过唯一的 `advance()` 门面，每轮只执行一次内核 `step()`。
 
 ---
 
@@ -28,9 +28,9 @@
 | 会截断输出吗？ | **不会**——困倦、烦躁与调节只是软引导。 |
 | 影响非白名单智能体吗？ | **不会**——失败即关闭。 |
 | 模型能自我提权吗？ | **不能**——白名单只存在于 `openclaw.json`。 |
-| 能直接写核心状态吗？ | **不能**——`psyche_feel` 与 cron 事件提交情绪增量，输出计数经 `output` 回流。 |
+| 能直接写核心状态吗？ | **不能**——`psyche_report(kind=affect)` 与 cron 事件提交情绪增量，输出计数经 `output` 回流。 |
 | 会自建记忆吗？ | **不会**——事实与对话记忆属于 OpenClaw memory-core；本插件只把结构化事件与自报信号映射为内在状态增量。 |
-| 会读消息文本推断情绪吗？ | **不会**——压力等级由模型显式上报；可选的 `reason` 从不进入状态。 |
+| 会读消息文本推断情绪吗？ | **不会**——压力等级由模型显式上报，也没有可供读取的文本字段。 |
 | 重复的 `agent_end` 会重复计费吗？ | **不会**——runId 原子认领并持久化，可跨重启。 |
 
 ---
@@ -49,11 +49,11 @@ openclaw plugins inspect psyche-flow --runtime --json   # loaded 表示成功
 
 ```bash
 npm install && npm run build && npm pack
-openclaw plugins install npm-pack:./openclaw-psyche-flow-3.5.0.tgz --force --accept-capabilities
+openclaw plugins install npm-pack:./openclaw-psyche-flow-3.6.0.tgz --force --accept-capabilities
 openclaw plugins enable psyche-flow
 ```
 
-预期：`status=loaded`、钩子 `before_prompt_build` 与 `agent_end`（开启 `hostSignalsEnabled` 时另有 `after_tool_call` 与 `message_sent`）、八个工具。
+预期：`status=loaded`、钩子 `before_prompt_build` 与 `agent_end`（开启 `hostSignalsEnabled` 时另有 `after_tool_call` 与 `message_sent`）、五个工具。
 
 ## 首次配置
 
@@ -86,14 +86,11 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 
 | 工具 | 用途 |
 | --- | --- |
-| `psyche_feel` | 上报真实情绪变化：`deltas` 最多三个情绪，−1..1。没有 `calm`/困倦/烦躁键。 |
-| `psyche_stress` | 可选（需 `loadEnabled`）：上报真实压力源，`level` 0..1。数天内缓慢抬高负性基线；不改变当下情绪，不读取文本。 |
+| `psyche_report` | 自报统一入口：`kind=affect`（最多三个情绪增量）、`stress`（可选，等级 0..1）、`regulation`（重评/抑制）、`relation`（定义/事件/选择/查询/移除）。只上报确实发生的事。 |
 | `psyche_schedule` | `action=query/add/update/remove` — 维护/查询日程，使用可观察的活动 `kind`。 |
 | `psyche_event` | `action=query/add/update/remove` — cron 事件，每个匹配分钟最多触发一次。 |
 | `psyche_config` | `action=query/set` — 查看/修改安全配置，`scope=global` 写新智能体默认值。 |
 | `psyche_state_reset` | 重置全部动态状态或单个子系统。 |
-| `psyche_relation` | 声明/查询/移除会话对象并上报事件。按对象状态只改变表达风格。 |
-| `psyche_regulation` | 仅在确实使用重评/抑制时上报。不调用才是默认。 |
 
 机制说明——循环、工具职责、看似异常但合法的值、硬边界、完整人格 id 列表——是插件自带的 skill（`skills/psyche-flow/SKILL.md`），按需读取而非常驻于每个工具描述。工具唯一无法修改的是白名单。
 
@@ -138,7 +135,7 @@ openclaw plugins inspect psyche-flow --runtime --json
 | `Plugin entry is outside its captured source package` | 安装打包产物，不要用 `--link` |
 | 钩子未生效 | 授予 `allowPromptModification` 与 `allowConversationAccess` |
 | 设置面板为空 | 检查 `inspect` 是否有 `configSchema`；没有则重装 |
-| `psyche_config` 拒绝补丁 | 模型补丁使用安全配置键；情绪变化用 `psyche_feel` |
+| `psyche_config` 拒绝补丁 | 模型补丁使用安全配置键；情绪变化用 `psyche_report(kind=affect)` |
 
 ---
 
