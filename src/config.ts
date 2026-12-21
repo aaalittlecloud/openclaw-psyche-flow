@@ -1,10 +1,7 @@
 /**
- * Host config resolution.
- *
- * All model parameters live in one `CoreConfig` produced by the scientific core.
- * The host owns only host concerns: whitelist, timezone, schedule, events,
- * rendering switches and idempotency. Stored field names are normalized to the
- * core's names here; every model value is sanitized by the core itself.
+ * Host config resolution: one CoreConfig owns all model parameters; the host
+ * owns whitelist, timezone, schedule, events and rendering switches. Stored
+ * names are normalized here; the core sanitizes every model value.
  */
 import {
   coreConfigFor, mergeCoreConfig,
@@ -164,11 +161,7 @@ export function resolveConfig(raw: unknown): ResolvedConfig {
   };
 }
 
-/**
- * Merge per-agent overrides over global config → effective config for one agent.
- * Only keys the agent actually set are merged; a new `personality` re-derives
- * dynamics/affect/friction from the new basic persona unless explicitly overridden.
- */
+/** Merge only keys the agent set; a new persona or covariate re-derives the bundle. */
 export function resolveForAgent(global: ResolvedConfig, overrides: unknown): ResolvedConfig {
   const o = (overrides && typeof overrides === 'object' && !Array.isArray(overrides))
     ? overrides as Record<string, unknown> : {};
@@ -195,8 +188,7 @@ export function resolveForAgent(global: ResolvedConfig, overrides: unknown): Res
   const traitsChanged = o.age !== undefined || o.sex !== undefined;
   const personaChanged = corePatch.personality !== undefined;
   const touched = Object.keys(corePatch).length > 0;
-  // A persona or covariate change re-derives the parameter bundle from the
-  // (possibly new) vector; explicit dynamics/affect/sleep overrides still win.
+  // Re-derive on persona/covariate change; explicit group overrides still win.
   let core: CoreConfig;
   if (personaChanged || traitsChanged) {
     const vector = personaChanged ? corePatch.personality as CoreConfig['personality'] : global.core.personality;

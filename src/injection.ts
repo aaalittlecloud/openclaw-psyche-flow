@@ -1,17 +1,9 @@
 /**
- * Injection block assembly (pure rendering).
- *
- * This module ONLY renders a frozen BridgeOutput produced by the facade's single
- * step(). It never advances state and never re-derives intensity from logits.
- * Intensities, sleepiness and coreAffect are consumed as the core produced them.
- *
- * Layout: <psyche-flow> guard → <data>[time/activity · events · schedule]</data>
- * → mood · friction → energy · behavior · relation · modality → </psyche-flow>.
- *
- * Budget policy (highest priority last): data shrinks schedule→events→context,
- * then the wrapper, then friction→mood→modality→relation→energy drop whole.
- * The trust guard and the core behavior rules are NEVER sacrificed for a
- * number: if even they cannot fit, fail closed with an empty block.
+ * Pure rendering of a frozen BridgeOutput: no state advances, no re-derivation.
+ * Layout: guard → <data>[time/activity · events · schedule]</data> → mood ·
+ * friction → energy · behavior · relation · modality.
+ * Budget: data shrinks first, then optional lines drop whole; guard + behavior
+ * are never sacrificed. Fail closed with an empty block.
  */
 import { clamp } from './utils.js';
 import {
@@ -42,29 +34,17 @@ function escapeData(s: string): string {
 
 /** Energy line index from displayed sleepiness (0 = most tired). */
 export function energyIndex(sleepiness: unknown): number {
-  const v = Number.isFinite(sleepiness as number) ? clamp(Number(sleepiness), 0, 100) : 25;
+  const v = typeof sleepiness === 'number' && Number.isFinite(sleepiness) ? clamp(sleepiness, 0, 100) : 25;
   return v >= 90 ? 0 : v >= 80 ? 1 : v >= 70 ? 2 : v >= 60 ? 3 : v >= 50 ? 4
     : v >= 40 ? 5 : v >= 30 ? 6 : v >= 20 ? 7 : v >= 10 ? 8 : 9;
 }
 
-/**
- * Mood display floor on the core's intensity scale. 🔴 engineering: set below
- * the dominant resting baselines (joy/trust/anticipation) so an idle agent still
- * shows its baseline tint instead of "no strong feeling active". Weaker negative
- * baselines stay below the floor; this is a display choice, not a claim that the
- * agent has no negative affect. Band cutoffs remain unchanged.
- */
+/** Display floor 🔴: below resting joy/trust/anticipation so idle agents show a baseline tint. */
 export const MOOD_DISPLAY_FLOOR = 0.12;
 
 const NAMES = EMOTION_NAMES as Readonly<Record<EmotionId, string>>;
 
-/**
- * Broad bands on the core's intensity scale. An intensity is a model state
- * with no objective measurement behind it: printing "Sadness 60%" implies a
- * precision that does not exist. Qualitative bands preserve the information
- * the model can legitimately use — which feelings dominate, and how strongly —
- * without inventing a measurement claim. 🔴 thresholds are engineering.
- */
+/** Qualitative bands, not percentages: intensities have no measurement precision. 🔴 cutoffs. */
 function intensityBand(v: number): string {
   if (v >= 0.8) return 'strong';
   if (v >= 0.6) return 'marked';
@@ -96,7 +76,7 @@ export function moodLine(
 
 /** Friction line: a soft description of the core's friction scalar. */
 export function frictionLine(friction: unknown, mode: InjectionMode = 'standard'): string {
-  const v = Number.isFinite(friction as number) ? clamp(Number(friction), 0, 100) : 0;
+  const v = typeof friction === 'number' && Number.isFinite(friction) ? clamp(friction, 0, 100) : 0;
   if (v < 15) return '';
   const word = v < 35 ? 'mild' : v < 60 ? 'noticeable' : v < 85 ? 'strong' : 'high';
   const rule = LINE_RULES[mode]?.friction ?? LINE_RULES.standard.friction;

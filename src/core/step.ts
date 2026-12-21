@@ -1,41 +1,14 @@
 /**
- * PsycheFlow core — the single state-transition operator.
+ * The ONLY state transition. Pure: (state, now, cfg, events) → output; no host
+ * concepts, no mutation of inputs, no throws.
  *
- * This is the ONLY place state changes. Pure: (state, now, cfg, events) → output;
- * never mutates inputs, never throws. Host concepts arrive as `CoreEvent[]`
- * translated by the bridge; nothing here knows about OpenClaw.
+ * Event classes: MODE (sleepTarget/localHour) sets the interval law before
+ * drift; RECOVERY (affectRecovery) contracts an already-formed unpleasant
+ * response after drift; PULSES (affect/doses/output) are applied last under one
+ * global affect cap. Reappraisal is an antecedent gate on this step's pulses.
  *
- * Three event classes, by scientific role:
- *   MODE    — parameters of the interval being advanced (sleepTarget, localHour).
- *             Applied BEFORE drift so the whole interval uses the right law.
- *   RECOVERY— one-shot contraction of an already-formed unpleasant response.
- *             Applied AFTER drift, BEFORE new pulses, so a fresh stressor is
- *             encoded at its own strength and only past activation is relaxed.
- *   PULSE   — instantaneous impulses at `now` (affect, sleepDose, sleepRelief,
- *             outputs). Applied AFTER drift and recovery. All affect pulses
- *             share ONE global cap.
- *
- * Transition order:
- *   1. DRIFT    — semigroup-exact relax of fast/slow emotion phases toward a
- *                STATIC baseline, Process S toward S∞/S0, friction toward 0;
- *                mood drift declines linearly in waking rest and exponentially
- *                toward neutral in sleep.
- *   2. RECOVERY — affectRecovery contracts elevated unpleasant logits toward
- *                baseline; the antecedent reappraisal GATE scales THIS step's
- *                raw impulses before they are encoded (Gross 1998/2002).
- *   3. PULSES   — each pulse damped independently (tanh) and wheel-coupled;
- *                homeostatic/friction doses add through saturating maps.
- *   4. OBSERVE  — intensities = sigmoid(logit + drift·valence projection);
- *               coreAffect = intensity-weighted circumplex centroid, centered
- *               on the baseline-weighted anchor mean (rest reads (0,0));
- *               sleepiness = clamp(S − circadian alerting). Arousal uses each
- *               emotion's conventional circumplex anchor directly — no second
- *               V-shape term (that would double-count the anchor's arousal).
- *   5. CLOCKS — advance monotonically.
- *
- * The mood-drift state is deliberately kept OUT of the internal logits: it is a
- * projection on the read-out only, so the emotion subsystem stays a time-invariant
- * linear system and keeps the exact semigroup property (invariant #3).
+ * Order: drift → recovery → pulses → observe → advance clocks. Mood drift stays
+ * OUT of logits (read-out projection only), preserving the exact semigroup.
  */
 import { clamp, num, asRecord, relax, linearDrift, saturate, damped, circadian, logit, sigmoid } from './math.js';
 import {
@@ -103,12 +76,7 @@ interface Pulse {
   g: number;
 }
 
-/**
- * Antecedent reappraisal factor for this step (Gross 1998/2002). Several
- * reappraisal events in one batch compose as independent survival factors:
- * (1−s1)(1−s2)…, so two half-strength reappraisals leave a quarter, not zero.
- * No event → 1, i.e. the existing dynamics are byte-identical.
- */
+/** Antecedent reappraisal keep-factor (Gross 1998/2002): Π(1−s); no event → 1. */
 function reappraisalFactor(events: CoreEvent[]): number {
   let keep = 1;
   for (const ev of events) {
@@ -131,12 +99,9 @@ function recoveryFactor(events: CoreEvent[]): number {
 }
 
 /**
- * Contract elevated UNPLEASANT emotions toward their own baseline. Fast and
- * slow deviations are scaled by the SAME factor, so the stored (logit, slow)
- * decomposition remains consistent and continues to relax with its own
- * half-lives. Relief of a negative response is mood-congruent: the released
- * logit mass is converted back to the damped impulse scale and added to the
- * ONE signed drive channel that moves mood drift.
+ * Contract elevated unpleasant emotions toward baseline; fast and slow phases
+ * share the keep-factor so the (logit, slow) decomposition stays consistent.
+ * Released negative logit mass feeds the signed mood-drive channel.
  */
 function applyAffectRecovery(w: Work, keep: number, cfg: CoreConfig): Work {
   if (keep >= 1) return w;
@@ -157,12 +122,9 @@ function applyAffectRecovery(w: Work, keep: number, cfg: CoreConfig): Work {
 }
 
 /**
- * Flatten every affect-bearing event into INDEPENDENT damped pulses. Damping each
- * stimulus before summation is what makes pulses superposable: two half-strength
- * inputs must not fuse into one full-strength input (that would break even a
- * monotonic dose–response). The caller applies the global cap afterwards.
- * `factor` is the antecedent reappraisal gate applied to raw magnitudes BEFORE
- * damping, matching Gross's antecedent-focused definition.
+ * Flatten affect events into independent damped pulses: damped BEFORE summation
+ * so two half-strength inputs do not fuse into one full-strength input. `factor`
+ * is the antecedent gate on raw magnitudes, before damping.
  */
 function collectPulses(events: CoreEvent[], dampK: number, factor: number): Pulse[] {
   const pulses: Pulse[] = [];
@@ -199,9 +161,7 @@ function applyAffect(w: Work, pulses: Pulse[], cfg: CoreConfig): Work {
   const slow = { ...w.slow };
   let drive = 0;
   for (const pulse of accepted) {
-    // Mood-congruence: the signed drive follows the emotion's valence.
-    // Positive emotions lift mood, negative emotions depress it, and relieving
-    // a negative emotion lifts it.
+    // Signed drive follows valence: positive lifts mood, negative lowers it.
     drive += pulse.g * AFFECT_POSITIONS[pulse.id].valence;
     const shift = cfg.affect.gain * pulse.g;
     const si = pulse.index;
@@ -260,15 +220,9 @@ function applyPulse(w: Work, ev: CoreEvent, cfg: CoreConfig): Work {
 }
 
 /**
- * Circumplex origin: the BASELINE-WEIGHTED centroid of the conventional anchors.
- * Subtracting it makes the RESTING state — every emotion at its own baseline —
- * read as exactly (0, 0). An unweighted mean would report a spurious +valence
- * at rest whenever baselines are unequal (as they are for every persona), so
- * valence/arousal would not mean "deviation from neutral".
- *
- * Baseline is config-derived (personality), so the origin is computed per step;
- * it is a fixed reference for that config, not a moving function of the current
- * state — drift and pulses still move the read-out away from it.
+ * Baseline-weighted centroid of the anchors. Subtracting it makes rest read
+ * (0,0); an unweighted mean would show spurious +valence at rest. Fixed for a
+ * config, not a moving function of state.
  */
 function circumplexOrigin(cfg: CoreConfig): Readonly<{ valence: number; arousal: number }> {
   let v = 0;
@@ -285,9 +239,7 @@ function circumplexOrigin(cfg: CoreConfig): Readonly<{ valence: number; arousal:
     : Object.freeze({ valence: 0, arousal: 0 });
 }
 
-/**
- * The single transition. `now` must be monotonic; clocks never move backwards.
- */
+/** Advance time from a monotonic `now`; clocks never move backwards. */
 export function step(state: CoreState, now: number, cfg: CoreConfig, events: CoreEvent[] = []): CoreOutput {
   const t = Number.isFinite(now) ? now : Date.now();
   const s = sanitizeState(state, cfg, t);
@@ -308,10 +260,8 @@ export function step(state: CoreState, now: number, cfg: CoreConfig, events: Cor
 
   // 1. DRIFT — semigroup-exact relaxation from each subsystem's own clock.
   const a = cfg.affect;
-  // fastRatio/slowRatio are direct multipliers of the emotion's base half-life:
-  // fast < 1 < slow. fastRatio=0.18 yields a SHORT onset phase; slowRatio=3.5 a
-  // LONG accumulation phase (Verduyn 2009 onset/offset). Never invert fastRatio —
-  // that would make the "fast" phase slower than the slow one.
+  // fast/slow ratios multiply the base half-life (Verduyn 2009 onset/offset):
+  // fast < 1 < slow; never invert fastRatio.
   const emDt = hours(t, s.affectAt);
   const logits = {} as Record<EmotionId, number>;
   const slow = {} as Record<EmotionId, number>;
@@ -340,16 +290,9 @@ export function step(state: CoreState, now: number, cfg: CoreConfig, events: Cor
   const frDt = hours(t, s.frictionAt);
   w = { ...w, friction: relax(w.friction, 0, Math.LN2 / cfg.friction.halfLifeHours, frDt) };
 
-  // Mood drift is STATE-DEPENDENT, not one law running around the clock.
-  //  awake (incl. hold): LINEAR decline under low stimulation — Jangraw 2023,
-  //      −13.8% mood in 7.3 min of quiet REST in waking humans. The host gates
-  //      the slope by activity (rest = full, interaction = reduced), and the
-  //      core clamps the fitted line at `driftFloor`: a minutes-scale lab slope
-  //      must not be extrapolated to an all-day −1 floor. 🔴 bound, 🟢 form.
-  //  asleep: exponential RECOVERY toward neutral. Sleep recalibrates affective
-  //      reactivity overnight (Walker & van der Helm 2009 "overnight therapy");
-  //      sleep deprivation amplifies amygdala reactivity (Yoo et al. 2007).
-  // Kept out of logits; read-out projection only.
+  // Wake: linear quiet-rest decline (Jangraw 2023, 🟢 form / 🔴 floor clamp);
+  // the host scales the slope by activity. Sleep: exponential recovery toward
+  // neutral (Walker & van der Helm 2009; Yoo 2007). Read-out projection only.
   const drDt = hours(t, s.driftAt);
   w = {
     ...w,
@@ -358,15 +301,11 @@ export function step(state: CoreState, now: number, cfg: CoreConfig, events: Cor
       : linearDrift(w.drift, a.driftPerHour, drDt, a.driftFloor, 0),
   };
 
-  // 1b. RECOVERY — a late reappraisal or functional support contracts an
-  // already-formed unpleasant response. Applied after drift and before new
-  // pulses, so a same-turn stressor enters at its own fresh strength while
-  // the buffer gate in the bridge handles its stress x support interaction.
+  // RECOVERY: after drift, before new pulses, so a same-turn stressor keeps its
+  // own strength; the bridge's support buffer handles stress × support.
   w = applyAffectRecovery(w, recoveryFactor(list), cfg);
 
-  // 2. PULSES — one global affect cap; doses add through saturating maps.
-  // Antecedent reappraisal attenuates this step's impulses before they are
-  // damped and coupled (Gross 1998/2002); no event → factor 1, unchanged.
+  // PULSES: one global affect cap; doses add through saturating maps.
   w = applyAffect(w, collectPulses(list, a.dampK, reappraisalFactor(list)), cfg);
   for (const ev of list) {
     if (!ev || typeof ev !== 'object') continue;
@@ -396,9 +335,7 @@ export function step(state: CoreState, now: number, cfg: CoreConfig, events: Cor
     vSum += pos.valence * intensity;
     arSum += pos.arousal * intensity;
   }
-  // Intensity-weighted circumplex centroid relative to the config's own resting
-  // baseline: no ad-hoc offsets, rest reads (0,0), and drift influences valence
-  // through ONE channel only (the readout above).
+  // Intensity-weighted centroid relative to the config's resting baseline.
   const origin = circumplexOrigin(cfg);
   const valence = mass > 0 ? clamp(vSum / mass - origin.valence, -1, 1) : 0;
   const arousal = mass > 0 ? clamp(arSum / mass - origin.arousal, -1, 1) : 0;

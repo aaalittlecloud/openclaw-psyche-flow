@@ -7,9 +7,9 @@ import {
   CBT_NADIR_HOUR, ZEITGEBER_WEIGHT, REPEAT_DISCOUNT_RHO, REAPPRAISAL_RECOVERY_FRACTION,
   MAX_PHASE_OFFSET_HOURS,
   emptyBridgeRuntime, sanitizeBridgeRuntime, toCoreState, initialCoreState,
-  toCoreConfig, advance,
+  advance,
 } from '../src/bridge/index.ts';
-import { coreConfigFor, mergeCoreConfig, EMOTION_IDS } from '../src/core/index.ts';
+import { coreConfigFor, mergeCoreConfig } from '../src/core/index.ts';
 
 const cfg = coreConfigFor('balanced');
 const DAY_MS = 86_400_000;
@@ -330,12 +330,4 @@ test('facade.advance forwards localHour so circadian sleepiness varies', () => {
   const at = (localHour) => advance({ core, runtime: emptyBridgeRuntime(), config: cfg, inputs: [], now: t0, localHour }).output.core.sleepiness;
   const spread = Math.max(...[2, 6, 12, 18, 23].map(at)) - Math.min(...[2, 6, 12, 18, 23].map(at));
   assert.ok(spread > 5, `facade circadian term must vary with hour, got spread ${spread}`);
-});
-
-/* ------------------------------------------------ config map */
-test('toCoreConfig maps a basic persona then overrides without host field names', () => {
-  const c = toCoreConfig({ personality: 'reactive', affect: { coupling: 0.2 } });
-  assert.equal(c.affect.coupling, 0.2);
-  assert.equal(c.personality.neuroticism > 0, true);
-  for (const id of EMOTION_IDS) assert.ok(c.dynamics[id]);
 });

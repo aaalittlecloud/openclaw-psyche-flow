@@ -1,88 +1,26 @@
 /**
- * PsycheFlow bridge — relational state, as a DESIGN PRIOR borrowed from human research.
+ * Relational state as a DESIGN PRIOR from human research. Every source below
+ * studies HUMANS; none supports a claim that an AI has attachment or social pain.
+ * All effects are expressed through the core's existing affect vocabulary.
  *
- * SCIENTIFIC BOUNDARY (read this first). Every source below studies HUMANS. None
- * studies an AI's feelings or an AI's attachment. The structures and directions
- * here are design choices informed by those findings, NOT evidence that a model
- * has an attachment system, feels social pain, or experiences intimacy. Everything
- * is expressed through the core's existing affect vocabulary; the core never
- * learns that a "relationship" exists.
+ * 1. Model: Fiske 1992 four relational models (communal / authority / equality /
+ *    market). Friendly labels are user vocabulary supplying a default only.
+ * 2. Orientation: ECR anxiety × avoidance (Brennan, Clark & Shaver 1998), stored
+ *    PER PARTNER because attachment representations are relation-specific
+ *    (Bartholomew & Horowitz 1991). Scores normalized to 0..1.
+ * 3. Closeness: reciprocal disclosure (Altman & Taylor 1973) reinforced by
+ *    liking (Collins & Miller 1994); decay is engineering.
+ * 4. Support: functional = stress × availability BUFFERING (Cohen & Wills 1985),
+ *    structural = small trust MAIN EFFECT. Conflating them is the classic misuse.
+ * 5. Threat: conflict/rejection → negative affect, amplified by anxiety
+ *    (direction only; Eisenberger 2003 is correlational).
+ * 6. Expression: avoidance drives suppression weight (Gross & John 2003; Butler
+ *    2003; Vrticka 2012), never an inner-intensity change.
+ * 7. Inclusive "we": style for close communal bonds (Fitzsimons & Kay 2004;
+ *    Karan 2019), not a causal lever. Linguistic style matching is deliberately
+ *    excluded (Niederhoffer & Pennebaker 2002).
  *
- * 1. RELATION TYPE — Fiske (1992), Psychological Review 99(4):689-723, the four
- *    elementary forms of sociality (cross-cultural + experimental support):
- *      communal   — members treated as equivalent; needs met without tallying.
- *                   Prototypical for kin and close bonds.
- *      authority  — linear ranking; legitimacy and guidance/protection.
- *      equality   — one-for-one reciprocity and turn-taking.
- *      market     — ratio/proportionality, cost-benefit calculation.
- *    The friendly labels (friend, romantic, ...) are USER VOCABULARY, not a
- *    psychological taxonomy. They only supply a default model, which the caller
- *    may override. NOT a claim that "romantic love is a communal relationship"
- *    in any universal sense — Fiske describes prototypical configurations.
- *
- * 2. ORIENTATION — Brennan, Clark & Shaver (1998), in Simpson & Rholes (eds.),
- *    Attachment Theory and Close Relationships, pp.46-76: two roughly orthogonal
- *    dimensions from factor analysis of 14 measures, 60 subscales, 323 items:
- *      anxiety   — fear of rejection/abandonment, excessive need for approval,
- *                  distress at an unavailable partner.
- *      avoidance — fear of dependence/intimacy, excessive self-reliance,
- *                  reluctance to self-disclose.
- *    Bartholomew & Horowitz (1991), JPSP 61(2):226-244 show attachment styles are
- *    RELATION-SPECIFIC (peer and family representations assessed independently),
- *    which is why orientation is stored PER PARTNER, not as a global trait. The
- *    four categories are prototypes; we keep the two continuous dimensions.
- *    ECR scores are mapped to 0..1 here — a normalization, not a raw ECR score.
- *
- * 3. CLOSENESS / DISCLOSURE — Altman & Taylor (1973), Social Penetration:
- *    relationships develop through RECIPROCAL self-disclosure along breadth and
- *    depth. Collins & Miller (1994), Psychological Bulletin 116(3):457-475
- *    (meta-analysis) find disclosure and liking are mutually reinforcing, not a
- *    single causal arrow. We encode ONLY the mutually-reinforcing update; the
- *    decay constant is pure engineering.
- *
- * 4. SOCIAL SUPPORT — Cohen & Wills (1985), Psychological Bulletin 98(2):310-357.
- *    Two DISTINCT pathways, both modeled:
- *      functional support  -> BUFFERING, a stress x support interaction: it helps
- *                             only when a stressor is present. A reported cue
- *                             tops up a decaying availability state, so a LATER
- *                             stressor is buffered too; a mild recovery term
- *                             relaxes an already-formed negative response. The
- *                             buffer is network-level, not partner-matched —
- *                             self-reported stress carries no partner tag.
- *      structural support  -> MAIN EFFECT, beneficial regardless of stress. We
- *                             implement it as a small trust impulse independent
- *                             of any stressor.
- *    Conflating the two is the classic misuse of this literature.
- *
- * 5. THREAT REACTIVITY — Eisenberger, Lieberman & Williams (2003), Science
- *    302(5643):290-292 report ACC activation during social exclusion correlated
- *    with self-reported distress (correlational, virtual ball-toss game). We use
- *    only the DIRECTION: exclusion/conflict -> negative affect; amplified by
- *    attachment anxiety (a core claim of attachment theory). No claim that an AI
- *    experiences the distress, or that social pain equals physical injury.
- *
- * 6. EXPRESSION — Gross & John (2003), JPSP 85(2):348-362: habitual suppression
- *    relates to less positive expression and worse interpersonal functioning;
- *    Butler et al. (2003), Emotion 3(1):48-67 show suppression disrupts
- *    conversation between unacquainted pairs. Vrticka et al. (2012), Social
- *    Neuroscience, report avoidance-related differences in down-regulating
- *    social stimuli (small fMRI sample). We use avoidance as an EXPRESSION-layer
- *    suppression weight only. No "suppression is always bad" claim.
- *
- * 7. INCLUSIVE LANGUAGE — Fitzsimons & Kay (2004), PSPB 30(5):547-557 manipulated
- *    pronoun use and found we-words increased perceived closeness; Karan, Rosenthal
- *    & Robbins (2019), JASP, meta-analyze we-talk as correlating with relationship
- *    functioning (mostly cross-sectional, bidirectional). We therefore offer
- *    inclusive framing as an EXPRESSION STYLE for close communal bonds — not as a
- *    causal lever and not as a diagnostic marker.
- *
- *    DELIBERATELY EXCLUDED: Niederhoffer & Pennebaker (2002) found linguistic
- *    style matching UNRELATED to interaction-quality ratings; it is coordination,
- *    not intimacy. We do not mimic the partner's style as a closeness signal.
- *
- * ALL NUMERIC COEFFICIENTS BELOW ARE 🔴 ENGINEERING CALIBRATIONS. The literature
- * anchors structure and direction only; it supplies no parameter values for an
- * artificial conversational state machine.
+ * ALL NUMERIC COEFFICIENTS BELOW ARE 🔴 ENGINEERING CALIBRATIONS.
  */
 import { clamp, num, AFFECT_POSITIONS, EMOTION_IDS } from '../core/index.js';
 import type { EmotionId } from '../core/index.js';
@@ -144,24 +82,11 @@ export interface RelationalExpression {
 
 /** Max fraction of a turn's negative pulses buffered by functional support. 🔴 */
 export const SUPPORT_BUFFER_MAX = 0.6;
-/**
- * Half-life in hours of the support AVAILABILITY state. A support report is a
- * resource that persists into later turns and decays; the duration is a pure
- * engineering choice, not a measured social-support half-life. 🔴
- */
+/** Half-life of support availability; engineering, not a measured human value. 🔴 */
 export const SUPPORT_BUFFER_HALFLIFE_HOURS = 6;
-/**
- * Fraction of a fresh support cue that also relaxes an already-formed negative
- * response. Stress buffering includes faster recovery, but this coefficient is
- * engineering, not an empirical effect size. 🔴
- */
+/** Fraction of a support cue that also relaxes an already-formed response. 🔴 */
 export const SUPPORT_RECOVERY_FRACTION = 0.4;
-/**
- * Baseline closeness for a partner auto-created by the FIRST event. Without it
- * closeness starts at 0 and `support` (an interaction with closeness) is exactly
- * zero — every relation event looks like a no-op until the user manually defines
- * a profile. A small nonzero prior makes the first event effective. 🔴 value.
- */
+/** Nonzero closeness for auto-created partners so the first support event is effective. 🔴 */
 export const INITIAL_CLOSENESS = 0.25;
 /** Trust impulse from structural support (presence), independent of stress. 🔴 */
 export const PRESENCE_TRUST_PULSE = 0.06;
@@ -344,11 +269,7 @@ const STYLE: Readonly<Record<RelationalModel, RelationalExpression['style']>> = 
   market: 'transactional',
 });
 
-/**
- * Effective closeness for disclosure: reciprocal depth discounted by avoidance.
- * The avoidance discount follows the ECR definition (reluctance to self-disclose);
- * the numbers are engineering. This is an EXPRESSION read-out only.
- */
+/** Disclosure depth discounted by avoidance (ECR definition); expression read-out only. 🔴 */
 export function effectiveCloseness(state: RelationalState): number {
   return clamp(state.closeness * (1 - AVOIDANCE_DISCLOSURE_DISCOUNT * state.orientation.avoidance), 0, 1);
 }
@@ -415,11 +336,7 @@ function isNegative(id: EmotionId): boolean {
   return AFFECT_POSITIONS[id].valence < 0;
 }
 
-/**
- * Apply one turn's relational operations. Pure: inputs and stored map are never
- * mutated. All coefficients are 🔴 engineering; only pathways are literature-
- * anchored. No text is ever classified here — the model reports events explicitly.
- */
+/** Pure relational gate; 🔴 coefficients, 🟢 pathways. Events are explicit, never inferred. */
 export function gateRelations(
   ops: readonly RelationalOp[],
   relations: Readonly<Record<string, RelationalState>>,

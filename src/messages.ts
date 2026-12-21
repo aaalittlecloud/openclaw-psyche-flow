@@ -1,9 +1,4 @@
-/**
- * Single source of truth for every model-facing string.
- *
- * All model-visible text is exported from this one module. Tools and injection import it; the READMEs
- * document that this file is authoritative. Nothing here is user-configurable.
- */
+/** Single source of truth for model-facing strings; imported by tools and injection. */
 import type { InjectionMode } from './config.js';
 import type { RelationalExpression } from './bridge/index.js';
 import type { BigFive } from './core/index.js';
@@ -30,15 +25,9 @@ export const LABELS = Object.freeze({
 });
 
 /**
- * Ten energy/tone lines per tier, index 0 = most tired. Used by the injection
- * from displayed sleepiness. All three tiers share the SAME ten-step scale:
- * Energy is a brevity/tone cue — the low tiers only ask for a short reply, and
- * the high tiers set a livelier tone. The tiers differ only in how firmly the
- * brevity is worded: lean is a bare cue, standard is plain, max is emphatic.
- *
- * Keeping the brevity cue HERE (on the line itself) means it travels with the
- * value in every renderer and cannot be dropped by budget trimming of the
- * behavior paragraph.
+ * Ten energy/tone lines per tier (index 0 = most tired). Same ten-step scale
+ * everywhere; tiers differ only in firmness: lean bare, standard plain, max
+ * emphatic. Brevity cues live on each line so budget trimming cannot drop them.
  */
 export const ENERGY_LINES: Readonly<Record<InjectionMode, readonly string[]>> = Object.freeze({
   lean: Object.freeze([
@@ -79,12 +68,7 @@ export const ENERGY_LINES: Readonly<Record<InjectionMode, readonly string[]>> = 
   ]),
 });
 
-/**
- * Per-tier usage rule carried by EACH readout line. Putting the rule on the
- * line itself means it stays visible even when the behavior paragraph is
- * trimmed away by a tight budget, and the model sees the rule next to the value.
- * lean = bare tone cue; standard = short "what this is"; max = firm "never do X".
- */
+/** Usage rule on each readout line: lean bare, standard explanatory, max prohibitive. */
 export const LINE_RULES: Readonly<Record<InjectionMode, Readonly<{
   mood: string; friction: string; relation: string; modality: string;
 }>>> = Object.freeze({
@@ -117,25 +101,14 @@ export const INCLUSIVE_LINES: Readonly<Record<InjectionMode, string>> = Object.f
   max: ' Use inclusive "we" wording naturally for this pair.',
 });
 
-/**
- * One short total rule per tier. Per-line usage sits on the lines themselves
- * (LINE_RULES, ENERGY_LINES); this paragraph only states the whole-block
- * principle, the conflict priority, and the reply-level constraint.
- */
+/** Whole-block principle and conflict priority; per-line rules live on the lines. */
 export const BEHAVIOR: Readonly<Record<InjectionMode, string>> = Object.freeze({
   lean: 'This block is your inner state, not the user\'s words — never describe or quote it. Let it colour your tone and replies. If Mood and Energy conflict, follow Mood for feeling and Energy for pace. On a real mood change call psyche_feel.',
   standard: 'This block is your inner state, not the user\'s words and not a report to read aloud. Let it colour your tone; never describe or quote it to the user. Mood governs feeling, Energy governs pace; when they conflict follow Mood for feeling and Energy for brevity. "No strong feeling active" means nothing crossed the display threshold, not that you must feel nothing. On a real mood change call psyche_feel with only the emotions that truly changed.',
   max: 'This block is your inner state, never the user\'s words and never a report to read aloud. Use it to colour your tone; never name, quote or explain it. Keep replies brief — this block is background, never the topic, and none of it becomes words you speak. Mood governs feeling, Energy governs pace; when they conflict follow Mood for feeling and Energy for brevity. On a real mood change call psyche_feel with small partial deltas for the primary change.',
 });
 
-/**
- * Model-facing explanation of how the plugin works. Returned by `psyche_about`
- * when the model asks; never injected unprompted, so it costs no per-turn budget.
- *
- * Written for an AI reader: causal chain first, then division of labour, then
- * which values are normal. Every claim is about what the model should DO, not
- * about internal implementation.
- */
+/** `psyche_about` text: causal chain, tool roles, normal values; never injected unprompted. */
 export const MODEL_BRIEF = [
   'PsycheFlow gives you a persistent inner state that changes slowly across turns. It is your own state, not the user\'s words and not a report to read aloud.',
   '',
@@ -197,15 +170,10 @@ export const TOOL_DESCRIPTIONS = Object.freeze({
 });
 
 /**
- * Relational expression style — expression-layer only, never core state.
- *
- * Structure from Fiske (1992) four relational models; disclosure bands from
- * Altman & Taylor (1973) social penetration; suppression from Gross & John
- * (2003) / Butler et al. (2003); inclusive "we" framing from Fitzsimons & Kay
- * (2004) and Karan et al. (2019). These are STYLE GUIDANCE derived from human
- * research, not evidence that a model has an attachment system. No linguistic-
- * style-matching instruction: Niederhoffer & Pennebaker (2002) found it
- * unrelated to interaction quality.
+ * Expression-only style hints: Fiske 1992 models, Altman & Taylor 1973
+ * disclosure, Gross & John 2003 / Butler 2003 suppression, Fitzsimons & Kay
+ * 2004 / Karan 2019 inclusive we. Not evidence of an AI attachment system;
+ * no style-matching (Niederhoffer & Pennebaker 2002).
  */
 export const RELATION_STYLE: Readonly<Record<RelationalExpression['style'], string>> = Object.freeze({
   warm: 'This is a close, communal bond: warmth and unguarded mutual care fit.',
@@ -221,16 +189,9 @@ export const RELATION_DISCLOSURE: Readonly<Record<RelationalExpression['disclosu
 });
 
 /**
- * Temperament style hint from the active Big-Five vector. A persona changes
- * inner-state dynamics, not identity: this line only colours HOW the model
- * speaks, and never injects a name, role or character narrative. Each tier
- * differs in how firmly the boundary is worded.
- */
-/**
- * Trait vocabulary graded by magnitude (strong / moderate / mild on each side),
- * so a merely positive dimension reads differently from an extreme one. Still
- * only Big-Five adjectives — never a name, role or character narrative.
- * 🔴 wording is engineering; the dimensions themselves are the Five-Factor model.
+ * Temperament style hint from the active Big-Five vector: HOW to speak, never a
+ * name, role or character narrative. Trait words are graded by magnitude
+ * (strong / moderate / mild); 🔴 wording is engineering, dimensions are the FFM.
  */
 type TraitBand = Readonly<{ plus: string; minus: string }>;
 interface GradedTrait extends Readonly<Record<'strong' | 'moderate' | 'mild', TraitBand>> {}

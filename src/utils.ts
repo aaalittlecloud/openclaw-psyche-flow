@@ -1,24 +1,7 @@
 /**
- * openclaw-psyche-flow — shared pure utilities.
- *
- * All functions are pure and never throw.
+ * Host text utilities. Numeric guards come from the single core implementation.
  */
-
-/** Clamp a number: non-finite input returns min; min>max are swapped. */
-export function clamp(v: unknown, min: number, max: number): number {
-  const n = Number(v);
-  if (!Number.isFinite(n)) return min;
-  const lo = Math.min(min, max);
-  const hi = Math.max(min, max);
-  return Math.min(hi, Math.max(lo, n));
-}
-
-/** Numeric field: non-finite input falls back to def, otherwise clamped to [min,max]. */
-export function num(v: unknown, def: number, min: number, max: number): number {
-  const n = Number(v);
-  if (!Number.isFinite(n)) return def;
-  return clamp(n, min, max);
-}
+export { clamp, num } from './core/math.js';
 
 /** Deep freeze (returns the same object for chaining). */
 export function deepFreeze<T>(value: T): T {

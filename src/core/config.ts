@@ -1,18 +1,11 @@
 /**
- * PsycheFlow core — defaults, empirical anchors, sanitizers and personality.
+ * Core defaults, empirical anchors and sanitizers. No host imports; every
+ * sanitizer is total and returns finite values.
  *
- * Grounding (every mapping is labelled by the strength of its evidence):
- *  - BASE_HALFLIVES encode the ORDERING reported by Scherer & Wallbott (1994)
- *    and Verduyn (2009): surprise/fear/disgust shortest, sadness longest. The
- *    absolute hours are scaled up for a conversational agent's clock.
- *  - DRIFT_SLOPE_PER_HOUR is derived from Jangraw et al. 2023 (Nature Human
- *    Behaviour, 19 cohorts, n=28,482): −13.8% mood over 7.3 min of quiet rest.
- *  - τw = 18.2 h, τs = 4.2 h from Daan, Beersma & Borbély (1984).
- *  - Personality is Big Five, not the four humours. Extraversion→positive and
- *    Neuroticism→negative baseline follow Watson & Clark (1992); recovery-rate
- *    differences follow Hemenover (2003). Weaker mappings are marked below.
- *
- * ZERO host imports. Every sanitizer is total and returns finite values.
+ * Anchors: half-life ORDER Scherer & Wallbott 1994 / Verduyn 2009 (absolute
+ * hours scaled up); quiet-rest slope −13.8% / 7.3 min Jangraw 2023;
+ * τw 18.2 h, τs 4.2 h Daan 1984; E→PA, N→NA Watson & Clark 1992, recovery
+ * Hemenover 2003. Weaker mappings are marked inline.
  */
 import { clamp, num, asRecord } from './math.js';
 import { AFFECT_POSITIONS, EMOTION_IDS, type EmotionId } from './geometry.js';
@@ -32,12 +25,7 @@ const ZERO_BIG_FIVE: Readonly<BigFive> = Object.freeze({
   openness: 0, conscientiousness: 0, extraversion: 0, agreeableness: 0, neuroticism: 0,
 });
 
-/**
- * Convenient Big-Five coordinate sets for simulation; not personality "types".
- * `moderate` is the DEFAULT: a nonzero, mildly warm and stable vector so a fresh
- * agent reads as initialized rather than as a broken zero vector. `balanced` is
- * retained as the explicit neutral (all-zero) option.
- */
+/** Coordinate sets, not personality types. `moderate` is the default; `balanced` is explicit zero. */
 const PROFILES: Readonly<Record<ProfileId, Readonly<BigFive>>> = Object.freeze({
   moderate: { openness: 0.20, conscientiousness: 0.30, extraversion: 0.15, agreeableness: 0.25, neuroticism: -0.15 },
   balanced: ZERO_BIG_FIVE,
@@ -55,17 +43,13 @@ export const DEFAULT_AFFECT: Readonly<AffectConfig> = Object.freeze({
   gain: 1.2,
   dampK: 2.5,
   driftPerHour: DRIFT_SLOPE_PER_HOUR,
-  /** Lab slope is valid for minutes, not hours; clamp idle decline at a mild floor. 🔴 */
+  /** Lab slope valid for minutes, not hours; clamp idle decline. 🔴 */
   driftFloor: -0.35,
-  /**
-   * Sleep recovers affective reactivity overnight (Walker & van der Helm 2009;
-   * Yoo 2007). 🔴 half-life is engineering; sleep uses recovery, waking rest
-   * uses linear decline.
-   */
+  /** Sleep recovery: Walker & van der Helm 2009 / Yoo 2007 for direction; 🔴 half-life. */
   sleepRecoveryHalfLifeHours: 2.5,
-  /** Mood-congruent recovery rate on signed valence drive; the only path back from −1. */
+  /** Mood-congruent recovery on signed valence drive; only path back from −1. */
   moodRecovery: 0.18,
-  /** Read-out gain of drift on valence, independent of impulse gain. */
+  /** Drift read-out gain, independent of impulse gain. */
   driftGain: 1.2,
 });
 
@@ -75,7 +59,7 @@ const DEFAULT_SLEEP: Readonly<SleepConfig> = Object.freeze({
   tauWake: 18.2,
   tauSleep: 4.2,
   circadianAmplitude: 8,
-  /** 17:00 alerting peak → sleepiness MAXIMUM ≈ 05:00 (the human 4–6am low point). */
+  /** 17:00 alerting peak → sleepiness maximum ≈ 05:00. */
   alertPeakHour: 17,
 });
 
@@ -84,10 +68,7 @@ const DEFAULT_FRICTION: Readonly<FrictionConfig> = Object.freeze({
   saturationScale: 100,
 });
 
-/**
- * Half-life ORDER follows the literature; absolute hours are an agent-scale
- * expansion of effects measured in seconds/minutes. Canonical emotion order.
- */
+/** Literature-ordered half-lives; hours are agent-scale expansions. Canonical order. */
 const BASE_HALFLIVES: Readonly<Record<EmotionId, number>> = Object.freeze({
   surprise: 0.20, fear: 0.50, disgust: 0.60, anger: 1.20,
   joy: 1.50, anticipation: 3.00, trust: 6.00, sadness: 8.00,
@@ -121,16 +102,14 @@ export function personalityOf(raw: unknown): BigFive {
 type DerivedConfig = Omit<CoreConfig, 'personality'>;
 
 function shapeOf(p: BigFive): DerivedConfig {
-  // Hemenover 2003: recovery rate is a stable individual difference; higher
-  // Neuroticism slows it. Conscientiousness→faster recovery is a weaker assumption.
+  // Hemenover 2003: N slows recovery; C→faster is a weaker assumption.
   const recovery = clamp(1 + 0.45 * p.neuroticism - 0.20 * p.conscientiousness, 0.5, 1.8);
   const dynamics = {} as DynamicsMap;
   for (const id of EMOTION_IDS) {
     const v = AFFECT_POSITIONS[id].valence;
     const positive = Math.max(0, v);
     const negative = Math.max(0, -v);
-    // Watson & Clark 1992: Extraversion→PA, Neuroticism→NA. Agreeableness on
-    // trust/anger is a weaker, domain-specific assumption (engineering).
+    // Watson & Clark 1992: E→PA, N→NA; A on trust/anger is weaker 🔴.
     const agreeBias = id === 'trust' ? 0.05 * p.agreeableness : id === 'anger' ? -0.05 * p.agreeableness : 0;
     const baseline = BASE_BASELINES[id] + 0.055 * positive * p.extraversion
       + 0.055 * negative * p.neuroticism + agreeBias;
@@ -141,13 +120,11 @@ function shapeOf(p: BigFive): DerivedConfig {
   }
   const affect = sanitizeAffect({
     ...DEFAULT_AFFECT,
-    // Reactivity rises with Neuroticism (weaker for Extraversion) — engineering scale.
+    // N raises reactivity, C mildly buffers rest drift — 🔴 scales.
     gain: 1 + 0.30 * p.neuroticism + 0.10 * p.extraversion,
-    // Conscientiousness mildly buffers the rest-day drift — engineering assumption.
     driftPerHour: DEFAULT_AFFECT.driftPerHour * clamp(1 - 0.25 * p.conscientiousness, 0.6, 1.4),
   });
-  // Homeostatic time constants are species-typical in the human literature; they
-  // are NOT linearly reparameterized by Big Five dimensions here.
+  // Homeostatic constants are species-typical; not reparameterized by Big Five.
   const sleep = sanitizeSleep(DEFAULT_SLEEP);
   const friction = sanitizeFriction({
     ...DEFAULT_FRICTION,
@@ -156,7 +133,7 @@ function shapeOf(p: BigFive): DerivedConfig {
   return { dynamics, affect, sleep, friction };
 }
 
-/** Canonical short aliases accepted for the five dimensions (model-facing). */
+/** Short aliases for the five dimensions. */
 const BIG_FIVE_ALIASES: Readonly<Record<string, keyof BigFive>> = Object.freeze({
   O: 'openness', C: 'conscientiousness', E: 'extraversion',
   A: 'agreeableness', N: 'neuroticism',
@@ -176,24 +153,13 @@ export function normalizeBigFive(raw: unknown): Record<string, unknown> {
 }
 
 /**
- * Group-level demographic nudges applied AFTER Big-Five derivation.
- *
- * AGE — Socioemotional Selectivity Theory (Carstensen 1993/2003) and the
- *   positivity-effect meta-analysis (Reed et al. 2014) reliably find that older
- *   adults report fewer intense negative emotions and favour positive material;
- *   reappraisal use rises with age (Gross et al. 1997; Ando 2014). BUT the direct
- *   age effect on affect is small (<1% of variance, Mroczek 2001) and partly
- *   mediated by health and regulation. So: a gentle monotonic decrease in
- *   negative baselines and gain, a gentle increase in recovery, capped at ±0.20
- *   of the parameter. Anchored at 25, saturated by age 75. 🟢 direction / 🔴 size.
- *
- * SEX — Meta-analyses find women report somewhat more negative affect and use
- *   more regulation strategies (Tamres 2002; Costa 1987), but effects are small,
- *   mediated by rumination/stressor appraisal, and vary by culture (Ando 2014).
- *   So: a tiny shift on negative baselines and gain only, with a hard ±0.10 cap.
- *   null = no effect. 🔴 engineering, low confidence — opt-in, never a default.
- *
- * Neither pathway touches sleep constants, coupling, or the affect geometry.
+ * Demographic nudges applied AFTER Big Five derivation; 🟢 direction / 🔴 size.
+ * AGE: older adults report less intense negative affect (Carstensen 1993/2003;
+ * Reed 2014), but the direct effect is small (Mroczek 2001). Anchored 25,
+ * saturated 75; negative baselines/gain ease slightly.
+ * SEX: women report somewhat more negative affect (Tamres 2002; Costa 1987),
+ * effects small and culture-dependent (Ando 2014). Tiny shift only; null = none.
+ * Opt-in, never a default; never touches sleep, coupling or affect geometry.
  */
 function demographicModulation(cfg: DerivedConfig, traits: IndividualTraits): DerivedConfig {
   const dynamics = {} as DynamicsMap;

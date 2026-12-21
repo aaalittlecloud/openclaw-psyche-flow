@@ -52,6 +52,7 @@ export function validateConfigPatch(raw: unknown, maxEntries = 50): ConfigPatchV
     age: [1, 120],
   })) {
     if (!(key in filtered)) continue;
+    if (key === 'age' && filtered[key] === null) continue; // explicit clear
     const err = numberField(key, filtered[key], lo, hi);
     if (err) return { filtered, ignored, error: err };
   }

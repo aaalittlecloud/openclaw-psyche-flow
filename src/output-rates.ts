@@ -1,11 +1,4 @@
-/**
- * Host-side output metering — the ONLY place that knows outputs are made of
- * text, voice, stickers and media.
- *
- * The scientific core must never learn these units: it accepts abstract
- * sleep/friction doses. This module converts between the two. It is pure,
- * has no state, and lives outside `core/` so the core stays host-agnostic.
- */
+/** Host-only output metering: convert text/voice/sticker/media counts to abstract core doses. */
 import { num } from './utils.js';
 import type { OutputCounts, OutputRates, OutputRateSet } from './types.js';
 

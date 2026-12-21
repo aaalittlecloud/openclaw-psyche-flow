@@ -1,9 +1,4 @@
-/**
- * openclaw-psyche-flow — shared host-log adapter.
- *
- * Every log line in the plugin goes through a Logger supplied by the host (or a no-op for
- * standalone use), so there is one destination and no direct console writes anywhere.
- */
+/** Single host-log adapter; no direct console writes. */
 /** Host logger surface; every level is optional (the SDK may omit any of them). */
 export interface LogSink {
   debug?: (message: string) => void;

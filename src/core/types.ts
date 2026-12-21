@@ -1,10 +1,6 @@
 /**
- * PsycheFlow core — state, config and event contracts.
- *
- * ZERO host imports. The core speaks only in terms of affect geometry, decay
- * rates, homeostatic pressure and typed events. The host adapter (written LAST)
- * translates OpenClaw concepts — schedules, cron, tool calls, output counts —
- * into this vocabulary; no such concept appears here.
+ * Core contracts: affect geometry, decay rates, homeostatic pressure, typed events.
+ * No host imports; the bridge translates host concepts into this vocabulary.
  */
 import type { EmotionId } from './geometry.js';
 
@@ -18,12 +14,9 @@ export interface EmotionDynamics {
 export type DynamicsMap = Record<EmotionId, EmotionDynamics>;
 
 /**
- * Big Five personality dimensions in [-1,1] (standardized z-score direction).
- * These REPLACE the four humours (sanguine/melancholic/choleric/phlegmatic),
- * which have no empirical standing. Extraversion↔positive baseline and
- * Neuroticism↔negative baseline/recovery follow Watson & Clark (1992) and
- * Hemenover (2003); other mappings are marked as weaker engineering assumptions
- * in config.ts.
+ * Big Five dimensions in [-1,1] (z-score direction). Replace the four humours.
+ * E→positive and N→negative baseline/recovery: Watson & Clark 1992; Hemenover 2003.
+ * Weaker mappings are marked in config.ts.
  */
 export interface BigFive {
   openness: number;
@@ -49,40 +42,20 @@ export interface AffectConfig {
   dampK: number;
   /** Jangraw 2023 linear mood slope, normalized scale units per hour (≥0). */
   driftPerHour: number;
-  /**
-   * Lower bound of the quiet-rest drift, in [−1,0]. The fitted line from a 7.3-minute
-   * lab rest cannot validly extrapolate for hours; this clamp keeps the linear form
-   * while limiting how far an idle agent can sink. 🔴 engineering bound.
-   */
+  /** Lower bound of quiet-rest drift, [−1,0]; minutes-scale lab slope must not extrapolate for hours. 🔴 */
   driftFloor: number;
-  /**
-   * Half-life in hours of mood-drift recovery toward neutral DURING SLEEP.
-   * Direction is literature-anchored (sleep recalibrates affective reactivity:
-   * Walker & van der Helm 2009; sleep deprivation amplifies it: Yoo 2007);
-   * the magnitude is 🔴 engineering. Distinct from driftPerHour, which applies
-   * only to WAKEFUL quiet rest (Jangraw 2023) and must not run during sleep.
-   */
+  /** Sleep-only recovery half-life toward neutral; direction Walker & van der Helm 2009 / Yoo 2007, 🔴 magnitude. */
   sleepRecoveryHalfLifeHours: number;
-  /**
-   * Mood-congruent drive: Σ g(u)·valence(emotion). Positive emotions lift mood,
-   * negative emotions lower it, and relieving a negative emotion lifts it.
-   * Clamps drift into [−1,0] via the same rate. Engineering coefficient.
-   */
+  /** Mood-congruent drive Σ g(u)·valence on drift; 🔴 engineering. */
   moodRecovery: number;
-  /**
-   * Separate read-out gain for mood drift's projection onto valence. Kept
-   * DISTINCT from `gain` (which scales impulse logits) so changing reactivity
-   * does not silently change mood-readout strength.
-   */
+  /** Read-out gain of drift on valence, independent of impulse `gain`. */
   driftGain: number;
 }
 
 /**
- * Sleep (Borbély / Daan-Beersma-Borbély two-process) parameters.
- * Simplified engineering variant: Process S is the exponential homeostatic
- * accumulator and Process C is a subtractive alerting cosine. The classical
- * model drives sleep/wake transitions through moving thresholds H+ / H−; that
- * switching layer is supplied by host schedule events and is NOT claimed here.
+ * Two-process sleep (Borbély / Daan-Beersma-Borbély): Process S exponential
+ * accumulator, Process C alerting cosine. The classical H+/H− switching layer
+ * is supplied by host schedule events, not claimed here.
  */
 export interface SleepConfig {
   /** Homeostatic ceiling S∞ (awake asymptote), default 100 (classical model uses 1). */
@@ -99,10 +72,7 @@ export interface SleepConfig {
   alertPeakHour: number;
 }
 
-/**
- * Independent friction (irritation) scalar. This is an ENGINEERING construct
- * for output-cost pressure, NOT a construct in Plutchik/Russell affect theory.
- */
+/** Independent friction scalar for output-cost pressure; 🔴 engineering, not an affect-theory construct. */
 export interface FrictionConfig {
   /** Half-life in hours of friction decay. */
   halfLifeHours: number;
@@ -111,13 +81,9 @@ export interface FrictionConfig {
 }
 
 /**
- * Optional demographic covariates that nudge affect parameters on TOP of the
- * Big-Five vector. Both are nullable: unset means NO adjustment at all.
- *
- * These are GROUP-LEVEL priors, not individual predictions. Directions are
- * literature-anchored but effect sizes are small and (for sex) moderated by
- * culture and reporting bias; magnitudes here are deliberately tiny 🔴.
- * They never touch the species-typical sleep constants or the affect geometry.
+ * Optional group-level demographic priors on top of Big Five; null = no effect.
+ * Directions are literature-anchored, magnitudes deliberately tiny 🔴. Sleep
+ * constants and affect geometry are untouched.
  */
 export interface IndividualTraits {
   /** Whole years 1..120; null = unknown. Anchor 25; capped influence. */
@@ -140,9 +106,8 @@ export interface CoreConfig {
 }
 
 /**
- * Persisted dynamic state. Two phases per emotion: total logit `l` and the slow
- * deviation `s`; the fast deviation is derived as l − β − s. The pair (l, s)
- * is the persisted primitive for the exact relaxation semigroup.
+ * Persisted state: per emotion the total logit `l` and slow deviation `s`;
+ * fast deviation = l − β − s. (l, s) is the exact-relaxation primitive.
  */
 export interface CoreState {
   /** Total logit per emotion in canonical order. */
@@ -167,21 +132,12 @@ export interface CoreState {
 
 /** The ONLY input channel to the core. All host concepts map to one of these. */
 export type CoreEvent =
-  /**
-   * Antecedent attenuation (Gross 1998/2002): reappraisal changes a response
-   * before it is encoded. Scales this step's affect impulses by (1 − strength)
-   * before damping. Without a same-step impulse the bridge emits
-   * `affectRecovery` instead.
-   */
+  /** Antecedent gate (Gross 1998/2002): scale this step's impulses by (1 − strength). */
   | { kind: 'reappraisal'; strength: number }
   /**
-   * One-shot contraction of elevated UNPLEASANT emotions toward their own
-   * baseline; pleasant emotions are left untouched. The core is deliberately
-   * agnostic about the cause: the bridge maps two distinct literature-anchored
-   * pathways here — cognitive reappraisal (Gross 1998/2002; Ochsner 2002) and
-   * functional social support as stress buffering (Cohen & Wills 1985).
-   * `strength` ∈ [0,1] is a survival keep-factor; multiple events compose.
-   * The host never writes logits directly — it only requests this geometry.
+   * Contract elevated unpleasant emotions toward baseline; pleasant ones untouched.
+   * `strength` ∈ [0,1] is a keep-factor (events compose). Bridge maps reappraisal
+   * (Gross 1998/2002; Ochsner 2002) and social buffering (Cohen & Wills 1985) here.
    */
   | { kind: 'affectRecovery'; strength: number }
   /** A damped emotional impulse on one emotion, magnitude in [-1,1]. */
@@ -194,12 +150,7 @@ export type CoreEvent =
   | { kind: 'sleepDose'; points: number }
   /** A one-shot recovery dose toward the floor; the signed twin of sleepDose. */
   | { kind: 'sleepRelief'; points: number }
-  /**
-   * A completed turn's output cost, expressed purely as abstract doses. The
-   * core has no idea whether the cost came from text, voice, stickers or
-   * media — those are host-side counts converted by the adapter before this point.
-   * Kept as ONE event so sleep and friction accrue from the same turn atomically.
-   */
+  /** Abstract output doses only; host converts text/voice/sticker/media counts before this point. */
   | { kind: 'outputDose'; sleep: number; friction: number }
   /** The local clock hour for the circadian term at this step. */
   | { kind: 'localHour'; hour: number };

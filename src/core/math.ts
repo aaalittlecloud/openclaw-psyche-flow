@@ -1,10 +1,6 @@
 /**
- * PsycheFlow core — pure numerical and defensive primitives.
- *
- * Scientific contract: every function here is total (never throws), deterministic,
- * finite for finite input, and, where marked, satisfies the semigroup law
- *   F(t1 + t2) = F(t2) ∘ F(t1).
- * This module has ZERO imports — it is the bottom of the dependency graph.
+ * Bottom of the dependency graph: total, deterministic numerical primitives.
+ * Where marked, F(t1+t2) = F(t2)∘F(t1) (exact semigroup).
  */
 
 /** Clamp to [lo, hi]; non-finite → lo. */
@@ -45,12 +41,8 @@ export function logit(p: number): number {
 }
 
 /**
- * Exponential relaxation toward a fixed target:
- *   x' = target + (x - target) · exp(-rate · dt), rate >= 0, dt >= 0.
- *
- * Semigroup-exact: relax(relax(x,t1),t2) = relax(x,t1+t2).
- * Used for emotion phase decay (target 0, rate λ) and for Process S
- * (Daan, Beersma & Borbély 1984: dS/dt = (S∞−S)/τw when awake, −(S−S0)/τs asleep).
+ * x' = target + (x − target)·exp(−rate·dt); semigroup-exact.
+ * Used for emotion phase decay and Process S (Daan 1984).
  */
 export function relax(x: number, target: number, rate: number, dtHours: number): number {
   const x0 = Number.isFinite(x) ? x : target;
@@ -61,10 +53,8 @@ export function relax(x: number, target: number, rate: number, dtHours: number):
 }
 
 /**
- * Saturating impulse:  x' = ceiling - (ceiling - x) · exp(-dose / scale).
- * Semigroup-exact in dose: additive doses compose. Used for homeostatic
- * pressure increments and for friction accrual; x approaches `ceiling` from
- * below. A non-finite or non-positive `scale` is a no-op (total function).
+ * x' = ceiling − (ceiling − x)·exp(−dose/scale); semigroup-exact in dose.
+ * Used for homeostatic pressure and friction; non-positive scale is a no-op.
  */
 export function saturate(x: number, dose: number, ceiling: number, scale: number): number {
   const x0 = Number.isFinite(x) ? x : 0;
@@ -74,14 +64,9 @@ export function saturate(x: number, dose: number, ceiling: number, scale: number
 }
 
 /**
- * Odd saturating response to a raw emotional magnitude:
- *   g(u) = tanh(k·u) / tanh(k), k > 0.
- * On [−1,1]: strictly monotone, odd, g(±1)=±1. The input is clamped to [−1,1]
- * FIRST — without it g(u>1) slightly exceeds 1 (asymptote 1/tanh(k) > 1), which
- * would violate the bounded-response contract. Each stimulus is damped
- * independently by the caller, so independent stimuli superpose additively
- * (the caller sums g(u_i)); tanh saturation applies PER stimulus, never to the
- * summed signal. Total for non-finite input (→ 0).
+ * g(u) = tanh(k·u)/tanh(k), odd and bounded on [−1,1]; input is clamped first.
+ * Each stimulus is damped independently, so stimuli superpose additively.
+ * Non-finite input → 0.
  */
 export function damped(u: number, k: number): number {
   const x = Number.isFinite(u) ? clamp(u, -1, 1) : 0;
@@ -90,14 +75,8 @@ export function damped(u: number, k: number): number {
 }
 
 /**
- * Bounded LINEAR mood drift: x' = clamp(x − slope·dt, lo, hi).
- *
- * Jangraw et al. 2023 (Nature Human Behaviour; 19 cohorts, n=28,482) found that
- * self-reported mood declines LINEARLY during quiet rest; fitting an exponential
- * here changes the functional form and is not supported by that evidence. The
- * clamp stops the fitted line from extrapolating past the end of the response
- * scale. Translation followed by metric projection onto an interval is a
- * retraction semigroup, so F(t1+t2) = F(t2)∘F(t1) still holds exactly.
+ * x' = clamp(x − slope·dt, lo, hi). Linear form from Jangraw 2023 (n=28,482);
+ * the clamp prevents minutes-scale extrapolation. Retraction semigroup.
  */
 export function linearDrift(x: number, slope: number, dtHours: number, lo = -1, hi = 0): number {
   const x0 = Number.isFinite(x) ? clamp(x, lo, hi) : 0;

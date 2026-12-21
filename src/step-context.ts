@@ -1,12 +1,4 @@
-/**
- * Shared per-turn context.
- *
- * The state advance lives entirely in the bridge facade. This module keeps ONLY
- * the two host concepts the facade needs — local clock hour (timezone) and the
- * active schedule slot, translated into a lawful ActivityPlan. No physiological
- * rate is computed here: the model declares an observable activity, the bridge
- * owns every coefficient.
- */
+/** Per-turn host context: local hour and the active slot as a lawful ActivityPlan. */
 import type { ResolvedConfig } from './config.js';
 import { currentActivity, localHourInZone, type CurrentActivity } from './schedule.js';
 import { activityPlan, isCueOnset, type ActivityPlan } from './bridge/activity.js';

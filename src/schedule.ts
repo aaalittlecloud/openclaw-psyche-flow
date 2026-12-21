@@ -56,13 +56,7 @@ function dateISOOfUtc(ms: number): string {
   return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`;
 }
 
-/**
- * Intl.DateTimeFormat construction costs ~150-200us per instance on Node and is the dominant per-turn
- * cost here (timeInZone → isValidTimezone + formatter). Formatter instances are immutable and
- * formatToParts is safe to reuse, so cache them by
- * (variant, resolved timezone). Both caches are bounded: timezone strings come from config/tool input,
- * so an unbounded Map could otherwise grow without limit from arbitrary values.
- */
+/** Cache Intl formatters and timezone checks by (variant, zone); both bounded (32). */
 const DTF_CACHE_MAX = 32;
 const dtfCache = new Map<string, Intl.DateTimeFormat>();
 const tzValidCache = new Map<string, boolean>();
@@ -159,16 +153,10 @@ export interface ValidateEntryOptions {
 }
 
 /**
- * Validate a single entry.
- * partial=false (add): weekday/date required (one of them), title/start/end required;
- * partial=true (update/remove): id required, other fields keep existing values (cross-field issues are caught
- * by the full validation after merge).
- * opts.now (millisecond timestamp, optional): when a finite number, applies a date-range check to date entries —
- * date must be ≥ the day of `now` (today) and ≤ today +365 days (within one year ahead); out-of-range reports
- * "the date must be within today to one year ahead".
- * opts.timezone optional (falls back to the system timezone when invalid); weekday entries are not range-limited;
- * omitted opts disables the checks.
- * Returns {ok:true, entry} or {ok:false, error} (never throws).
+ * Validate one entry. `partial` (update/remove) requires only an id; add requires
+ * title/start/end/kind and exactly one of weekday/date. With `opts.now`, dates
+ * must fall between today and one year ahead; `opts.timezone` selects the calendar.
+ * Never throws.
  */
 export function validateEntry(entry: unknown, partial = false, opts: ValidateEntryOptions = {}): ValidateEntryResult {
   if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
@@ -423,12 +411,10 @@ interface Occurrence {
 }
 
 /**
- * The "future occurrences" of an item at moment t: {startMs, endMs, offset}, where offset is the number of
- * whole days from today. A weekday item already finished today is pushed to next week (offset=7); a date item
- * disappears once it is in the past; a cross-midnight item still has an in-progress occurrence with offset=0
- * in the early hours of the next day.
- * nowCal is the "calendar-shifted current moment" (utcOfDateISO(dateISO) + minutes-of-day · 60e3), in the same
- * coordinate system as startMs/endMs, to avoid mixing timezone offsets.
+ * Future occurrences {startMs, endMs, offset}; offset is days from today.
+ * A finished weekly item rolls to next week; a cross-midnight slot may still be
+ * in progress. `nowCal` shares the UTC-calendar coordinate system with the
+ * occurrence bounds, avoiding timezone-offset mixing.
  */
 function occurrencesFor(item: ScheduleItem, t: TimeInZone, nowCal: number): Occurrence[] {
   const sm = hhmmToMin(item.start);
@@ -496,11 +482,7 @@ export function upcoming(items: unknown, now: unknown, timezone: unknown, count 
   return occs.slice(0, cap).map((occ) => ({ label: labelForOffset(occ.offset, t), item: occ.item }));
 }
 
-/**
- * Text for a single schedule entry, e.g. a cross-midnight sleep or a same-day dinner; a non-empty note is
- * appended after a colon. `showId` appends ` (id …)` — used by the query tool so entries are editable;
- * injection and user commands keep it off to avoid leaking ids into the model prompt.
- */
+/** Entry text; `showId` adds kind/intensity and id for the query tool, never for injection. */
 export function formatItem(item: unknown, showId = false): string {
   const it = (item && typeof item === 'object') ? item as ScheduleItem : ({} as ScheduleItem);
   let s = `"${String(it.title ?? '')}" ${String(it.start ?? '')}-${String(it.end ?? '')}`;

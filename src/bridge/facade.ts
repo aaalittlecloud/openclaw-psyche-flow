@@ -1,16 +1,8 @@
 /**
- * PsycheFlow bridge — the single orchestration point for one turn.
- *
- * One turn = collect inputs -> adapt (four gates) -> ONE core.step() -> freeze a
- * BridgeOutput. The host never calls step() itself and never re-derives emotion from
- * logits; it consumes the frozen snapshot only. This makes double-advancement and
- * a "second set of mathematics" structurally impossible.
- *
- * Rate changes (PRC phase, use-dependent tauWake) are applied on a per-step cfg
- * COPY; the core config is NEVER mutated and the core knows no host concept.
- * Process S has exactly ONE driver — the core's drift. An awake activity speeds
- * or slows that rise, never injects a second dose; sleep recovery belongs solely
- * to tauSleep, so negative pulses are suppressed in a sleep slot.
+ * One turn = collect inputs → adapt → ONE core.step() → freeze BridgeOutput.
+ * Host never calls step() or re-derives emotion; no second mathematics.
+ * Rate changes (PRC phase, tauWake, drift gating) apply to a per-step CONFIG
+ * COPY. Process S has one driver: the core's own relaxation.
  */
 import { clamp, step, type CoreState, type CoreConfig, type CoreOutput, type CoreEvent } from '../core/index.js';
 import { adapt, type AdaptContext } from './adapter.js';
@@ -69,13 +61,11 @@ export function advance(input: AdvanceInput): AdvanceResult {
   const now = Number.isFinite(input.now) ? input.now : Date.now();
   const plan = input.plan ?? null;
 
-  // The schedule contributes lawful PsycheInputs, never a second S dose:
-  // an explicit sleep-wake state, and an entraining cue at its onset only.
+  // Schedule contributes lawful inputs, never a second S dose.
   const inputs: PsycheInput[] = [...(input.inputs ?? [])];
   if (plan?.sleepMode === 'asleep') inputs.push({ kind: 'sleepState', at: now, mode: 'asleep' });
 
-  // One entraining cue per slot per day: the onset window alone could span several
-  // turns, so a persisted ledger enforces the "discrete cue" assumption of a PRC.
+  // One entraining cue per slot per day; the onset window can span several turns.
   let cueFired = false;
   const cueKey = typeof input.cueKey === 'string' && input.cueKey !== '' ? input.cueKey : null;
   const lastCue = cueKey ? Number(input.runtime?.cueAt?.[cueKey]) : NaN;
@@ -90,12 +80,8 @@ export function advance(input: AdvanceInput): AdvanceResult {
   const adapted = adapt(inputs, input.runtime, ctx);
   if (cueFired && cueKey) adapted.runtime.cueAt[cueKey] = now;
 
-  // Everything that changes a law or rate is applied on a CONFIG COPY: the PRC shifts
-  // the alerting peak, an awake activity modulates tauWake (use-dependent
-  // synaptic homeostasis), and stimulation gates the quiet-rest drift slope.
-  // The core's single drift law owns S: awake S approaches the ceiling, asleep
-  // S the floor. No additive dose and no way for an awake slot to make S fall.
-  // A sleep plan already carries neutral factors (1 and 0), so no special case is needed.
+  // Config copy: PRC shifts the alerting peak; activity modulates tauWake and
+  // quiet-rest drift. Sleep plans carry neutral factors, so no special case.
   const tauFactor = plan ? plan.tauWakeFactor : 1;
   const stimFactor = plan ? plan.stimulationFactor : DEFAULT_STIMULATION_FACTOR;
   const needCopy = adapted.runtime.phaseOffset !== 0 || tauFactor !== 1 || stimFactor !== 1;

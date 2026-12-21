@@ -1,24 +1,9 @@
 /**
- * Bridge — map an OBSERVABLE activity to the core's lawful channels.
- *
- * In the two-process model, awake S rises toward its upper asymptote at rate
- * 1/tauWake for the whole wake episode; local use-dependence (Tononi & Cirelli
- * 2003; Vyazovskiy 2011) is a mechanism of that rise, not a second input.
- * The input is therefore what the agent is doing — observable behaviour — and
- * this module translates it into three channels the core already owns:
- *   - `sleep` selects the asleep Process-S mode (tauSleep recovery).
- *   - an awake activity MODULATES tauWake on a config copy: heavier use shortens
- *     it (faster rise), passive rest lengthens it. S only ever approaches the
- *     ceiling — it never falls while awake.
- *   - the same activity gates the quiet-rest mood-drift slope: Jangraw's 7.3-min
- *     REST finding applies to rest, not to an actively conversing agent. Full
- *     slope only for `rest`; interactive kinds scale it down on a config copy.
- *     The core stays host-agnostic — it only receives a smaller driftPerHour.
- *   - light / exercise / meal / social are genuine entraining cues; they become
- *     zeitgeber inputs at cue onset, feeding the existing PRC + masking gate.
- *
- * Structural direction follows the cited sources; every coefficient below is
- * an ENGINEERING calibration (🟡 ordering, 🔴 magnitude), not a human constant.
+ * Map observable activity onto channels the core already owns. Use-dependence
+ * (Tononi & Cirelli 2003; Vyazovskiy 2011) modulates tauWake, not a second S
+ * input; awake S only rises. Activity also gates the quiet-rest drift slope
+ * (Jangraw 2023). Light/exercise/meal/social become zeitgebers at onset.
+ * 🟡 ordering / 🔴 magnitudes: engineering, not human constants.
  */
 import type { ZeitgeberType } from './types.js';
 
@@ -44,15 +29,9 @@ export interface ActivityPlan {
   zeitgeber: ZeitgeberType | null;
 }
 
-/**
- * Peak tauWake deviation at intensity 1. 🔴 engineering: bounds the modulation
- * so a busy slot cannot compress the homeostatic time constant arbitrarily.
- */
+/** Bound on tauWake modulation so a busy slot cannot compress it arbitrarily. 🔴 */
 export const ACTIVITY_TAU_BOUND = 0.6;
-/**
- * Drift slope when no activity is scheduled at all. A conversational agent is
- * engaged, not in quiet rest, so the default is well below the lab slope. 🔴 engineering.
- */
+/** Default drift slope when no slot is active: engaged, not quiet rest. 🔴 */
 export const DEFAULT_STIMULATION_FACTOR = 0.25;
 
 const PLAN: Readonly<Record<ActivityKind, ActivityPlan>> = Object.freeze({
@@ -108,12 +87,8 @@ export function activityPlan(kind: unknown, intensity: unknown): ActivityPlan {
   };
 }
 
-/**
- * Whether a schedule slot has just begun at local hour `h`. An entraining cue
- * acts at its ONSET, not on every turn it is merely active — repeated PRC
- * application would otherwise drive phase to its cap in a handful of turns.
- * `start` is HH:mm; `h` is a fractional local hour. 🔴 45-minute onset window.
- */
+/** Cue fires at slot ONSET only (HH:mm start, fractional hour h); repeated PRC
+ * application would drive phase to its cap. 🔴 45-minute window. */
 export const CUE_ONSET_WINDOW_HOURS = 0.75;
 
 export function isCueOnset(start: unknown, localHour: unknown): boolean {

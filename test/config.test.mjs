@@ -108,4 +108,8 @@ test('sex prior is optional, parsed strictly, and re-derived on agent override',
   assert.ok(withSex.core.dynamics.sadness.baseline > older.core.dynamics.sadness.baseline);
   assert.ok(validateConfigPatch({ sex: 'other' }).error, 'patch rejects invalid sex');
   assert.equal(validateConfigPatch({ sex: null }).filtered.sex, null, 'patch accepts null to clear');
+  assert.equal(validateConfigPatch({ age: null }).filtered.age, null, 'patch accepts null to clear age');
+  const cleared = resolveForAgent(resolveConfig({ sex: 'female', age: 60 }), { sex: null, age: null });
+  assert.equal(cleared.sex, null, 'explicit null clears the global sex prior');
+  assert.equal(cleared.age, null, 'explicit null clears the global age prior');
 });

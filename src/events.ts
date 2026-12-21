@@ -1,33 +1,13 @@
 /**
- * openclaw-psyche-flow — discrete-time event generator (host-side, produces PsycheInput only).
- *
- * The trigger process is a DISCRETE-TIME HAZARD model, not an ad-hoc dice roll:
- *  - the risk set at minute t is the events whose cron matches t (and whose minute
- *    was not already consumed); this is the standard person-period risk set of
- *    discrete survival analysis (Jenkins 2005; Cox 1972).
- *  - `probability` is the per-opportunity hazard h(t) = P(fire | at risk at t).
- *    Survival after n independent opportunities is S(n) = (1 − h)^n, the discrete
- *    analogue of the exponential survival law. durationMinutes is how long a
- *    produced effect stays visible, NOT a state variable of the core.
- *  - `cooldownDays` is a habituation refractory period implemented as SPONTANEOUS
- *    RECOVERY (Thompson & Spencer 1966): the hazard recovers as h·(1 − e^(−Δt/τ))
- *    rather than snapping back to full at a hard threshold.
- *  - `exclusiveGroup` is a COMPETING-RISKS set (cause-specific hazards; the sum
- *    over causes is bounded by 1). The winner is drawn proportionally to each
- *    member's recovered hazard — a biased-competition / Luce-choice form
- *    (Desimone & Duncan 1995; Luce 1959) rather than config-order priority.
- *
- * These forms are structural analogues: the mathematical shapes follow the cited
- * constructs, while all timescales and the h↔probability mapping are engineering
- * calibrations (agent minutes, not measured human hazard rates). A fired event
- * contributes only a plain PsycheInput (affectDelta / signed dose) to the core.
- *
- * Events fire on a cron schedule (standard 5-field order: minute hour day-of-month month day-of-week);
- * each matching minute consumes at most one risk opportunity (eventLastMinute is the per-minute gate).
- * An effect lives until min(durationMinutes, the next roll): durationMinutes is capped at one day
- * (1440), and when a later round actually faces a risk opportunity, every effect active from before
- * that round is ended at that instant (the caller's expireEffects then drops it). All functions
- * return a new state and never mutate the input.
+ * Host-side discrete-time hazard generator; produces PsycheInput only.
+ * Risk set = cron-matched, unconsumed minutes (Jenkins 2005; Cox 1972).
+ * `probability` = hazard h(t); survival S(n)=(1−h)^n. `cooldownDays` = smooth
+ * spontaneous recovery h·(1−e^(−Δt/τ)) (Thompson & Spencer 1966).
+ * `exclusiveGroup` = competing risks, winner drawn by Luce choice (Luce 1959).
+ * Shapes are structural analogues; all scales 🔴 engineering. A hit contributes
+ * only a plain affectDelta / signed dose. Crons use standard 5-field order;
+ * each target minute is consumed once. Effects last until the next roll or
+ * durationMinutes (≤1 day). No function mutates its input.
  */
 import crypto from 'node:crypto';
 import { clamp, num, sanitizeInlineText } from './utils.js';
@@ -58,13 +38,7 @@ function probabilityOf(v: unknown): number {
   return Number.isFinite(n) ? clamp(n, 0, 1) : 0.5;
 }
 
-/**
- * Habituation spontaneous-recovery factor in [0,1]: 1 − e^(−Δt/τ).
- * Right after a hit (Δt=0) the response is fully suppressed (0); as Δt→∞ it
- * returns to 1. τ = cooldownDays (0 → no habituation, factor 1): the smooth
- * recovery curve reported for habituated responses (Thompson & Spencer 1966).
- * Pure and total: any non-finite input degrades safely.
- */
+/** 1 − e^(−Δt/τ): 0 right after a hit, →1 as Δt grows; τ=0 disables. 🟢 shape / 🔴 scale. */
 export function hazardRecovery(elapsedMs: unknown, cooldownDays: unknown): number {
   const cd = Number(cooldownDays);
   const tauDays = Number.isFinite(cd) ? Math.max(0, cd) : 0;
@@ -88,11 +62,9 @@ export const DEFAULT_EVENT_VALUES = Object.freeze({ cooldownDays: 1, durationMin
 export const RESERVED_EVENT_IDS = new Set(['__proto__', 'constructor', 'prototype']);
 
 /**
- * Parse a cron string → array of allowed values for the 5 fields (ascending, deduped); returns null
- * on invalid syntax. Each field supports: `*` (any), single value, comma list, range a-b, step
- * (`*` followed by /n, or a-b/n). Mutex rule: day-of-week (field 5) and day-of-month (field 3) are
- * mutually exclusive — when day-of-week is not `*`, day-of-month must be `*`; month (field 4) is
- * independent and may be combined with either side.
+ * Parse 5-field cron to ascending deduped values; null on invalid syntax.
+ * Supports `*`, values, comma lists, ranges and steps. DoW and DoM are
+ * mutually exclusive; month is independent.
  */
 export function parseCron(cron: unknown): number[][] | null {
   if (typeof cron !== 'string') return null;
@@ -223,13 +195,7 @@ function normalizedCron(item: unknown): string {
   return '0 9 * * *';
 }
 
-/**
- * Ensure every event carries a stable id: entries already having a non-empty id are left untouched;
- * entries missing one get a deterministic id derived from name+cron+text (sha1 prefix). This lets a
- * hand-written `randomEvents` list in openclaw.json omit `id` (the schema treats it as optional) while
- * still surviving a reload without its id churning (recovery/minute records are keyed by id). Returns a
- * new array; never throws.
- */
+/** Missing ids become deterministic sha1 prefixes of name|cron|text, so reloads do not churn. */
 export function ensureEventIds(raw: unknown): Array<Record<string, unknown>> {
   if (!Array.isArray(raw)) return [];
   return (raw as Array<Record<string, unknown>>).map((item) => {
@@ -244,14 +210,9 @@ export function ensureEventIds(raw: unknown): Array<Record<string, unknown>> {
 }
 
 /**
- * Sanitize an event array (cap 50, drop the tail beyond it): id dedup; cron decides "when to roll"
- * (default '0 9 * * *', invalid or >100 chars fall back to '* * * * *'), probability decides
- * "whether it happens" (0..1, default 0.5); cooldownDays 0..30, durationMinutes 1..1440 (default 1440, one day);
- * invalid/absent exclusiveGroup → ''.
- * Lenient handling for stored records:
- * ① members of the same non-empty group whose cron differs from the group head are dropped (order preserved);
- * ② a group probability sum >1 (tolerance 1e-9) is rescaled proportionally to 1.
- * The hard rejection on interactive save is done by validateEventGroups.
+ * Sanitize events (cap 50). Lenient on disk: group members with a mismatched
+ * cron are dropped; group probability sums >1 are rescaled. Interactive saves
+ * use validateEventGroups for hard rejection.
  */
 export function sanitizeEvents(raw: unknown): RandomEvent[] {
   if (!Array.isArray(raw)) return [];
@@ -427,12 +388,7 @@ export function validateEventGroups(events: unknown): EventGroupsValidation {
   return null;
 }
 
-/**
- * One fired event, expressed as data for the single step() operator. This separates "which event fired"
- * from "how it changes state": this module owns the former, step() owns the latter. The layer that calls
- * both folds each FiredEvent into a step() input, so mood/sleepiness deltas follow exactly the same path
- * as psyche_feel and output fatigue — no parallel mutation path exists.
- */
+/** Fired event as data: this module decides WHICH fired, step() decides HOW state changes. */
 export interface FiredEvent {
   eventId: string;
   name: string;
@@ -460,23 +416,12 @@ function cloneRecords(state: AgentState): { effects: ActiveEffect[]; hits: Recor
 }
 
 /**
- * Lazy trigger (advanced on state access): only when config.randomEventsEnabled.
- * A cron opportunity stays available for EVENT_CATCHUP_GRACE_MINUTES after its
- * target minute, so an agent first invoked at 07:30 still gets its 07:00 event.
- * The dedupe key is the TARGET minute (UTC epoch minutes), not the hook's wall
- * clock: one opportunity is rolled at most once even under repeated catch-up.
- * For each event: a recent matching target exists AND eventLastMinute[id] ≠ that
- * target → roll against the recovered hazard h·(1−e^(−Δt/τ)); a hit → apply the
- * effect. A miss consumes the opportunity too; no target means no roll.
- * Within a (non-empty) exclusiveGroup the members form one competing-risks set: at most one fires
- * per minute, chosen proportionally to each member's recovered hazard (survival if u ≥ Σh); a
- * member in recovery still competes, just with a suppressed hazard.
- * Effect lifetime = min(durationMinutes (≤1 day), until the next roll): when this round casts any
- * die (a cron match that actually consumes its minute and passes cooldown, hit or miss), every
- * effect that was active before this round is ended at `to`; the caller's expireEffects then drops
- * it. Effects fired in this round are unaffected and keep their full duration. An event's text stays
- * visible until a later roll decides the next state; the one-day cap bounds how long it can persist.
- * Returns a RollResult for the caller to translate into facade inputs; never mutates state.
+ * Lazy roll, enabled only by randomEventsEnabled. Target minutes stay available
+ * for EVENT_CATCHUP_GRACE_MINUTES; dedup is by TARGET minute (UTC epoch minutes).
+ * Each unconsumed target rolls once at the recovered hazard; a miss also consumes
+ * it. Exclusive groups compete by hazard (Luce choice), at most one hit per
+ * minute. Any die cast retires effects active before this round; new effects
+ * keep their full duration. Pure: returns a RollResult, never mutates state.
  */
 export function rollEvents(state: AgentState, config: RandomEventsConfigLike, now: unknown, timezone: unknown): RollResult {
   const cfg = (config && typeof config === 'object' && !Array.isArray(config)) ? config as Record<string, unknown> : {};
@@ -495,13 +440,7 @@ export function rollEvents(state: AgentState, config: RandomEventsConfigLike, no
     if (!groupMembers.has(g)) groupMembers.set(g, []);
     groupMembers.get(g)!.push(i);
   }
-  /**
-   * Effective hazard for one event at this opportunity:
-   *   h_eff = h · (1 − e^(−Δt/τ)),  τ = cooldownDays.
-   * This is habituation spontaneous recovery (Thompson & Spencer 1966): right
-   * after a firing the response is suppressed, then recovers smoothly toward the
-   * baseline hazard. cooldownDays=0 disables habituation (factor 1).
-   */
+  /** Recovered hazard h·(1−e^(−Δt/τ)); τ=0 disables recovery. */
   const effectiveHazard = (ev: RandomEvent): number => {
     const lastHit = rec.hits[ev.id];
     const elapsed = Number.isFinite(lastHit) ? to - lastHit : Infinity;
@@ -534,13 +473,7 @@ export function rollEvents(state: AgentState, config: RandomEventsConfigLike, no
     castDie = true;
     if (Math.random() < effectiveHazard(ev)) fire(ev);
   };
-  /**
-   * Competing risks: members share one opportunity; at most one cause fires.
-   * The total hazard is the sum of cause-specific hazards (bounded by 1, as
-   * sanitizeEvents enforces Σh≤1 per group). A uniform draw decides survival
-   * (u ≥ Σh), and conditional on a firing the cause is chosen in proportion to
-   * its hazard — biased competition / Luce choice, not config-array priority.
-   */
+  /** Competing risks: Σh bounded by 1; survival if u ≥ Σh, else Luce choice by hazard. */
   const rollGroup = (members: number[]): void => {
     const candidates = members
       .map((mi) => ({ ev: events[mi], target: atRiskKey(events[mi]) }))

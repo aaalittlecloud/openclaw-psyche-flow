@@ -1,38 +1,12 @@
 /**
- * PsycheFlow bridge — the four gates, as pure functions.
- *
- * GATE 1 (event normalization). The sole affect input is discrete Plutchik
- * self-report (EMA event-contingent, Stone & Shiffman 1994): clean deltas to
- * -1..1 and cap the report at a few emotions. No text->emotion inference exists
- * — that is why there is no such input type.
- *
- * GATE 2 (input de-duplication — NOT emotional habituation). Re-reporting the
- * same emotion in a short window discounts that item by rho^(n-1); a distinct
- * emotion in the same turn is exempt. This is I/O hygiene for a model that can
- * repeat itself, not an implementation of habituation: in the affect literature
- * repeated attention to a feeling can intensify it (rumination), so no direction
- * is claimed from habituation research. The 2 h window and rho are ENGINEERING
- * calibrations. Coefficients are ENGINEERING throughout.
- *
- * GATE 3 (time dual channel). Zeitgebers move circadian PHASE via a PRC whose
- * crossover is the ENDOGENOUS core-body-temperature nadir, which shifts with the
- * accumulated phase (Khalsa 2003) — a fixed wall-clock nadir would drag the
- * clock back after any shift. A slow homeostatic pull prevents a fixed daily
- * cue from accumulating phase without bound; its half-life is 🔴 engineering,
- * not a measured human free-running period. Separately cues produce an immediate
- * ALERTING correction on the display only — masking, an exogenous effect
- * superposed on the output that does not move the clock (Aschoff 1960;
- * Mrosovsky & Hattar 2003). Neither writes S, preserving core semigroup law.
- *
- * GATE 4 (relations). Partner-specific state is kept outside the core. Relation
- * events become ordinary affect pulses; functional support is a stress x support
- * INTERACTION (Cohen & Wills 1985): a decaying availability state gates negative
- * pulses from this AND later turns, with a mild recovery of formed stress. It is
- * never a mood lift. Structural support is a small trust main effect. Threat cues
- * are amplified by ECR anxiety. Avoidance is expression-only. See relation.ts for
- * the full evidence boundary: all sources study humans, none studies an AI.
- *
- * All coefficients are exported and labelled by evidence grade. No host imports.
+ * Four pure gates from PsycheInput[] to one CoreEvent[] batch.
+ * 1 Normalize discrete Plutchik self-reports (Stone & Shiffman 1994).
+ * 2 De-duplicate repeat reports — I/O hygiene, NOT habituation.
+ * 3 Time dual channel: PRC phase shift (Khalsa 2003) plus display-only masking
+ *   (Aschoff 1960); neither writes S. Phase homeostasis bounds daily drift.
+ * 4 Relations: partner state outside the core, support as stress × availability
+ *   (Cohen & Wills 1985), never a mood lift. See relation.ts for evidence bounds.
+ * All coefficients are 🔴 engineering unless marked otherwise.
  */
 import {
   clamp, num, relax, EMOTION_IDS,
@@ -57,13 +31,7 @@ import type {
 
 /* ---------------------------------------------------------- tunables (all ENGINEERING) */
 
-/**
- * Input de-duplication gate (NOT emotional habituation): a chat model that
- * re-reports the same emotion within one reporting window is likely echoing
- * itself, so each repeat is discounted. This is an I/O hygiene rule, not a
- * claim about human habituation — repeating a felt emotion can instead intensify
- * it (rumination). 🟡 direction is an engineering choice, 🔴 value.
- */
+/** Repeat-report discount 🟡 I/O choice, 🔴 value; not habituation (rumination can intensify). */
 export const REPEAT_DISCOUNT_RHO = 0.6;
 /** Window within which repeats are discounted (ms). 🔴 engineering. */
 export const REPEAT_WINDOW_MS = 2 * 60 * 60 * 1000;
@@ -71,11 +39,7 @@ export const REPEAT_WINDOW_MS = 2 * 60 * 60 * 1000;
 export const CBT_NADIR_HOUR = 5;
 /** Base phase amplitude in hours at full intensity for a light cue. 🔴 engineering. */
 export const PRC_AMPLITUDE_HOURS = 0.5;
-/**
- * Slow pull of accumulated phase back toward zero. A fixed daily zeitgeber
- * would otherwise advance the clock every day until it hits the ±4 h cap;
- * this is a bounded-stability term, NOT a fitted human circadian period. 🔴 engineering.
- */
+/** Slow pull toward zero; bounded stability under daily cues, not a fitted human period. 🔴 */
 export const PHASE_HOMEOSTASIS_HALFLIFE_HOURS = 72;
 /** Immediate alerting (masking) points at full light intensity; lowers displayed sleepiness. 🔴 engineering. */
 export const MASKING_MAX_POINTS = 8;
@@ -83,13 +47,7 @@ export const MASKING_MAX_POINTS = 8;
 export const ZEITGEBER_WEIGHT: Readonly<Record<ZeitgeberType, number>> = Object.freeze({
   light: 1, exercise: 0.6, meal: 0.3, social: 0.2,
 });
-/**
- * I/O report cap: the maximum number of discrete emotion labels a chat model may
- * put in one tool call. This is a bandwidth/convenience limit of the reporting
- * channel, NOT working-memory capacity and NOT a claim about how many emotions a
- * person can feel at once — that is why no Cowan/Miller anchor is claimed here.
- * The core keeps all eight independent intensities in parallel regardless. 🔴 value.
- */
+/** Max emotion labels per tool call — channel bandwidth, NOT working-memory capacity. 🔴 */
 export const ATTENTIONAL_FOCUS_CAPACITY = 3;
 /**
  * Fraction of a late reappraisal's strength applied to an already-formed
@@ -98,9 +56,7 @@ export const ATTENTIONAL_FOCUS_CAPACITY = 3;
  */
 export const REAPPRAISAL_RECOVERY_FRACTION = 0.7;
 
-/* ---------------------------------------------------------- GATE 1: normalization */
-
-/* ---------------------------------------------------------- GATE 2: input de-duplication */
+/* ---------------------------------------------------------- gates 1-2: normalization and de-duplication */
 
 /** Discount factor for the n-th same-emotion report (n>=1). I/O hygiene, not habituation. */
 export function repeatDiscountFactor(count: number): number {
@@ -108,8 +64,7 @@ export function repeatDiscountFactor(count: number): number {
   return Math.pow(REPEAT_DISCOUNT_RHO, n - 1);
 }
 
-
-/* ---------------------------------------------------------- GATE 3: time dual channel */
+/* ---------------------------------------------------------- gate 3: time dual channel */
 
 /** Shortest signed hour difference from `h` to `ref`, in (-12, 12]. */
 function signedHourDiff(h: number, ref: number): number {
@@ -118,17 +73,9 @@ function signedHourDiff(h: number, ref: number): number {
 }
 
 /**
- * PRC phase delta (hours) for a zeitgeber at local hour `h`.
- *
- * A phase-response curve is defined relative to ENDOGENOUS phase, not wall-clock
- * time: Khalsa et al. (2003) anchor the crossover at the core-body-temperature
- * minimum. Once prior cues have shifted the clock by `phaseOffset`, that minimum
- * sits at CBT_NADIR_HOUR + phaseOffset. Using a fixed 05:00 after a shift would
- * create an artificial restoring force toward wall-clock 05:00 — the clock would
- * be pushed back to a phase it never had. So the reference moves with the clock.
- *
- * Before the (shifted) nadir -> delay (positive), after -> advance (negative).
- * Magnitude scales with cue weight and intensity. 🟢 sign/order, 🔴 amplitude.
+ * PRC delta relative to ENDOGENOUS phase: crossover at CBT nadir + phaseOffset
+ * (Khalsa 2003), not a fixed wall-clock hour. Before nadir → delay, after →
+ * advance. 🟢 sign/order, 🔴 amplitude.
  */
 export function phaseDelta(
   type: ZeitgeberType, intensity: unknown, localHour: number, phaseOffset = 0,
@@ -228,9 +175,7 @@ export function adapt(
   const affectEvents: CoreEvent[] = [];
   const pulseEvents: CoreEvent[] = [];
 
-  // GATE 4: relational operations are translated BEFORE the affect pool is
-  // formed, so relational impulses obey the same de-duplication and variety
-  // rules as self-reports. Nothing here writes core state directly.
+  // GATE 4: translate relations first so their impulses obey the same dedup rules.
   const relOps: RelationalOp[] = [];
   for (const raw of list) {
     if (!raw || typeof raw !== 'object') continue;
@@ -251,21 +196,16 @@ export function adapt(
   }
   const rel = gateRelations(relOps, base.relations ?? {}, base.activePartnerId ?? null, now);
 
-  // Functional support is an availability resource: a cue tops up a state that
-  // decays with a half-life, buffering negative pulses in this and later turns.
-  // It creates no mood lift — only the stress × support interaction.
+  // Support availability tops up on a cue and decays; it buffers negative
+  // pulses now and later, never lifting mood by itself.
   const supportPrev = clamp(num(base.supportBuffer, 0, 0, 1), 0, 1);
   const supportAtPrev = num(base.supportAt, now, 0, 1e15);
   const elapsedH = Math.max(0, (now - supportAtPrev) / 3_600_000);
   const supportDecayed = supportPrev * Math.exp(-Math.LN2 * elapsedH / SUPPORT_BUFFER_HALFLIFE_HOURS);
   const supportGain = clamp(num(rel.supportGain, 0, 0, 1), 0, 1);
   const supportBuffer = clamp(supportDecayed + (1 - supportDecayed) * supportGain, 0, 1);
-  // The DECAYED value is written back on every turn, so the anchor must advance
-  // on every turn too. Keeping the last-cue timestamp while storing an already
-  // decayed value re-applies the full elapsed decay each turn (double decay):
-  // the resource then vanishes far faster than its half-life. Advancing the
-  // anchor makes the decay semigroup-exact across turns, like the core's
-  // friction/drift clocks.
+  // Store the decayed value AND advance the anchor each turn; keeping the old
+  // timestamp would re-apply elapsed decay (double decay).
   const supportAt = now;
   const negativeKeep = 1 - supportBuffer;
   if (supportGain > 0) {
@@ -277,8 +217,7 @@ export function adapt(
     });
   }
 
-  // Collect every affect-bearing delta first so the de-duplication "variety"
-  // test sees the whole turn, not one input at a time.
+  // Pool all deltas first so the variety test sees the whole turn.
   type Pending = { deltas: Partial<Record<EmotionId, number>>; at: number };
   const pending: Pending[] = [];
   for (const raw of list) {
@@ -308,8 +247,7 @@ export function adapt(
       if (delta !== 0) out[id] = delta;
       records[id] = { at: p.at, count };
     }
-    // Functional support buffers negative pulses from all sources. With no
-    // negative pulse the factor is inert: stress × support, not a mood lift.
+    // Stress × support: inert without a negative pulse.
     const buffered = applyNegativeBuffer(out, negativeKeep);
     if (Object.keys(buffered).length > 0) affectEvents.push({ kind: 'affectSet', deltas: buffered });
   }
@@ -317,23 +255,20 @@ export function adapt(
   for (const raw of list) {
     if (!raw || typeof raw !== 'object') continue;
     if (asZeit(raw)) {
-      // Zeitgebers are entraining cues only; they move phase and mask, never
-      // set the sleep mode. Sleep/wake state has its own input kind below.
+      // Entrainment only: evaluate the PRC against the CURRENT phase, then advance.
       const type = raw.type;
       const intensity = raw.intensity;
-      // Evaluate the PRC against the CURRENT endogenous phase, then advance it.
       phaseAcc = clamp(phaseAcc + phaseDelta(type, intensity, hour, phaseAcc), -MAX_PHASE_OFFSET_HOURS, MAX_PHASE_OFFSET_HOURS);
       masking += maskingOf(type, intensity);
     } else if (asSleepState(raw)) {
-      // Behavioural sleep state selects the Process-S mode — not a phase cue.
+      // Behavioural sleep state selects Process-S mode, not phase.
       pulseEvents.push({ kind: 'sleepTarget', mode: raw.mode === 'asleep' ? 'asleep' : 'awake' });
     } else if (asDose(raw)) {
       const sleep = Number(raw.sleep);
       if (Number.isFinite(sleep) && sleep > 0) pulseEvents.push({ kind: 'sleepDose', points: sleep });
       if (Number.isFinite(sleep) && sleep < 0) pulseEvents.push({ kind: 'sleepRelief', points: -sleep });
     } else if (asOutput(raw)) {
-      // Host counts are converted to abstract doses HERE, at the host/core
-      // boundary. The core never learns whether a message was text or voice.
+      // Convert host counts to abstract doses at the boundary.
       const counts = {
         textLength: Math.max(0, Number(raw.text) || 0),
         voiceChars: Math.max(0, Number(raw.voice) || 0),
@@ -349,9 +284,7 @@ export function adapt(
       } else {
         regulation = 'reappraisal';
         const strength = clamp(num(raw.strength, 0.5, 0, 1), 0, 1);
-        // With a same-turn affect impulse, reappraisal gates the raw magnitude
-        // (antecedent-focused). Reported alone, it relaxes the already-formed
-        // negative response (response-focused recovery).
+        // With a same-turn impulse: antecedent gate. Alone: later recovery.
         pulseEvents.push(hasAffect
           ? { kind: 'reappraisal', strength }
           : { kind: 'affectRecovery', strength: strength * REAPPRAISAL_RECOVERY_FRACTION });
@@ -359,8 +292,7 @@ export function adapt(
     }
   }
 
-  // MODE events (sleepTarget) must be evaluated before drift by the core; order
-  // within the batch is irrelevant to the core, but keep modes first for clarity.
+  // Batch order is irrelevant to the core, which applies MODE events first.
   const events: CoreEvent[] = [...pulseEvents, ...affectEvents];
 
   return {

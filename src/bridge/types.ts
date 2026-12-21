@@ -1,35 +1,14 @@
 /**
- * PsycheFlow bridge — the ONLY contract between the host world and the scientific core.
+ * Closed host→core input contract; the adapter maps each form to CoreEvent[].
+ * No text→emotion inference: deltas come only from explicit tools.
  *
- * The host may express itself in a closed set of input forms. Everything else is
- * rejected at this boundary. The adapter turns these into the core's single
- * vocabulary (CoreEvent[]); the core itself stays untouched and host-agnostic.
- * Every form has a real producer in the host — no speculative interfaces.
- *
- * Evidence anchors (structure, not coefficients):
- *  - AffectDeltaInput is direct Plutchik self-report: affect self-rating is the
- *    standard method in EMA (Stone & Shiffman 1994). It is lossless — the model
- *    reports discrete emotions, no inference from text and no coordinate guessing.
- *  - ZeitgeberInput is an ENTRAINING cue only (light/exercise/meal/social). It
- *    splits entrainment (phase shifting) from masking. Entrainment moves the
- *    clock's phase via a PRC (Khalsa 2003); masking is the immediate, superposed
- *    effect of an exogenous stimulus on the output and does NOT move the clock
- *    (Aschoff 1960; Mrosovsky & Hattar 2003). Distinct channels.
- *  - SleepStateInput carries the sleep-wake BEHAVIOURAL state, which is an output
- *    of the circadian system, not an entraining cue. It selects the Process-S
- *    mode; it must not masquerade as a zeitgeber (hence the separate kind).
- *  - RegulationInput: reappraisal is antecedent-focused (Gross & John 2003) —
- *    with a same-step affect impulse it gates that impulse; with no such
- *    impulse it requests recovery of the already-formed response (Ochsner
- *    2002). Suppression is response-focused and only changes expression.
- *  - Relation* inputs carry a partner-specific relational state (Fiske 1992
- *    relation type; Brennan/Clark/Shaver 1998 anxiety x avoidance orientation;
- *    Altman & Taylor 1973 disclosure depth). They are translated into the SAME
- *    CoreEvent vocabulary — the core never learns a relationship exists. The
- *    human literature is a design prior, not evidence about an AI's feelings.
- *  - No text->emotion inference: this plugin never guesses affect from message
- *    text. That is a product decision, not an empirical claim — no citation is
- *    implied here, and the host supplies deltas only through explicit tools.
+ * Anchors (structure, not coefficients): discrete Plutchik self-report (Stone &
+ * Shiffman 1994); zeitgebers shift phase via a PRC (Khalsa 2003) while masking
+ * is display-only (Aschoff 1960); sleep-wake selects Process-S mode, not phase;
+ * reappraisal is antecedent-focused (Gross 2003 / Ochsner 2002), suppression
+ * expression-only; relations are partner-specific (Fiske 1992; Brennan 1998;
+ * Altman & Taylor 1973) and stay outside the core. Human findings are design
+ * priors, not claims about an AI.
  */
 import type { EmotionId, CoreOutput } from '../core/index.js';
 import type { RelationalModel, RelationalEventType, RelationalState, RelationalExpression } from './relation.js';
@@ -168,17 +147,10 @@ export interface HabituationRecord {
   count: number;
 }
 
-/**
- * Max accumulated PRC phase drift (hours) — bounds physiological plausibility. 🔴 engineering.
- * Single source of truth: the runtime guard and the persistence sanitizer must
- * agree, otherwise a stored value can exceed the bound the PRC respects.
- */
+/** Max accumulated PRC phase drift (hours), 🔴 engineering; shared by runtime and sanitizer. */
 export const MAX_PHASE_OFFSET_HOURS = 4;
 
-/**
- * Extra host-side runtime the core does not own. Persisted beside CoreState so
- * circadian phase history and report-repeat counts survive restarts.
- */
+/** Host runtime persisted beside CoreState (phase, repeats, relations, support). */
 export interface BridgeRuntimeState {
   /** A decaying functional-support buffer survives across turns. */
   version: 4;
@@ -186,11 +158,7 @@ export interface BridgeRuntimeState {
   phaseOffset: number;
   /** Timestamp of the last phase decay anchor (ms); advances every turn. */
   phaseAt: number;
-  /**
-   * Available functional support, 0..1. A support cue tops it up and it decays
-   * with a half-life, so later negative pulses are buffered (stress × support,
-   * Cohen & Wills 1985). Never a mood lift.
-   */
+  /** Decaying support availability, 0..1; buffers stress × support (Cohen & Wills 1985), never a mood lift. */
   supportBuffer: number;
   /** Timestamp of the last support decay anchor — advances every turn (ms). */
   supportAt: number;

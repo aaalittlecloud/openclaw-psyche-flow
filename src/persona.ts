@@ -1,27 +1,15 @@
 /**
- * Host-layer persona ids — ONE hardcoded table, ONE resolution path.
+ * One hardcoded id table, one lookup path; the core sees only the Big Five vector.
+ * Ids are single lowercase English words; labels are display-only, never ids.
+ * `PERSONA_IDS` is the closed list exposed to models.
  *
- * Every accepted string id maps directly to a Big-Five vector here. The
- * comments below group entries for readers; the code has no category field,
- * no category dispatch, and no per-category arrays. Resolution is a single
- * lookup, and the core only ever sees the five-dimension vector.
- *
- * Every id is a lowercase English word. Chinese names, display labels and
- * multi-word spellings are NOT ids and are never accepted as such.
- * `PERSONA_IDS` is the complete, closed list exposed to models.
- *
- * Groups in the comments:
- *  - whole-vector presets: direct engineering coordinates, `moderate` is the
- *    default and `balanced` the explicit all-zero reference.
- *  - adjective markers: 🟢 lexical marker factor (Goldberg 1990; Digman 1990;
- *    Costa & McCrae 1992), 🟡 up to two weaker literature-plausible links,
- *    🔴 engineering magnitudes. Unsupported dimensions are exactly 0.
- *  - character presets: frozen vectors calibrated offline from adjective
- *    markers and centrality weights, then gain-scaled (×2.5, clamped to ±1)
- *    so each character's defining traits stand out. Creative presets, not
- *    measurements. The `label` is display-only and never a lookup id.
- *
- * A model/user can always bypass the table with an explicitly reported vector.
+ * Comment groups (no category field or dispatch in code):
+ *  - presets: direct coordinates; `moderate` default, `balanced` explicit zero.
+ *  - adjective markers: 🟢 lexical factor (Goldberg 1990; Digman 1990; Costa &
+ *    McCrae 1992), 🟡 weaker links, 🔴 magnitudes; unset dimensions are 0.
+ *  - characters: frozen vectors from offline adjective/centrality calibration,
+ *    gain-scaled ×2.5 and clamped — creative presets, not measurements.
+ * An explicit five-dimension vector always bypasses the table.
  */
 import { personalityOf, normalizeBigFive, type BigFive } from './core/index.js';
 

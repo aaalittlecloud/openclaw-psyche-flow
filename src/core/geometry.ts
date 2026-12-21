@@ -1,25 +1,11 @@
 /**
- * PsycheFlow core — affective geometry.
- *
- * Two structures from the quantitative literature, deliberately kept separate:
- *
- * 1. CORE AFFECT (Russell 1980/2003; Barrett & Russell 1998, JPSP 74(4):970).
- *    Valence and arousal are treated as an orthogonal plane; Watson & Tellegen
- *    (1985) rotate the same plane 45° into PA/NA, which is why positive and
- *    negative affect can co-occur. The eight positions below are CONVENTIONAL
- *    prototype placements (🟡 rough literature consensus, 🔴 exact numbers):
- *    where basic emotions sit on the circumplex is itself debated (Russell 2003;
- *    Barrett 2006), so these are engineering anchors, not measured individual
- *    data. They are used for read-out and projection consistently; no second
- *    V-shape term is added, since each anchor already carries its arousal.
- *
- * 2. EMOTION RELATIONS (Plutchik's wheel). The eight primaries are 45° apart;
- *    opposites are 180° apart. A delta on emotion i spreads to emotion j by
- *    cos(θ_i − θ_j): adjacent emotions co-occur (+0.71), opposites suppress (−1).
- *    This cos kernel is a SMOOTH HEURISTIC derived from wheel distance, NOT a
- *    measured co-occurrence matrix; bittersweet states need no special case.
- *
- * No host imports. All functions total.
+ * Affective geometry, two separate structures:
+ * 1. Russell circumplex (1980/2003; Barrett & Russell 1998): valence/arousal
+ *    plane; Watson & Tellegen 1985 rotate it 45° into PA/NA. The eight anchors
+ *    are conventional prototypes (🟡 order, 🔴 numbers), debated in the literature
+ *    (Russell 2003; Barrett 2006) and used for read-out only.
+ * 2. Plutchik wheel: 45° spacing, cos(Δθ) coupling (🟡 heuristic, not a measured
+ *    co-occurrence matrix); opposites suppress, bittersweet needs no special case.
  */
 import { num } from './math.js';
 
@@ -41,14 +27,7 @@ export interface AffectPoint {
   arousal: number;
 }
 
-/**
- * Conventional circumplex placements on the unit square — engineering anchors
- * (🟡 ordering, 🔴 numbers), NOT "measured" coordinates and not fitted data.
- * Basic emotions have no unique location on Russell's plane (Russell 2003;
- * Barrett 2006); these are a self-consistent choice used identically for the
- * read-out centroid and the Russell→Plutchik projection. Surprise is the most
- * activating, sadness the least; joy high-arousal/pleasant, trust mildly so.
- */
+/** Conventional circumplex anchors (🟡 order, 🔴 numbers); read-out only, not fitted data. */
 export const AFFECT_POSITIONS: Readonly<Record<EmotionId, AffectPoint>> = Object.freeze({
   joy: { valence: 0.80, arousal: 0.55 },
   trust: { valence: 0.65, arousal: 0.05 },
@@ -74,10 +53,8 @@ export function oppositeOf(id: EmotionId): EmotionId {
 }
 
 /**
- * Cross-emotion coupling from angular distance on the wheel (HEURISTIC):
- * W(i,i) = 1; W(i,j) = cos(θ_i − θ_j) for i≠j.
- * `coupling` ∈ [0,1] scales the off-diagonal: 0 → fully independent intensities,
- * 1 → full Plutchik structure. Always symmetric; diagonal always 1.
+ * W(i,i)=1; W(i,j)=cos(θ_i−θ_j) scaled by `coupling` ∈ [0,1] (🟡 heuristic).
+ * 0 = independent intensities, 1 = full wheel structure; always symmetric.
  */
 export function couplingMatrix(coupling: unknown): number[][] {
   const k = num(coupling, 0.6, 0, 1);

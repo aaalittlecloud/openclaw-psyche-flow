@@ -66,8 +66,8 @@ export interface AgentOverrides {
   sleep?: unknown;
   friction?: unknown;
   timezone?: string;
-  /** Optional individual trait in whole years (1..120). Group-level prior, not a measured constant. */
-  age?: number;
+  /** Optional group-level prior in whole years (1..120); null/unset = unknown. */
+  age?: number | null;
   /** Optional group-level prior; null/unset = unknown. Never a personality or role. */
   sex?: 'male' | 'female' | null;
   /** Capability switches: whether the model MAY use voice / stickers. No frequency. */

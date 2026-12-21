@@ -1,11 +1,4 @@
-/**
- * Agent state factory + shape sanitization.
- *
- * The persisted shape is version 4: `core` is the scientific CoreState and
- * `bridge` holds the adapter runtime (phase, repeat counts, relations, support).
- * Stored records are normalized by the core sanitizer at load. Never throws,
- * never mutates input.
- */
+/** v4 state factory and sanitizer: `core` + bridge runtime. Total, never mutates. */
 import crypto from 'node:crypto';
 import { sanitizeInlineText } from './utils.js';
 import {
@@ -53,7 +46,9 @@ function sanitizeOverrides(raw: unknown): AgentOverrides {
     }
   }
   if (r.timezone !== undefined && isValidTimezone(r.timezone)) o.timezone = String(r.timezone).trim();
-  if (r.age !== undefined && r.age !== null && Number.isFinite(Number(r.age))) o.age = Math.round(Number(r.age));
+  if (r.age === null) o.age = null;
+  else if (r.age !== undefined && Number.isFinite(Number(r.age))) o.age = Math.round(Number(r.age));
+  if (r.sex === null || r.sex === 'male' || r.sex === 'female') o.sex = r.sex;
   if (typeof r.voiceOutput === 'boolean') o.voiceOutput = r.voiceOutput;
   if (typeof r.stickersOutput === 'boolean') o.stickersOutput = r.stickersOutput;
   if (r.randomEvents !== undefined) o.randomEvents = sanitizeEvents(r.randomEvents);

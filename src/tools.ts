@@ -1,10 +1,7 @@
 /**
- * Model tools (pure JSON Schema + async execute, never throw).
- *
- * Identity comes from the host's trusted toolContext, never from model params.
- * Every state write goes through `applyTurn()` and the facade's single `advance()`
- * under the per-agent lock. Modification tools submit `PsycheInput` like any
- * other source; they never write core state directly.
+ * Model tools: JSON Schema + async execute, never throw. Identity comes from
+ * trusted toolContext. Every state write goes through applyTurn() under the
+ * per-agent lock; no tool writes core state directly.
  */
 import crypto from 'node:crypto';
 import { applySchedule, formatScheduleText, validateEntry } from './schedule.js';
@@ -264,7 +261,7 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
         const agentId = authorizedAgentId();
         if (!agentId) return fail(NOT_WHITELISTED);
         const action = String(params.action ?? '');
-        if (action !== 'add' && action !== 'update' && action !== 'remove') return fail('action must be "add", "update" or "remove". Example: { action: "add", entries: [{ title, start, end, kind, weekday }] }. No change was made.');
+        if (action !== 'add' && action !== 'update' && action !== 'remove') return fail('action must be "add", "update" or "remove". Example: { action: "add", entries: [{ name, text, cron, probability }] }. No change was made.');
         const { entries, error } = parseEntryList(params);
         if (error) return fail(error);
         return store.mutate(agentId, (agent) => {
@@ -400,8 +397,8 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
           const o: AgentOverrides = { ...st.overrides };
           if ('personality' in filtered) o.personality = filtered.personality;
           if ('timezone' in filtered) o.timezone = String(filtered.timezone).trim();
-          if ('age' in filtered) o.age = filtered.age === null ? undefined : Math.round(Number(filtered.age));
-          if ('sex' in filtered) o.sex = filtered.sex === null ? undefined : (filtered.sex as 'male' | 'female');
+          if ('age' in filtered) o.age = filtered.age === null ? null : Math.round(Number(filtered.age));
+          if ('sex' in filtered) o.sex = filtered.sex as 'male' | 'female' | null;
           if ('voiceOutput' in filtered) o.voiceOutput = Boolean(filtered.voiceOutput);
           if ('stickersOutput' in filtered) o.stickersOutput = Boolean(filtered.stickersOutput);
           if ('randomEventsEnabled' in filtered) o.randomEventsEnabled = Boolean(filtered.randomEventsEnabled);

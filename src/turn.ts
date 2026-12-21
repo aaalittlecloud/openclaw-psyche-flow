@@ -1,13 +1,7 @@
 /**
- * Host-side turn orchestration — the single place that assembles a state advance.
- *
- * `applyTurn()` resolves agent config, computes the schedule context, optionally
- * rolls events, translates them to `PsycheInput[]` and calls the facade. It is the
- * only host caller of `advance()`, which remains the only core transition.
- *
- * Persistence stays with the caller: `set()` (cache authoritative, fire-and-forget)
- * or `commit()` (durable, waits), according to its lifecycle needs. This module
- * only produces the next state.
+ * Host turn orchestration and the only caller of `advance()`. Resolves config,
+ * schedule context and (optionally) cron events, then returns the next state.
+ * Persistence stays with the caller: `set()` or durable `commit()`.
  */
 import { resolveForAgent, type ResolvedConfig } from './config.js';
 import { stepContext } from './step-context.js';

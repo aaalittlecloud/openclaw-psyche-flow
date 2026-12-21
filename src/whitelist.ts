@@ -1,9 +1,4 @@
-/**
- * openclaw-psyche-flow — identity resolution and whitelist gating (fail-closed).
- *
- * Only whitelisted agents (or allSessions=true) get the injection and tools; a missing
- * agentId or a non-external-user provenance (inputProvenance.kind ≠ external_user) is rejected.
- */
+/** Fail-closed identity and whitelist gates for injection and tools. */
 import type { ResolvedConfig } from './config.js';
 
 /** Minimal context compatible with PluginHookAgentContext. */

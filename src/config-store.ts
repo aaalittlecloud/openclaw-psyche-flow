@@ -1,15 +1,8 @@
 /**
- * Global config-template + master-schedule persistence.
- *
- * This module stores the RAW fields the admin or model last set (personality,
- * dynamics, affect, sleep, friction, age, ...) so tool edits survive restarts.
- * The resolved CoreConfig is always RE-DERIVED by resolveConfig() from these
- * raw fields — it is never persisted as a second source of truth.
- *
- * The persona CATALOG is deliberately NOT here: it is a static, hardcoded
- * lookup in persona.ts and is shared with the model-facing prompt strings.
- * Putting it in a persistence module would create a second source of truth
- * and an import cycle (config-store -> config -> persona -> core).
+ * Persistence for raw global config fields and the master schedule. CoreConfig
+ * is always re-derived by resolveConfig(), never persisted as a second truth.
+ * The persona catalog stays hardcoded in persona.ts to avoid a second source
+ * and an import cycle.
  */
 import { resolveConfig, type ResolvedConfig } from './config.js';
 import { sanitizeScheduleItems, type ScheduleItem } from './schedule.js';

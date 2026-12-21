@@ -1,15 +1,7 @@
 /**
- * User-facing /psyche command (read-only views).
- *
- *   /psyche                 → concise status
- *   /psyche verbose         → detailed state (read-only; no event roll, no state write)
- *   /psyche mood            → emotion intensities + sleepiness + friction
- *   /psyche mood reset      → reset this agent's state to template defaults
- *   /psyche schedule        → today's schedule
- *   /psyche help            → command list
- *
- * Views settle time through the SAME facade the hooks use (pure snapshot, never
- * persisted). Intensities come from CoreOutput — never re-derived from logits.
+ * /psyche [verbose|mood|mood reset|schedule|help]. Views settle time through the
+ * same facade as hooks (pure snapshot, never persisted); intensities come from
+ * CoreOutput, never re-derived from logits.
  */
 import { authorizeTool, type AgentContextLike } from './whitelist.js';
 import { INJECTION_LIMITS, type ResolvedConfig } from './config.js';
