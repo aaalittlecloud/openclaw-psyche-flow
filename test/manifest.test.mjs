@@ -25,6 +25,23 @@ test('manifest declares the ten model tools and the bundled skill', () => {
   ]);
 });
 
+test('config schema declares every host-level switch the code reads', () => {
+  const props = manifest.configSchema.properties;
+  // A field the code reads but the closed schema omits is unsettable from
+  // openclaw.json — the feature silently cannot be enabled. Keep this list in
+  // sync with resolveConfig() in src/config.ts.
+  for (const key of [
+    'allSessions', 'trustHostSender', 'hostSignalsEnabled', 'whitelist',
+    'timezone', 'injectionMode', 'age', 'sex', 'voiceOutput', 'stickersOutput',
+    'initialSleepiness', 'randomEventsEnabled', 'randomEvents', 'scheduleItems',
+  ]) {
+    assert.ok(props[key], `missing host field ${key}`);
+  }
+  assert.equal(props.hostSignalsEnabled.type, 'boolean');
+  assert.equal(props.hostSignalsEnabled.default, false);
+  assert.equal(manifest.configSchema.additionalProperties, false);
+});
+
 test('config schema uses the current model fields only', () => {
   const props = manifest.configSchema.properties;
   for (const key of ['personality', 'dynamics', 'affect', 'sleep', 'friction']) {

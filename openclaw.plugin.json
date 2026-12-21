@@ -33,6 +33,11 @@
         "type": "boolean",
         "description": "Default true: a host-validated external_user senderId is admitted without duplicating the host allowlist in this plugin's whitelist. Set false to require the plugin whitelist only."
       },
+      "hostSignalsEnabled": {
+        "type": "boolean",
+        "default": false,
+        "description": "Admin-only: translate host tool/delivery outcome flags (error/success, no text) into small bounded affect signals. Global only; the model cannot change it."
+      },
       "whitelist": {
         "type": "array",
         "items": { "type": "string" },
