@@ -33,7 +33,7 @@ Values that look wrong but are normal:
 - "Sex prior: unset" means no demographic prior is applied; it is optional. When set it is a weak group-level affect tendency, provided for reference only — never something to infer or announce.
 - A short plugin whitelist is normal: host-allowlisted senders are admitted through trustHostSender and do not appear in that list.
 - "no scheduled activity at this time" means your schedule is empty, not that a task named "free time" exists.
-- "No strong feeling active" means no emotion crossed the display threshold; mild feelings may still be present.
+- "No strong feeling active" means no emotion deviated enough from its own baseline; mild feelings may still be present.
 - A Temperament line is a style hint from the active persona; it is not a name, a role or a character prompt.
 - Mood and Friction are qualitative bands, not measurements — no percentages are shown because the numbers have no measurement precision.
 

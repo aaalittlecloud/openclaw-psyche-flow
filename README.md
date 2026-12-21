@@ -7,7 +7,7 @@ the agent itself through model tools. A zero-dependency scientific core owns the
 bridge is the only input path; rendering consumes a single frozen snapshot. There is no second set of
 mathematics in the host layer.
 
-> **Version 3.3.0 · state schema v4.** Eight independent Plutchik intensities on a Russell
+> **Version 3.3.1 · state schema v4.** Eight independent Plutchik intensities on a Russell
 > valence–arousal plane, biphasic decay, two-process sleep, mood drift and Big Five personality. Every
 > change flows through one `advance()` facade and exactly one core `step()`.
 
@@ -54,7 +54,7 @@ From source, install the **packed artifact** (`--link .` fails at sidecar startu
 
 ```bash
 npm install && npm run build && npm pack
-openclaw plugins install npm-pack:./openclaw-psyche-flow-3.3.0.tgz --force --accept-capabilities
+openclaw plugins install npm-pack:./openclaw-psyche-flow-3.3.1.tgz --force --accept-capabilities
 openclaw plugins enable psyche-flow
 ```
 
@@ -119,7 +119,7 @@ tier has three levels: **lean** (bare cue), **standard** (short rule), **max** (
 It is <weekday> <HH:mm> (<timezone>). Activity: <activity>
 Today: <events>    Next: <schedule>     (omitted when empty)
 </data>
-Mood: <top emotions ≥0.12, ≤3, bands faint/moderate/marked/strong> <tier rule>
+Mood: <emotions furthest from their own baseline, ≤3, bands faint/moderate/marked/strong> <tier rule>
 Friction: <band> <tier rule>          (only ≥15)
 <energy line> <tier rule>
 <tier-specific behavior rule + temperament style hint>
@@ -128,8 +128,9 @@ Friction: <band> <tier rule>          (only ≥15)
 
 - Only the inner `<data>` wrapper is disowned; mood/friction/energy are the agent's own state.
 - `<data>` free text is HTML-escaped, so a close tag in a note cannot escape the region.
-- When no emotion crosses the display floor, the line says so and clarifies that unshown feelings are
-  near baseline, not absent — a resting readout is not an empty one.
+- Mood is selected by deviation from each emotion's own baseline, not absolute intensity, so a
+  low-baseline negative emotion that moved is not hidden by a high-baseline positive one at rest.
+  When nothing deviates, the line says all feelings are near baseline.
 - The temperament hint is a Big-Five-derived style cue only; the active persona is for reference and is
   not rendered as a role. Over the tier ceiling, data shrinks first, then whole lines drop; the skeleton
   fails closed.

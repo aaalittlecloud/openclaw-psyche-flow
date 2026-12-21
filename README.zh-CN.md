@@ -6,7 +6,7 @@
 科学模型是零依赖内核；桥接层是外部输入进入内核的唯一通道；渲染层只消费内核产出的冻结快照。
 宿主层不存在第二套数学。
 
-> **版本 3.3.0 · 状态结构 v4。** 情绪是 Russell 效价–唤醒平面上的八个独立 Plutchik 强度，采用双相衰减、双过程睡眠、心境漂移与 Big Five 人格。所有状态变化都经过唯一的 `advance()` 门面，每轮只执行一次内核 `step()`。
+> **版本 3.3.1 · 状态结构 v4。** 情绪是 Russell 效价–唤醒平面上的八个独立 Plutchik 强度，采用双相衰减、双过程睡眠、心境漂移与 Big Five 人格。所有状态变化都经过唯一的 `advance()` 门面，每轮只执行一次内核 `step()`。
 
 ---
 
@@ -48,7 +48,7 @@ openclaw plugins inspect psyche-flow --runtime --json   # loaded 表示成功
 
 ```bash
 npm install && npm run build && npm pack
-openclaw plugins install npm-pack:./openclaw-psyche-flow-3.3.0.tgz --force --accept-capabilities
+openclaw plugins install npm-pack:./openclaw-psyche-flow-3.3.1.tgz --force --accept-capabilities
 openclaw plugins enable psyche-flow
 ```
 
@@ -108,7 +108,7 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 It is <weekday> <HH:mm> (<timezone>). Activity: <活动>
 Today: <事件>    Next: <日程>     （为空时省略）
 </data>
-Mood: <强度≥0.12 的前几种情绪，最多三个，faint/moderate/marked/strong> <档位规则>
+Mood: <相对各自基线偏离最大的情绪，最多三个，faint/moderate/marked/strong> <档位规则>
 Friction: <档位> <档位规则>          （仅 ≥15）
 <精力行> <档位规则>
 <按档位的总行为规则 + 气质风格提示>
@@ -117,7 +117,7 @@ Friction: <档位> <档位规则>          （仅 ≥15）
 
 - 守卫只否定内层 `<data>` 包装；心情/烦躁/精力行是智能体自身状态。
 - `<data>` 内自由文本经过 HTML 转义，闭合标签无法逃出该区域。
-- 当没有情绪越过显示门槛，提示词会明确说明：未显示的情绪在基线附近，并非不存在——静息读数不等于空状态。
+- 心情按每种情绪相对自身基线的偏离挑选，而非绝对强度——因此真正变化的低基线负性情绪不会被静息中的高基线正性情绪掩盖。没有偏离时，该行说明所有情绪都在基线附近。
 - 气质提示只是 Big Five 推导的风格线索，当前人格仅供参考，不会渲染成角色。超过档位上限时先收缩数据区，再整体丢弃行；骨架永不截断。
 
 ## 验证

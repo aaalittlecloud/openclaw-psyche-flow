@@ -12,7 +12,7 @@ const ZERO_COUNTS: Readonly<OutputCounts> = Object.freeze({
 });
 
 export interface OutputAdapter {
-  /** Unique name, reported by config_query. */
+  /** Unique name, reported by psyche_config action=query. */
   name: string;
   /** Return true when this adapter can interpret the message. */
   recognizes(message: Record<string, unknown>): boolean;

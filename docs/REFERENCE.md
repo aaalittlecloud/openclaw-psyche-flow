@@ -139,7 +139,7 @@ identity or role text.
 
 Character personas may carry a canonical `sex` as a DEFAULT (e.g. `daiyu` → female). Precedence is
 **explicit agent config > explicit global config > persona default > null**. Setting `sex: null`
-explicitly means "no prior", overriding the persona default; `config_query` marks values coming
+explicitly means "no prior", overriding the persona default; `psyche_config action=query` marks values coming
 from a persona with `(from persona)`. Persona-derived priors are never persisted as explicit config,
 so switching persona does not leave the old prior stuck.
 

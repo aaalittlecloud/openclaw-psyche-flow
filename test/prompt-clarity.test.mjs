@@ -49,7 +49,7 @@ function fixture(over = {}) {
 }
 
 /* 1. An all-zero Big Five is reported as the balanced reference, not a fault. */
-test('config_query labels the balanced all-zero basic persona as valid', async () => {
+test('psyche_config query labels the balanced all-zero basic persona as valid', async () => {
   const tool = fixture({ whitelist: ['main'], personality: 'balanced' });
   const result = await tool.execute('call-1', { action: 'query' });
   const text = result.content[0].text;
@@ -59,7 +59,7 @@ test('config_query labels the balanced all-zero basic persona as valid', async (
 });
 
 /* 2. Whitelist output exposes the inheritance mechanism. */
-test('config_query explains host sender inheritance', async () => {
+test('psyche_config query explains host sender inheritance', async () => {
   const tool = fixture({ whitelist: ['main', 'fatblue', 'shoyo_hinata'], trustHostSender: true });
   const result = await tool.execute('call-1', { action: 'query' });
   const text = result.content[0].text;
@@ -219,7 +219,7 @@ test('every valid persona id is visible in the skill, query result and validatio
   const tool = fixture({ whitelist: ['main'], timezone: 'UTC' });
   const result = await tool.execute('call-1', { action: 'query' });
   const text = result.content[0].text;
-  for (const id of PERSONA_IDS) assert.match(text, new RegExp(`\\b${id}\\b`), `config_query lists ${id}`);
+  for (const id of PERSONA_IDS) assert.match(text, new RegExp(`\\b${id}\\b`), `psyche_config query lists ${id}`);
   assert.match(text, /use exactly ONE; display labels are not ids/i);
 
   const enumIds = manifest.configSchema.properties.personality.oneOf[0].enum;

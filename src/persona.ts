@@ -21,7 +21,7 @@ export type PersonaTraits = Partial<IndividualTraits>;
 export interface PersonaEntry {
   /** The only thing the core consumes. */
   vector: Readonly<BigFive>;
-  /** Display label for config_query; absent means the id itself is the label. */
+  /** Display label for psyche_config action=query; absent means the id itself is the label. */
   label?: string;
   /** Demographic priors implied by a character; never an identity or role prompt. */
   traits?: PersonaTraits;
@@ -114,7 +114,7 @@ const PERSONA_ID_RE = /^[a-z][a-z0-9_]*$/;
 export interface ResolvedPersona {
   /** The ONLY thing the core consumes. */
   vector: BigFive;
-  /** Display label for config_query; null for a custom vector with no name. */
+  /** Display label for psyche_config action=query; null for a custom vector with no name. */
   label: string | null;
   /** Persona-carried demographic defaults; absent for custom vectors. */
   traits?: PersonaTraits;

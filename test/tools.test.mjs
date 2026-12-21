@@ -129,7 +129,7 @@ test('psyche_config reports the core model and resolved rates', async () => {
   assert.equal(text.includes('disgustCfg'), false);
 });
 
-test('config_query rounds half-lives so binary float tails never leak', async () => {
+test('psyche_config query rounds half-lives so binary float tails never leak', async () => {
   // moderate produces raw values like 0.17450000000000002 and 3.9599999999999995.
   const f = fixture({ personality: 'moderate' });
   const r = await runTool(f, 'psyche_config', { action: 'query' });
