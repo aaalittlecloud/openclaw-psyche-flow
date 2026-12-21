@@ -18,7 +18,7 @@ import { clamp, num, asRecord } from './math.js';
 import { AFFECT_POSITIONS, EMOTION_IDS, type EmotionId } from './geometry.js';
 import type {
   AffectConfig, BigFive, CoreConfig, DynamicsMap, EmotionDynamics,
-  FrictionConfig, ProfileId, SleepConfig,
+  FrictionConfig, IndividualTraits, ProfileId, SleepConfig,
 } from './types.js';
 
 /** Jangraw 2023: 0.138 of the mood scale lost in 7.3 minutes of quiet rest. */
@@ -175,17 +175,71 @@ export function normalizeBigFive(raw: unknown): Record<string, unknown> {
   return out;
 }
 
+/**
+ * Group-level demographic nudges applied AFTER Big-Five derivation.
+ *
+ * AGE — Socioemotional Selectivity Theory (Carstensen 1993/2003) and the
+ *   positivity-effect meta-analysis (Reed et al. 2014) reliably find that older
+ *   adults report fewer intense negative emotions and favour positive material;
+ *   reappraisal use rises with age (Gross et al. 1997; Ando 2014). BUT the direct
+ *   age effect on affect is small (<1% of variance, Mroczek 2001) and partly
+ *   mediated by health and regulation. So: a gentle monotonic decrease in
+ *   negative baselines and gain, a gentle increase in recovery, capped at ±0.20
+ *   of the parameter. Anchored at 25, saturated by age 75. 🟢 direction / 🔴 size.
+ *
+ * SEX — Meta-analyses find women report somewhat more negative affect and use
+ *   more regulation strategies (Tamres 2002; Costa 1987), but effects are small,
+ *   mediated by rumination/stressor appraisal, and vary by culture (Ando 2014).
+ *   So: a tiny shift on negative baselines and gain only, with a hard ±0.10 cap.
+ *   null = no effect. 🔴 engineering, low confidence — opt-in, never a default.
+ *
+ * Neither pathway touches sleep constants, coupling, or the affect geometry.
+ */
+function demographicModulation(cfg: DerivedConfig, traits: IndividualTraits): DerivedConfig {
+  const dynamics = {} as DynamicsMap;
+  for (const id of EMOTION_IDS) {
+    const neg = Math.max(0, -AFFECT_POSITIONS[id].valence);
+    let baseline = cfg.dynamics[id].baseline;
+    let halfLife = cfg.dynamics[id].halfLifeHours;
+    if (traits.age !== null) {
+      const decades = (traits.age - 25) / 10;
+      const t = clamp(decades / 5, -1, 1); // 25 -> 0, 75 -> +1, children -> negative
+      baseline *= 1 - 0.12 * neg * t;      // negative baselines ease with age
+      halfLife *= 1 - 0.08 * neg * t;      // negative feelings recover a little sooner
+    }
+    if (traits.sex === 'female') {
+      baseline *= 1 + 0.06 * neg;
+    } else if (traits.sex === 'male') {
+      baseline *= 1 - 0.04 * neg;
+    }
+    dynamics[id] = sanitizeDynamicsEntry({ ...cfg.dynamics[id], baseline, halfLifeHours: halfLife });
+  }
+  let gain = cfg.affect.gain;
+  if (traits.age !== null) {
+    const t = clamp((traits.age - 25) / 50, -1, 1);
+    gain *= 1 - 0.10 * t;                  // reactivity dips modestly with age
+  }
+  if (traits.sex === 'female') gain *= 1 + 0.05;
+  else if (traits.sex === 'male') gain *= 1 - 0.03;
+  const affect = sanitizeAffect({ ...cfg.affect, gain });
+  return { dynamics, affect, sleep: cfg.sleep, friction: cfg.friction };
+}
+
 /** Produce a complete core config from a preset id or a Big-Five vector. */
-export function coreConfigFor(input: unknown): CoreConfig {
+export function coreConfigFor(input: unknown, individual?: IndividualTraits): CoreConfig {
   const personality = personalityOf(input);
-  return { personality, ...shapeOf(personality) };
+  const derived = shapeOf(personality);
+  const modulated = individual
+    ? demographicModulation(derived, individual)
+    : derived;
+  return { personality, ...modulated };
 }
 
 /** Deep-merge explicit overrides over a derived config. Unknown keys are dropped. */
-export function mergeCoreConfig(base: CoreConfig, overrides: unknown): CoreConfig {
+export function mergeCoreConfig(base: CoreConfig, overrides: unknown, individual?: IndividualTraits): CoreConfig {
   const o = asRecord(overrides);
   const personality = o.personality === undefined ? base.personality : personalityOf(o.personality);
-  const seed = o.personality === undefined ? base : coreConfigFor(personality);
+  const seed = o.personality === undefined ? base : coreConfigFor(personality, individual);
   const dynamics = {} as DynamicsMap;
   const dynRaw = asRecord(o.dynamics);
   for (const id of EMOTION_IDS) {

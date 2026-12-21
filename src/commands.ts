@@ -122,7 +122,7 @@ function renderVerbose(state: AgentState, config: ResolvedConfig, now: number): 
     ...eventLines,
     '',
     `Config (resolved):`,
-    `  timezone: ${s.cfg.timezone} · injection: ${config.injectionMode} (${INJECTION_LIMITS[config.injectionMode]} chars) · age: ${s.cfg.age === null ? 'unset' : s.cfg.age} · voice: ${s.cfg.voiceOutput ? 'on' : 'off'} · stickers: ${s.cfg.stickersOutput ? 'on' : 'off'}`,
+    `  timezone: ${s.cfg.timezone} · injection: ${config.injectionMode} (${INJECTION_LIMITS[config.injectionMode]} chars) · age: ${s.cfg.age === null ? 'unset' : s.cfg.age} · sex prior: ${s.cfg.sex ?? 'unset'} · voice: ${s.cfg.voiceOutput ? 'on' : 'off'} · stickers: ${s.cfg.stickersOutput ? 'on' : 'off'}`,
     `  agent overrides: ${overrideKeys.length > 0 ? overrideKeys.join(', ') : 'none'}`,
     '',
     `Schedule: ${config.scheduleItems.length} global + ${state.scheduleItems.length} agent`,

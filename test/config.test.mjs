@@ -91,3 +91,21 @@ test('randomEvents default set is sanitized and usable', () => {
   assert.ok(c.randomEvents.length >= 3);
   for (const e of c.randomEvents) assert.ok(e.id && e.cron && typeof e.probability === 'number');
 });
+
+test('sex prior is optional, parsed strictly, and re-derived on agent override', () => {
+  assert.equal(resolveConfig({}).sex, null, 'unset by default');
+  assert.equal(resolveConfig({ sex: 'female' }).sex, 'female');
+  assert.equal(resolveConfig({ sex: 'X' }).sex, null, 'invalid -> unknown');
+  const older = resolveConfig({ personality: 'moderate', age: 70 });
+  const younger = resolveConfig({ personality: 'moderate', age: 20 });
+  assert.ok(older.core.dynamics.sadness.baseline < younger.core.dynamics.sadness.baseline);
+  const eff = resolveForAgent(older, { age: 20 });
+  assert.equal(eff.age, 20);
+  assert.ok(eff.core.dynamics.sadness.baseline > older.core.dynamics.sadness.baseline,
+    'an agent age override re-derives the affect bundle');
+  const withSex = resolveForAgent(older, { sex: 'female' });
+  assert.equal(withSex.sex, 'female');
+  assert.ok(withSex.core.dynamics.sadness.baseline > older.core.dynamics.sadness.baseline);
+  assert.ok(validateConfigPatch({ sex: 'other' }).error, 'patch rejects invalid sex');
+  assert.equal(validateConfigPatch({ sex: null }).filtered.sex, null, 'patch accepts null to clear');
+});

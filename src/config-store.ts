@@ -1,10 +1,15 @@
 /**
- * Global config + master schedule persistence.
+ * Global config-template + master-schedule persistence.
  *
- * The template persists the RAw model fields (personality / dynamics / affect /
- * sleep / friction) extracted from the resolved core config, so tool edits survive
- * restarts. The resolved CoreConfig is always RE-DERIVED via resolveConfig — it is
- * never persisted as a second source of truth.
+ * This module stores the RAW fields the admin or model last set (personality,
+ * dynamics, affect, sleep, friction, age, ...) so tool edits survive restarts.
+ * The resolved CoreConfig is always RE-DERIVED by resolveConfig() from these
+ * raw fields — it is never persisted as a second source of truth.
+ *
+ * The persona CATALOG is deliberately NOT here: it is a static, hardcoded
+ * lookup in persona.ts and is shared with the model-facing prompt strings.
+ * Putting it in a persistence module would create a second source of truth
+ * and an import cycle (config-store -> config -> persona -> core).
  */
 import { resolveConfig, type ResolvedConfig } from './config.js';
 import { sanitizeScheduleItems, type ScheduleItem } from './schedule.js';
@@ -16,7 +21,7 @@ export type TemplateState = Record<string, unknown>;
 /** Fields persisted in the global template. Admin switches stay in openclaw.json. */
 export const TEMPLATE_FIELD_KEYS = [
   'personality', 'dynamics', 'affect', 'sleep', 'friction',
-  'timezone', 'initialSleepiness', 'age', 'voiceOutput', 'stickersOutput',
+  'timezone', 'initialSleepiness', 'age', 'sex', 'voiceOutput', 'stickersOutput',
   'randomEventsEnabled', 'randomEvents',
 ] as const;
 
@@ -33,6 +38,7 @@ export function templateFromConfig(cfg: ResolvedConfig): TemplateState {
     timezone: cfg.timezone,
     initialSleepiness: cfg.initialSleepiness,
     age: cfg.age,
+    sex: cfg.sex,
     voiceOutput: cfg.voiceOutput,
     stickersOutput: cfg.stickersOutput,
     randomEventsEnabled: cfg.randomEventsEnabled,

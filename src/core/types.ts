@@ -110,6 +110,22 @@ export interface FrictionConfig {
   saturationScale: number;
 }
 
+/**
+ * Optional demographic covariates that nudge affect parameters on TOP of the
+ * Big-Five vector. Both are nullable: unset means NO adjustment at all.
+ *
+ * These are GROUP-LEVEL priors, not individual predictions. Directions are
+ * literature-anchored but effect sizes are small and (for sex) moderated by
+ * culture and reporting bias; magnitudes here are deliberately tiny 🔴.
+ * They never touch the species-typical sleep constants or the affect geometry.
+ */
+export interface IndividualTraits {
+  /** Whole years 1..120; null = unknown. Anchor 25; capped influence. */
+  age: number | null;
+  /** Biological sex at birth; null = unknown / not reported. */
+  sex: 'male' | 'female' | null;
+}
+
 /** Named whole-vector Big-Five presets are conveniences, not personality types. */
 export type ProfileId = 'moderate' | 'balanced' | 'resilient' | 'reactive' | 'steady' | 'sensitive';
 

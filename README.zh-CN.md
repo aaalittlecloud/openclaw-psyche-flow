@@ -6,7 +6,7 @@
 科学模型是零依赖内核；桥接层是外部输入进入内核的唯一通道；渲染层只消费内核产出的冻结快照。
 宿主层不存在第二套数学。
 
-> **版本 3.2.1 · 状态结构 v4。** 情绪是 Russell 效价–唤醒平面上的八个独立 Plutchik 强度，采用双相衰减与平滑轮环耦合核。
+> **版本 3.2.2 · 状态结构 v4。** 情绪是 Russell 效价–唤醒平面上的八个独立 Plutchik 强度，采用双相衰减与平滑轮环耦合核。
 > 困倦采用 Borbély/Daan 双过程模型。心境漂移在清醒静息时线性下降（Jangraw 2023），睡眠时向中性指数恢复。
 > 人格采用 Big Five。所有状态变化都经过唯一的 `advance()` 门面，每轮只执行一次内核 `step()`。
 
@@ -61,7 +61,7 @@ openclaw plugins inspect psyche-flow --runtime --json   # loaded 表示成功
 
 ```bash
 npm install && npm run build && npm pack
-openclaw plugins install npm-pack:./openclaw-psyche-flow-3.2.1.tgz --force --accept-capabilities
+openclaw plugins install npm-pack:./openclaw-psyche-flow-3.2.2.tgz --force --accept-capabilities
 openclaw plugins enable psyche-flow
 ```
 
@@ -137,7 +137,8 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 | `timezone` | 系统时区 | 日程、cron、PRC 与时间标签的 IANA 时区 |
 | `injectionMode` | `standard` | 提示词档位：`lean`（1200 字符）/ `standard`（2400）/ `max`（6000）。仅全局。 |
 | `initialSleepiness` | `0` | 新智能体初始 `S`；`state_reset` 会恢复此值 |
-| `age` | 未设置 | 可选整岁 1..120；表达模态的设计先验，非实测常数 |
+| `age` | 未设置 | 可选整岁 1..120；弱群体级情绪先验（积极效应），非个体实测值 |
+| `sex` | 未设置 | 可选 `male`/`female`；仅弱群体级情绪先验——绝不是人格、身份或角色。未设置即无效应 |
 | `voiceOutput` / `stickersOutput` | `false` | 能力开关（是否允许使用），不含频率或情绪预测 |
 | `randomEventsEnabled` | `true` | cron 事件总开关 |
 
@@ -216,6 +217,9 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 | 关系 / 依恋 | `src/bridge/relation.ts` | Fiske 1992；Brennan 等 1998；Bartholomew & Horowitz 1991 | 标签→模型、0..1 归一化 |
 | 披露 / 支持 / 威胁 | `src/bridge/relation.ts` | Altman & Taylor 1973；Collins & Miller 1994；Cohen & Wills 1985；Eisenberger 2003 | 增量、缓冲上限 |
 | 表达 / 模态 | `src/messages.ts`、`src/modality.ts` | Gross & John 2003；Butler 2003；Fitzsimons & Kay 2004；Coyle & Carmichael 2019；An 2018 | 仅定性建议；无系数 |
+| 年龄 / 性别先验 | `src/core/config.ts` | Carstensen 1993/2003；Reed 等 2014；Gross 等 1997；Costa 1987；Tamres 2002；Ando 2014 | 对负性基线/增益/恢复做极小且有界的调整；🟢 方向、🔴 幅度 |
+
+可选的 `age`/`sex` 是**群体级情绪先验**，绝不是身份或角色。方向来自积极效应文献（年长者报告的强烈负性情绪更少、重评随年龄增多），但年龄对情感的直接效应很小（方差 <1%），性别差异也小、受中介与文化调节。因此实现把每处调整限制在 10–20% 以内、不碰睡眠常数与情绪几何，且默认**未设置 = 无效应**。它不对任何个体下结论，也绝不作为人格或角色提示词注入。
 
 三处 "top-3" 上限是给聊天模型的**输入带宽限制**，不是工作记忆容量，也**不是**"人一次最多三种情绪"的主张。
 随机事件只决定**是否/何时**产生输入；一旦产生就与其他输入走同一路径。**关系机制的文献全部来自人类被试**——

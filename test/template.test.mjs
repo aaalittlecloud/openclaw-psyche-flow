@@ -4,7 +4,7 @@ import {
   TEMPLATE_FIELD_KEYS, templateFromConfig, sanitizeTemplateState,
   scheduleFromConfig, sanitizeScheduleState, mergeTemplateConfig,
   TemplateStore, ScheduleStore,
-} from '../src/template.ts';
+} from '../src/config-store.ts';
 import { resolveConfig } from '../src/config.ts';
 
 test('templateFromConfig writes a v3 template with all model fields', () => {

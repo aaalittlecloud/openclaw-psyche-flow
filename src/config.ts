@@ -8,7 +8,7 @@
  */
 import {
   coreConfigFor, mergeCoreConfig,
-  type CoreConfig,
+  type CoreConfig, type IndividualTraits,
 } from './core/index.js';
 import {
   sanitizeScheduleItems, isValidTimezone, type ScheduleItem,
@@ -44,6 +44,8 @@ export const DEFAULTS = deepFreeze({
   initialSleepiness: 0,
   /** Unset by default: age is an optional individual trait, not a required field. */
   age: null as number | null,
+  /** Unset by default: sex is an optional group-level prior, never a default. */
+  sex: null as 'male' | 'female' | null,
   voiceOutput: false,
   stickersOutput: false,
   randomEventsEnabled: true,
@@ -75,8 +77,10 @@ export interface ResolvedConfig {
   timezone: string;
   injectionMode: InjectionMode;
   initialSleepiness: number;
-  /** Optional individual trait (whole years, 1..120); null = unknown. Design prior. */
+  /** Optional individual trait (whole years, 1..120); null = unknown. Group-level prior. */
   age: number | null;
+  /** Optional group-level prior; null = unknown. Never a personality or role. */
+  sex: 'male' | 'female' | null;
   /** Capability switches: whether the model MAY use voice / stickers. No frequency meaning. */
   voiceOutput: boolean;
   stickersOutput: boolean;
@@ -111,13 +115,24 @@ function parseAge(v: unknown): number | null {
   return rounded >= 1 && rounded <= 120 ? rounded : null;
 }
 
+/** Parse an optional sex prior; anything else -> null (unknown). */
+function parseSex(v: unknown): 'male' | 'female' | null {
+  return v === 'male' || v === 'female' ? v : null;
+}
+
+/** The individual covariates the core uses to nudge derived parameters. */
+function individualOf(r: Record<string, unknown>): IndividualTraits {
+  return { age: parseAge(r.age), sex: parseSex(r.sex) };
+}
+
 export function resolveConfig(raw: unknown): ResolvedConfig {
   const r = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw as Record<string, unknown> : {};
   const persona = resolvePersona(r.personality ?? r.persona);
-  const base = coreConfigFor(persona ? persona.vector : undefined);
+  const individual = individualOf(r);
+  const base = coreConfigFor(persona ? persona.vector : undefined, individual);
   const input = coreInput(r);
   if (persona) input.personality = persona.vector;
-  const core = mergeCoreConfig(base, input);
+  const core = mergeCoreConfig(base, input, individual);
   const whitelist = Array.isArray(r.whitelist)
     ? [...new Set(r.whitelist
       .filter((item): item is string => typeof item === 'string')
@@ -134,7 +149,8 @@ export function resolveConfig(raw: unknown): ResolvedConfig {
     timezone: isValidTimezone(r.timezone) ? String(r.timezone).trim() : systemTimezone(),
     injectionMode: parseInjectionMode(r.injectionMode),
     initialSleepiness: Math.round(num(r.initialSleepiness, DEFAULTS.initialSleepiness, 0, 100)),
-    age: parseAge(r.age),
+    age: individual.age,
+    sex: individual.sex,
     voiceOutput: typeof r.voiceOutput === 'boolean' ? r.voiceOutput : DEFAULTS.voiceOutput,
     stickersOutput: typeof r.stickersOutput === 'boolean' ? r.stickersOutput : DEFAULTS.stickersOutput,
     scheduleItems: sanitizeScheduleItems(r.scheduleItems),
@@ -173,8 +189,24 @@ export function resolveForAgent(global: ResolvedConfig, overrides: unknown): Res
     if (persona) corePatch.personality = persona.vector;
     else delete corePatch.personality;
   }
+  const age = o.age !== undefined ? parseAge(o.age) : global.age;
+  const sex = o.sex !== undefined ? parseSex(o.sex) : global.sex;
+  const individual: IndividualTraits = { age, sex };
+  const traitsChanged = o.age !== undefined || o.sex !== undefined;
+  const personaChanged = corePatch.personality !== undefined;
   const touched = Object.keys(corePatch).length > 0;
-  const core = touched ? mergeCoreConfig(global.core, corePatch) : global.core;
+  // A persona or covariate change re-derives the parameter bundle from the
+  // (possibly new) vector; explicit dynamics/affect/sleep overrides still win.
+  let core: CoreConfig;
+  if (personaChanged || traitsChanged) {
+    const vector = personaChanged ? corePatch.personality as CoreConfig['personality'] : global.core.personality;
+    const rest = { ...corePatch };
+    delete rest.personality;
+    const seed = coreConfigFor(vector, individual);
+    core = mergeCoreConfig(seed, rest, individual);
+  } else {
+    core = touched ? mergeCoreConfig(global.core, corePatch) : global.core;
+  }
   return {
     ...global,
     core,
@@ -188,7 +220,8 @@ export function resolveForAgent(global: ResolvedConfig, overrides: unknown): Res
     whitelist: global.whitelist,
     injectionMode: global.injectionMode,
     initialSleepiness: global.initialSleepiness,
-    age: o.age !== undefined ? parseAge(o.age) : global.age,
+    age,
+    sex,
     voiceOutput: typeof o.voiceOutput === 'boolean' ? o.voiceOutput : global.voiceOutput,
     stickersOutput: typeof o.stickersOutput === 'boolean' ? o.stickersOutput : global.stickersOutput,
     scheduleItems: global.scheduleItems,

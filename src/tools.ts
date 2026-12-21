@@ -374,7 +374,7 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
         const scope = params.scope === 'global' ? 'global' : 'agent';
 
         if (scope === 'global') {
-          const agentOnly = ['age', 'voiceOutput', 'stickersOutput'];
+          const agentOnly = ['age', 'sex', 'voiceOutput', 'stickersOutput'];
           const skipped = agentOnly.filter((k) => { const has = k in filtered; if (has) delete filtered[k]; return has; });
           const updated = Object.keys(filtered);
           if (updated.length > 0) {
@@ -401,6 +401,7 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
           if ('personality' in filtered) o.personality = filtered.personality;
           if ('timezone' in filtered) o.timezone = String(filtered.timezone).trim();
           if ('age' in filtered) o.age = filtered.age === null ? undefined : Math.round(Number(filtered.age));
+          if ('sex' in filtered) o.sex = filtered.sex === null ? undefined : (filtered.sex as 'male' | 'female');
           if ('voiceOutput' in filtered) o.voiceOutput = Boolean(filtered.voiceOutput);
           if ('stickersOutput' in filtered) o.stickersOutput = Boolean(filtered.stickersOutput);
           if ('randomEventsEnabled' in filtered) o.randomEventsEnabled = Boolean(filtered.randomEventsEnabled);
@@ -444,6 +445,7 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
           `Friction: half-life ${core.friction.halfLifeHours.toFixed(2)}h · saturation ${core.friction.saturationScale}`,
           `Output metering (host): fatigue text ${cfg.outputRates.sleep.textPerChar}/char, voice ${cfg.outputRates.sleep.voicePerChar}/char · friction text ${cfg.outputRates.friction.textPerChar}/char, voice ${cfg.outputRates.friction.voicePerChar}/char`,
           `Age: ${cfg.age === null ? 'unset (optional — no action needed)' : cfg.age + ' years'}`,
+          `Sex prior: ${cfg.sex === null ? 'unset (optional — no action needed)' : cfg.sex + ' (a weak group-level affect prior, NOT a persona, identity or role)'}`,
           `Random events: ${cfg.randomEventsEnabled ? 'on' : 'off'}, ${cfg.randomEvents.length} total`,
           `Voice output: ${cfg.voiceOutput ? 'on' : 'off'}; sticker output: ${cfg.stickersOutput ? 'on' : 'off'}`,
           `Injection mode: ${cfg.injectionMode} (${INJECTION_LIMITS[cfg.injectionMode]} chars)`,

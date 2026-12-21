@@ -53,7 +53,12 @@
         "type": "integer",
         "minimum": 1,
         "maximum": 120,
-        "description": "Optional individual trait in whole years. Research links age to emoji/sticker use patterns; used as a design prior in expression guidance, never a measured constant. Unset = unknown."
+        "description": "Optional whole years. A weak group-level affect prior (positivity effect): gently eases negative baselines and reactivity. Small, bounded, not an individual measurement. Unset = no effect; never guess it."
+      },
+      "sex": {
+        "type": "string",
+        "enum": ["male", "female"],
+        "description": "Optional weak group-level affect prior only — never a persona, identity or role. Defaults to unset (no effect). Do not infer it from a name or a user."
       },
       "voiceOutput": {
         "type": "boolean",

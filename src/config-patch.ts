@@ -14,7 +14,7 @@ import { isValidTimezone } from './schedule.js';
 const ALLOWED_KEYS = [
   'personality', 'timezone', 'randomEventsEnabled', 'randomEvents',
   'dynamics', 'affect', 'sleep', 'friction', 'initialSleepiness',
-  'age', 'voiceOutput', 'stickersOutput',
+  'age', 'sex', 'voiceOutput', 'stickersOutput',
 ] as const;
 
 export interface ConfigPatchValidation {
@@ -59,6 +59,9 @@ export function validateConfigPatch(raw: unknown, maxEntries = 50): ConfigPatchV
     if (!(key in filtered)) continue;
     const err = boolField(key, filtered[key]);
     if (err) return { filtered, ignored, error: err };
+  }
+  if ('sex' in filtered && filtered.sex !== null && filtered.sex !== 'male' && filtered.sex !== 'female') {
+    return { filtered, ignored, error: invalid('sex', filtered.sex, 'null, "male" or "female"') };
   }
   if ('timezone' in filtered && !isValidTimezone(filtered.timezone)) {
     return { filtered, ignored, error: invalid('timezone', filtered.timezone, 'an IANA name such as Asia/Shanghai or UTC') };

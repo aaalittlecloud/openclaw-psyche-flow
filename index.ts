@@ -3,7 +3,7 @@ import { resolveConfig, type ResolvedConfig } from "./src/config.js";
 import { AgentStateStore } from "./src/state-store.js";
 import {
   TemplateStore, ScheduleStore, templateFromConfig, scheduleFromConfig, mergeTemplateConfig,
-} from "./src/template.js";
+} from "./src/config-store.js";
 import { authorizeInjection, type AgentContextLike } from "./src/whitelist.js";
 import { applyTurn } from "./src/turn.js";
 import { extractOutputs } from "./src/adapters/outputs.js";
