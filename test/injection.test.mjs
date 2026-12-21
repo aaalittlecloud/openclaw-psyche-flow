@@ -31,7 +31,10 @@ test('moodLine shows top emotions in qualitative bands, never fake precision', (
 
 test('moodLine ignores emotions below the display floor but shows baseline tint', () => {
   assert.match(moodLine({ joy: 0.1 }), /no strong feeling active/);
+  assert.match(moodLine({ joy: 0.1 }), /near their baseline, not absent/,
+    'a resting readout is explained, not mistaken for an empty state');
   assert.match(moodLine({ joy: 0.14, trust: 0.17 }), /Trust faint · Joy faint/);
+  assert.doesNotMatch(moodLine({ joy: 0.14, trust: 0.17 }), /near their baseline/);
 });
 
 test('moodLine bands are monotone and never emit percentages', () => {

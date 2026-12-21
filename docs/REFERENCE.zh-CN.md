@@ -1,0 +1,169 @@
+# PsycheFlow — 详细参考
+
+本文收录详细配置、证据纪律与模型方程。安装、工具与工作流见[主 README](../README.zh-CN.md)。
+[English](REFERENCE.md)
+
+---
+
+## 1. 配置
+
+### 1.1 宿主字段
+
+| 字段 | 默认值 | 含义 |
+| --- | --- | --- |
+| `whitelist` | `[]` | 获得状态的智能体 id（最多 10 个） |
+| `trustHostSender` | `true` | 信任宿主已校验的 `external_user` senderId，宿主 allowlist 的 sender 无需在插件白名单重复登记。 |
+| `allSessions` | `false` | `true` = 所有智能体，忽略白名单 |
+| `timezone` | 系统时区 | 日程、cron、PRC 与时间标签的 IANA 时区 |
+| `injectionMode` | `standard` | 提示词档位：`lean`（1200 字符）/ `standard`（2400）/ `max`（6000）。仅全局。 |
+| `initialSleepiness` | `0` | 新智能体初始 `S`；`state_reset` 会恢复此值 |
+| `age` | 未设置 | 可选整岁 1..120；弱群体级情绪先验（积极效应），非个体实测值 |
+| `sex` | 未设置 | 可选 `male`/`female`；仅弱群体级情绪先验，仅供参考。未设置即无效应 |
+| `voiceOutput` / `stickersOutput` | `false` | 能力开关（是否允许使用），不含频率或情绪预测 |
+| `hostSignalsEnabled` | `false` | 可选：把宿主工具/投递结果（error/success 标志，不含文本）翻译成温和的情绪信号。仅全局。 |
+| `randomEventsEnabled` | `true` | cron 事件总开关 |
+
+### 1.2 科学内核字段
+
+| 字段 | 默认值 | 含义 |
+| --- | --- | --- |
+| `personality` | `moderate` | 基础人格 id 或含全部五维的 −1..1 对象（完整名称或 `O/C/E/A/N`）。换人格会重新推导基线、affect 动力学与摩擦。 |
+| `dynamics.<情绪>.baseline` / `.halfLifeHours` | 见下 | (0,1) 内静息强度 / 慢半衰期（同时缩放快慢两相） |
+| `affect.coupling` | `0.6` | 轮环核 `cos(θᵢ−θⱼ)` 的非对角缩放 |
+| `affect.fastWeight` | `0.72` | 脉冲进入快相的比例 |
+| `affect.fastRatio` / `slowRatio` | `0.18` / `3.5` | 半衰期倍数；快相 < 1 < 慢相 |
+| `affect.gain` / `dampK` | `1.2` / `2.5` | 每个阻尼脉冲的 logit 偏移 / `tanh` 阻尼系数 |
+| `affect.driftPerHour` | ≈`1.134` | **清醒安静**状态下每小时的线性心境下降斜率（Jangraw 2023）；交互活动会按强度下调 |
+| `affect.driftFloor` | `−0.35` | 拟合直线的下限；分钟级实验斜率不外推成整天触底 |
+| `affect.sleepRecoveryHalfLifeHours` | `2.5` | 睡眠心境恢复半衰期（方向有文献支持，数值为 🔴） |
+| `affect.moodRecovery` / `driftGain` | `0.18` / `1.2` | 效价驱动对漂移的拉回 / 读出增益（独立于 `gain`） |
+| `sleep.ceiling` / `floor` | `100` / `0` | 稳态渐近值 |
+| `sleep.tauWake` / `tauSleep` | `18.2` / `4.2` | Daan/Beersma/Borbély 时间常数（小时） |
+| `sleep.circadianAmplitude` / `alertPeakHour` | `8` / `17` | 觉醒振幅 / 觉醒峰值本地小时（困倦在 12 小时后达峰） |
+| `friction.halfLifeHours` / `saturationScale` | `4.5` / `100` | 烦躁衰减半衰期 / 饱和尺度 |
+
+默认基线：joy .14 · trust .16 · fear .10 · surprise .12 · sadness .10 · disgust .09 · anger .09 · anticipation .13。
+默认半衰期（小时）：surprise .20 · fear .50 · disgust .60 · anger 1.20 · joy 1.50 · anticipation 3.00 · trust 6.00 · sadness 8.00——**顺序**依据 Scherer & Wallbott 1994 / Verduyn 2009。
+
+**宿主侧输出计量**（不属于 `CoreConfig`）：`sleep.fatigueRates.*` 与 `friction.rates.*` 解析到 `ResolvedConfig.outputRates`；`src/output-rates.ts` 把输出计数换算为抽象 `sleep`/`friction` 剂量，内核只通过 `outputDose` 看到剂量。
+
+### 1.3 人格
+
+`personality` 是一组参数预设，不是新的状态维度，也不是人格"类型"。一次只选一个人格，新值替换当前值，只有解析后的 Big Five 向量进入内核。切换不会改动当前 logit、慢相、`S` 或烦躁值——已有状态只是改为向新基线松弛。每个字符串人格只有**一个唯一的小写英文 id**；中文名、多词拼写和显示标签都不是 id。完整封闭列表通过自带的 `psyche-flow` skill、`psyche_config_query` 和校验错误暴露给模型。
+
+- **基础人格（18）**——六个整包坐标，加 12 个形容词标记词（`optimistic`、`calm`、`bold`、`gentle`、`curious`、`diligent`、`sociable`、`withdrawn`、`emotional`、`fiery`、`composed`、`adventurous`）。每个形容词有一个 🟢 词汇学主因子（Goldberg 1990；Digman 1990）、最多两个 🟡 较弱关联、🔴 工程数值；没有文献支持的维度精确为 0。
+- **角色人格（45）**——向量固化在代码里，离线按形容词加权均值算出（Σw·v / Σw），再增益放大（×2.5，截断到 ±1），或自定义 `{ "name": "…", "O":…, "C":…, "E":…, "A":…, "N":… }`。预设覆盖中外经典名著：`sherlock`、`hermione`、`hamlet`、`wukong`、`daiyu`、`spiderman`、`data`、`zelda`；红楼梦 `baoyu`/`baochai`/`xifeng`；傲慢与偏见 `elizabeth`/`darcy`；悲惨世界 `valjean`/`javert`；三国演义 `caocao`/`liubei`/`zhugeliang`/`guanyu`；水浒传 `wusong`/`luzhishen`；西游记 `tangseng`/`bajie`；金庸 `guojing`/`yangguo`；阿Q/祥子/繁漪/觉慧 `aq`/`xiangzi`/`fanyi`/`juehui`；简爱/呼啸山庄 `jane`/`rochester`/`heathcliff`/`catherine`；莎士比亚 `macbeth`/`othello`/`romeo`/`juliet`；堂吉诃德 `donquixote`/`sancho`；罪与罚/安娜·卡列尼娜 `raskolnikov`/`anna`；飘/了不起的盖茨比 `scarlett`/`gatsby`；1984/巴黎圣母院 `winston`/`quasimodo`。
+
+**角色人格仅供参考。** 设置人格只是加载一组 Big Five 向量、重新推导内核参数，本身不会生成"你是某某"这类角色扮演文本。人格由用户自行设置，当前标签只在只读的 `psyche_config_query` 结果里可见；注入块只有状态读数与由 Big Five 推导的气质风格提示。要扮演某个角色，请另外给 agent 系统提示词——本插件只塑造内在状态动力学，人格是一组参考参数，不是经过验证的档案。
+
+| 整包预设 | O | C | E | A | N | 特征 |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| `moderate`（默认） | .20 | .30 | .15 | .25 | −.15 | 非零温和基线 |
+| `balanced` | 0 | 0 | 0 | 0 | 0 | 中性参考（显式） |
+| `resilient` | .3 | .7 | .5 | .4 | −.8 | 正向、不易失稳 |
+| `reactive` | .2 | −.4 | .3 | −.3 | .9 | 负性反应强 |
+| `steady` | −.2 | .8 | .1 | .6 | −.4 | 稳定、低波动 |
+| `sensitive` | .8 | −.2 | −.3 | .7 | .6 | 开放、情感敏感 |
+
+全部 63 个向量写在 `src/persona.ts` 的一张 `PERSONAS` 表里；🟢/🟡/🔴 证据等级写在注释里。`name` 只是显示标签、在内核中没有权重——插件绝不从名字推断真人的 Big Five。角色权重与完整形容词证据表见 `src/persona.ts`。
+
+方向性映射：Extraversion 抬高正性基线，Neuroticism 抬高负性基线并减慢恢复，Agreeableness 轻微偏置 trust/anger。睡眠时间常数是物种典型值，**不**随人格重参数化。
+
+---
+
+## 2. 证据纪律
+
+每个机制都用有具名构念依据的形式表达。这里区分两件事，绝不混为一谈：
+
+1. **结构锚定**——机制的数学**形式**遵循某个构念（指数生存律、自发恢复曲线、竞争风险抽样、活动依赖的稳态速率、带宽上限）。这才是科学主张。
+2. **系数标定**——形式里的每个数字都是工程选择，有时只是跨尺度类比（把实验室分钟复用到对话时钟）。🔴/🟡 标记这些，只有 🟢 表示文献支持的方向或常数。
+
+| 构念 | 位置 | 锚点 | 标定部分 |
+| --- | --- | --- | --- |
+| 情绪几何 + 双相衰减 | `src/core/**` | Plutchik/Russell；Verduyn 2009 | 半衰期、耦合、增益 |
+| 双过程睡眠 | `src/core/**` | Daan/Beersma/Borbély 1984 | 振幅、时钟 |
+| 线性 mood drift | `src/core/**` | Jangraw 2023 | 下限、活动门控、斜率外推到小时 |
+| 相位自稳 | `src/bridge/adapter.ts` | 无（稳定性规则） | 72 h 半衰期 |
+| cron 补投 | `src/events.ts` | 无（投递规则） | 60 分钟宽限 |
+| EMA 自评 | `src/bridge/**` | Stone & Shiffman 1994 | 离散增量、无损路径 |
+| 重复报告去重 | `src/bridge/**` | 无（I/O 卫生，非习惯化） | ρ、2h 窗口 |
+| 评价重评（先行 + 事后） | `src/core/**`、`adapter.ts` | Gross 1998/2002；Ochsner 2002 | 衰减强度、恢复比例 |
+| PRC + masking | `src/bridge/**` | Khalsa 2003；Aschoff 1960；Mrosovsky & Hattar 2003 | 幅度、授时权重 |
+| 离散时间危险率 | `src/events.ts` | Jenkins 2005；Cox 1972 | `probability`←h 映射 |
+| 习惯化恢复 / 竞争风险 | `src/events.ts` | Thompson & Spencer 1966；Luce 1959 | τ、组内危险分配 |
+| 活动依赖稳态 | `src/bridge/activity.ts` | Daan 1984；Tononi & Cirelli 2003；Vyazovskiy 2011 | τw 倍率；不注入第二剂量 |
+| 报告带宽上限 | `src/bridge/**` | 无（纯 I/O 限制） | 上限 = 3 |
+| 关系 / 依恋 | `src/bridge/relation.ts` | Fiske 1992；Brennan 等 1998；Bartholomew & Horowitz 1991 | 标签→模型、0..1 归一化 |
+| 披露 / 支持 / 威胁 | `src/bridge/relation.ts` | Altman & Taylor 1973；Collins & Miller 1994；Cohen & Wills 1985；Eisenberger 2003 | 增量、缓冲上限 |
+| 表达 / 模态 | `src/messages.ts`、`src/modality.ts` | Gross & John 2003；Butler 2003；Fitzsimons & Kay 2004；Coyle & Carmichael 2019；An 2018 | 仅定性建议；无系数 |
+| 年龄 / 性别先验 | `src/core/config.ts` | Carstensen 1993/2003；Reed 等 2014；Gross 等 1997；Costa 1987；Tamres 2002；Ando 2014 | 对负性基线/增益/恢复做极小且有界的调整；🟢 方向、🔴 幅度 |
+
+可选的 `age`/`sex` 是**群体级情绪先验**，仅供参考。方向来自积极效应文献，但年龄对情感的直接效应很小（方差 <1%），性别差异也小、受中介与文化调节。因此实现把每处调整限制在 10–20% 以内、不碰睡眠常数与情绪几何，且默认**未设置 = 无效应**。它不对任何个体下结论，也不会作为身份或角色文本写进提示词。
+
+角色人格可携带符合原著的 `sex` 作为**默认值**（如 `daiyu` → female）。优先级为**显式 agent 配置 > 显式全局配置 > 人格默认值 > null**。显式设置 `sex: null` 表示"不应用先验"；人格带出的先验不会被持久化成显式配置，因此切换人格不会残留旧先验。
+
+三处 "top-3" 上限是给聊天模型的**输入带宽限制**，不是工作记忆容量，也**不是**"人一次最多三种情绪"的主张。**关系机制的文献全部来自人类被试**——借用结构与方向是设计先验，不声称模型拥有依恋系统；刻意不实现语言风格匹配（Niederhoffer & Pennebaker 2002）。
+
+---
+
+## 3. 输入契约（`PsycheInput`）
+
+| 类型 | 载荷 | 角色 |
+| --- | --- | --- |
+| `affectDelta` | 离散增量 + `source` | `psyche_feel` 与 cron 增量的无损路径 |
+| `zeitgeber` | `light`/`exercise`/`meal`/`social`，强度 | 仅授时线索；相位与 masking 是两条独立通道 |
+| `sleepState` | `asleep`/`awake` | 选择过程 S 的模式 |
+| `dose` | 有符号 `sleep` | 一次性稳态输入；睡眠段的负向缓解被抑制 |
+| `output` | `runId`、文字/语音/表情/媒体计数 | 输出回流的唯一通道，不携带语义内容 |
+| `regulation` | `reappraisal`/`suppression`、`strength` | 门控本轮冲动或缓和已形成压力 / 只改表达 |
+| `relationDefine`/`Event`/`Select`/`Remove` | `partnerId`、模型、方向、事件 | 按对象状态，只产生合法脉冲 |
+
+这里刻意**没有**"文本→情绪"推断——这是产品边界，不是经验主张。情绪变化只能显式上报或由 cron 事件提供。
+
+`adapt()` 的四个门控：**归一**（清洗增量、限幅 −1..1、最多 3 项、只接受显式自评）；**重复去重**（2 小时内重复上报按 ρ^(n−1) 折扣，ρ=.6——I/O 卫生，非习惯化）；**时间双通道**（zeitgeber 通过 PRC 移动昼夜相位，交叉点是内源体温最低点≈05:00；权重光照 1/运动 .6/进餐 .3/社交 .2，偏移限 ±4 h；光照/运动/进餐施加最多 8 点的仅显示 masking；`S` 从不在此写入；线索只在槽位开始时触发；累计相位缓慢回归零；清醒活动在配置副本上调节 τwake 并门控静息漂移斜率，S 只有一个漂移律）；**关系**（按对象维护 Fiske 模型与 ECR 双维度；`support` 提升带半衰期的可用性状态，对本轮及后续负性脉冲缓冲，绝不产生情绪抬升；回避只改表达）。
+
+---
+
+## 4. 模型方程
+
+情绪——相对静态基线的快慢相衰减、独立阻尼脉冲、轮环耦合：
+
+```
+fᵢ = lᵢ − logit(bᵢ) − sᵢ ;  λ_fast = ln2/(hᵢ·fastRatio), λ_slow = ln2/(hᵢ·slowRatio)
+fᵢ ← relax(fᵢ,0,λ_fast,Δt) ;  sᵢ ← relax(sᵢ,0,λ_slow,Δt)
+g(u) = tanh(k·u)/tanh(k) ;  Wᵢᵢ=1, Wᵢⱼ=coupling·cos(θᵢ−θⱼ) ;  Δlⱼ=gain·g(uᵢ)·Wᵢⱼ
+```
+
+心境漂移是有界的读出投影（从不作为变化的 logit 基线），依状态而变：
+
+```
+清醒：drift ← clamp(drift − driftPerHour·stimulation·Δt, driftFloor, 0)
+睡眠：drift ← drift · 2^(−Δt / sleepRecoveryHalfLifeHours)
+两者：drift ← clamp(drift + moodRecovery·Σ g(uᵢ)·valenceᵢ, driftFloor, 0)
+      intensityᵢ = sigmoid(lᵢ + driftGain·drift·valenceᵢ)
+```
+
+`stimulation` 仅在可观测的 `rest` 时为 1；交互活动将其压到 1 以下，宿主在配置副本上应用。`driftFloor`（默认 −0.35 🔴）防止分钟级实验斜率被外推成整天 −1 触底；只有界是工程选择，线性形式仍来自文献。
+
+cron 事件有 60 分钟补投窗口：07:30 首次上线仍会掷一次 07:00 的事件，且只掷一次。去重键是 cron 目标分钟，不是 hook 的墙上时钟。
+
+`coreAffect` 是强度加权的情绪环质心，用**基线加权**的锚点均值中心化，因此静息状态精确读为 `(0, 0)`——效价与唤醒表示相对该人格中性点的偏离；没有额外的 V 形项。
+
+困倦 / 烦躁：
+
+```
+S ← relax(S, target, 1/τ, Δt) ;  sleepiness = clamp(S − amplitude·cos(2π(hour−peak)/24), floor, ceiling)
+friction ← relax(friction,0,ln2/halfLife,Δt) ;  friction ← saturate(friction,dose,100,scale)
+```
+
+正的 `output`/`dose` 压力经 `saturate` 进入；masking 仅影响显示。清醒活动在配置副本上调节 τwake；只有 `kind=sleep` 切到 τsleep 恢复律。烦躁 `dose` 由宿主从输出计数换算，内核从不接触文字/语音/表情/媒体单位。
+
+---
+
+## 5. 持久化
+
+`AgentState` v4 存放在宿主的 `agent:<agentId>` 键下。写入按智能体缓存、合并与串行化；`agent_end` 等待最后一次写入落定。runId 原子认领并持久化。存储记录读取时规范化。桥接运行时 v4 保存相位（偏移 + 衰减锚点）、重复计数、支持可用度与按对象的关系状态，使所有门控可跨重启延续。
+
+---
+
+MIT — 见 [LICENSE](../LICENSE)。

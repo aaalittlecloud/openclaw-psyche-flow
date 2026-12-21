@@ -62,7 +62,8 @@ export function moodPhrase(intensities: Readonly<Partial<Record<EmotionId, numbe
     .filter((e) => e.intensity >= MOOD_DISPLAY_FLOOR)
     .sort((a, b) => b.intensity - a.intensity)
     .slice(0, 3);
-  if (top.length === 0) return 'no strong feeling active';
+  // A resting readout is not an empty one: unshown emotions sit near baseline.
+  if (top.length === 0) return 'no strong feeling active — unshown feelings are near their baseline, not absent';
   return top.map((e) => `${NAMES[e.id]} ${intensityBand(e.intensity)}`).join(' · ');
 }
 

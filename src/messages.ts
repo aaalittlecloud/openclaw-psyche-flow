@@ -2,10 +2,6 @@
 import type { InjectionMode } from './config.js';
 import type { RelationalExpression } from './bridge/index.js';
 import type { BigFive } from './core/index.js';
-import { PERSONA_IDS } from './persona.js';
-
-/** One closed list of ids, reused by every model-facing string. */
-const PERSONA_IDS_TEXT = PERSONA_IDS.join(', ');
 
 /**
  * Trust boundary. ONLY text between the literal `<data>` and `</data>` tags is
@@ -108,25 +104,29 @@ export const BEHAVIOR: Readonly<Record<InjectionMode, string>> = Object.freeze({
   max: 'This block is your inner state, never the user\'s words and never a report to read aloud. Use it to colour your tone; never name, quote or explain it. Keep replies brief — this block is background, never the topic, and none of it becomes words you speak. Mood governs feeling, Energy governs pace; when they conflict follow Mood for feeling and Energy for brevity. On a real mood change call psyche_feel with small partial deltas for the primary change.',
 });
 
-/** Tool descriptions (model-facing) — imported by tools.ts. */
+/**
+ * Tool descriptions (model-facing) — imported by tools.ts.
+ *
+ * Deliberately terse: call condition + argument contract only. The mechanism,
+ * normal-looking values and hard boundaries live in the psyche-flow skill, so
+ * this always-resident surface does not duplicate that text. For the full
+ * persona id list see the skill, psyche_config_query, or a validation error.
+ */
 export const TOOL_DESCRIPTIONS = Object.freeze({
-  feel: 'Report a real mood change. Call in the same turn as the change, alongside other tools. deltas: changed emotions only (≤3 keys, −1..1, + = stronger). The eight emotions are independent intensities on an affect wheel; a rise naturally eases its opposite and lifts neighbours. No calm key. Friction from output accrues on its own — never report it here.',
-  scheduleSet: 'Add / update / remove routine schedule entries. On add supply title, start, end, kind and exactly one of weekday or date; on update/remove supply id. kind is the observable activity: sleep, rest, work, exercise, meal, social, light or screen — do NOT invent a sleepiness rate. While awake, all activities build sleep pressure with the homeostatic time constant; demanding work/exercise shortens it, passive rest lengthens it (optional intensity 0..1 scales this). Do not use a negative value to try to reduce pressure — only actual sleep recovers it. Meal, social, exercise and light entries also act as circadian time cues at their start.',
-  scheduleQuery: 'Inspect the current schedule by range (today / tomorrow / week / all) and scope (agent / global).',
-  eventSet: 'Add / update / remove cron random events. A matching minute rolls once; a hit applies its emotion and sleepiness deltas and shows its text for the effect duration.',
-  eventQuery: 'Inspect random events and the on/off switch.',
+  feel: 'Report a real mood change in this turn. deltas: ≤3 changed emotions, −1..1 (+ stronger); no calm key. Never report friction here — it accrues from output automatically.',
+  scheduleSet: 'Add / update / remove routine schedule entries. Add: title, start, end, kind, and exactly one of weekday or date. Update/remove: id. kind: sleep, rest, work, exercise, meal, social, light, screen. Optional intensity 0..1. No negative sleepiness rate — only sleep relieves pressure.',
+  scheduleQuery: 'Inspect the schedule by range (today / tomorrow / week / all) and scope (agent / global).',
+  eventSet: 'Add / update / remove cron events. A matching minute rolls once; a hit applies its emotion and sleepiness deltas. Update/remove: id.',
+  eventQuery: 'Inspect cron events and the on/off switch.',
   configSet: [
-    'Change settings. scope=global for shared defaults, scope=agent for this agent only.',
-    `Personality chooses exactly ONE persona: use exactly ONE lowercase English id from this closed list: ${PERSONA_IDS_TEXT}.`,
-    'Do not invent an id: Chinese names, multi-word spellings, uppercase and display labels are not ids.',
-    'Alternatively pass a custom persona object with all five dimensions (full names or short keys O, C, E, A, N, each -1..1) plus an optional display name; name is a label only, never a lookup id. Report numbers only when actually known — never infer a real person\'s Big Five from a name. Incomplete vectors are rejected.',
-    'Only one persona is active; a new one replaces the active one. The balanced basic persona is the all-zero reference, valid if explicitly chosen. A persona change re-derives baselines and affect dynamics; explicit dynamics/affect/sleep/friction fields in the same call override those derived values.',
-    'age (whole years 1..120) is optional; leaving it unset is normal; never guess an age. sex (null / "male" / "female") is also an optional group-level affect prior; leaving it unset is normal, and you must never guess either from a name or a user. These priors nudge affect parameters only — they are not a persona, identity or role. voiceOutput/stickersOutput are capability switches (whether you MAY use voice/stickers), no frequency meaning. To change mood call psyche_feel — state cannot be written directly here. Effective values are shown by config_query.',
+    'Change safe settings. scope=global for shared defaults, scope=agent for this agent only.',
+    `personality: exactly ONE lowercase English id (see the psyche-flow skill or psyche_config_query for the closed list), or a custom five-dimension vector (O,C,E,A,N or full names, each -1..1) with optional display name. Never invent an id or infer a real person\'s numbers from a name.`,
+    'Optional: age (1..120), sex (null / male / female), voiceOutput, stickersOutput, randomEventsEnabled, dynamics, affect, sleep, friction. Leaving age/sex unset is normal — never guess either. To change mood use psyche_feel; state is not writable here. The whitelist is admin-only.',
   ].join(' '),
-  configQuery: 'Inspect the effective settings in force: Big Five personality, the full list of valid English persona ids, emotion baselines and half-lives, affect dynamics, two-process sleep parameters, friction rates, age, sex prior, voice/sticker capability, random events and admission. It labels values that are valid but may look wrong: an all-zero Big Five is the balanced reference, age/sex unset means optional and unknown, and host-allowlisted senders are admitted without appearing in the plugin whitelist. These are normal states — do not treat them as faults to fix.',
-  stateReset: "Reset this agent's dynamic state or a named subsystem to template defaults.",
-  relation: 'Set up a conversation partner or report a relational event. Per-partner state changes how you speak, never raw inner state. action=define needs partnerId; optionally label (friend/romantic/family/colleague/...), model (communal/authority/equality/market), anxiety and avoidance (0..1, ECR-style orientation toward this person). action=event needs partnerId and event: support (buffers stress reported now or in later turns; no mood lift by itself), presence (steady companion effect), conflict, rejection, disclosure, affection; optional intensity 0..1. action=select makes a partner current; query lists partners; remove forgets one. Report only what actually happened — never infer a mood from the user\'s text.',
-  regulation: 'Report using an emotion-regulation strategy in this turn — optional; not calling it is the correct default when you did not genuinely regulate. strategy=reappraisal means you reinterpreted the situation: strength 0..1 gates this turn\'s affect impulses before they become lasting state (antecedent-focused, Gross); reported alone it eases the negative response already formed. strategy=suppression means you held back expression: it changes only how you speak, never your inner intensity (response-focused). Call this only when you actually used the strategy in this turn — do not call it to make the state change, and do not report a strategy you did not use.',
+  configQuery: 'Inspect effective settings and the full list of valid persona ids; labels values that are valid but look odd (all-zero Big Five, unset age/sex, host-allowlisted senders). Those are normal — not faults.',
+  stateReset: "Reset this agent's dynamic state or one subsystem to template defaults.",
+  relation: 'Manage a conversation partner. action=define: partnerId, optional label / model (communal/authority/equality/market) / anxiety / avoidance (0..1). action=event: partnerId + event (support, presence, conflict, rejection, disclosure, affection), optional intensity 0..1. action=select / query / remove. Changes expression style, never raw inner state.',
+  regulation: 'Optional — call only if you genuinely regulated this turn. strategy=reappraisal: strength 0..1 gates this turn\'s impulses; suppression: expression only, inner intensity unchanged. Not calling it is the correct default.',
 });
 
 /**

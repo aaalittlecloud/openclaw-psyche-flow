@@ -31,6 +31,7 @@
   "files": [
     "dist",
     "skills",
+    "docs",
     "openclaw.plugin.json",
     "README.md",
     "README.zh-CN.md",

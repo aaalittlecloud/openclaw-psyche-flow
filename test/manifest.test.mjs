@@ -101,4 +101,6 @@ test('package version and manifest identity are aligned', () => {
   assert.ok(pkg.files.includes('openclaw.plugin.json'));
   assert.ok(pkg.files.includes('README.md'));
   assert.ok(pkg.files.includes('README.zh-CN.md'));
+  assert.ok(pkg.files.includes('skills'), 'bundled skill must ship');
+  assert.ok(pkg.files.includes('docs'), 'detailed reference must ship');
 });

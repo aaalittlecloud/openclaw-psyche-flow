@@ -114,13 +114,14 @@ test('injection states no scheduled activity without naming an entity', () => {
   assert.match(out, /no strong feeling active/, 'calm is not a misleading label');
 });
 
-/* 4. Tool descriptions make normal states and non-calling explicit. */
-test('tool descriptions explain normal states and optional regulation', () => {
-  assert.match(TOOL_DESCRIPTIONS.configQuery, /normal states — do not treat them as faults/i);
-  assert.match(TOOL_DESCRIPTIONS.configSet, /leaving it unset is normal/i);
-  assert.match(TOOL_DESCRIPTIONS.configSet, /balanced basic persona is the all-zero reference/i);
+/* 4. Tool descriptions are terse call contracts; mechanism detail lives in the skill. */
+test('tool descriptions stay terse and defer mechanism detail to the skill', () => {
+  assert.match(TOOL_DESCRIPTIONS.configQuery, /normal — not faults/i);
+  assert.match(TOOL_DESCRIPTIONS.configSet, /leaving age\/sex unset is normal/i);
+  assert.match(TOOL_DESCRIPTIONS.configSet, /see the psyche-flow skill/i);
   assert.match(TOOL_DESCRIPTIONS.regulation, /not calling it is the correct default/i);
-  assert.match(TOOL_DESCRIPTIONS.regulation, /do not call it to make the state change/i);
+  const total = Object.values(TOOL_DESCRIPTIONS).reduce((n, v) => n + v.length, 0);
+  assert.ok(total < 2600, `descriptions stay compact (got ${total})`);
 });
 
 /* 5. Every tier states how to interpret mood/friction/energy, not just field names. */
@@ -207,15 +208,13 @@ test('bundled skill names only labels the renderer prints', () => {
   assert.match(SKILL_TEXT, /nothing you say is read back as emotion/i, 'no text inference stated');
 });
 
-/* 8. The full closed id list reaches the model wherever it could set a persona. */
-test('every valid persona id is visible to the model, from one source', async () => {
-  for (const id of PERSONA_IDS) {
-    assert.ok(TOOL_DESCRIPTIONS.configSet.includes(id), `configSet lists ${id}`);
-    assert.ok(SKILL_TEXT.includes(id), `bundled skill lists ${id}`);
-  }
-  assert.match(TOOL_DESCRIPTIONS.configSet, /exactly ONE lowercase English id/i);
+/* 8. The closed id list is resident in the skill, not duplicated in tool descriptions. */
+test('every valid persona id is visible in the skill, query result and validation error', async () => {
+  for (const id of PERSONA_IDS) assert.ok(SKILL_TEXT.includes(id), `bundled skill lists ${id}`);
   assert.match(SKILL_TEXT, /exactly ONE lowercase English id/i);
-  assert.match(TOOL_DESCRIPTIONS.configSet, /display labels are not ids/i);
+  assert.match(TOOL_DESCRIPTIONS.configSet, /see the psyche-flow skill/i);
+  assert.doesNotMatch(TOOL_DESCRIPTIONS.configSet, /moderate, balanced, resilient/i,
+    'the 565-char id list is not duplicated in the always-resident tool description');
 
   const tool = fixture({ whitelist: ['main'], timezone: 'UTC' });
   const result = await tool.execute('call-1', {});
