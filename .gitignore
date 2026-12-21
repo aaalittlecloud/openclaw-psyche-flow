@@ -64,3 +64,6 @@ scripts/compare-personas.mts
 persona-compare-data.json
 persona-compare.html
 scripts/build-persona-page.py
+
+# persona blind experiment (local instrument)
+scripts/validate-persona-blind.mts
