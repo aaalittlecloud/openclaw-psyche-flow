@@ -78,6 +78,9 @@ export interface ResolvedConfig {
   age: number | null;
   /** Optional group-level prior; null = unknown. Never a personality or role. */
   sex: 'male' | 'female' | null;
+  /** True when the value came from persona defaults, not explicit config. */
+  ageFromPersona: boolean;
+  sexFromPersona: boolean;
   /** Capability switches: whether the model MAY use voice / stickers. No frequency meaning. */
   voiceOutput: boolean;
   stickersOutput: boolean;
@@ -88,6 +91,8 @@ export interface ResolvedConfig {
   core: CoreConfig;
   /** Display label of the active persona (basic persona / character persona); null for a raw vector. */
   personaLabel: string | null;
+  /** Id of the active persona, when selected by id; null for a raw vector. */
+  personaId: string | null;
   /** Host-side output metering rates, resolved from `sleep.fatigueRates` / `friction.rates`. */
   outputRates: OutputRateSet;
 }
@@ -117,15 +122,18 @@ function parseSex(v: unknown): 'male' | 'female' | null {
   return v === 'male' || v === 'female' ? v : null;
 }
 
-/** The individual covariates the core uses to nudge derived parameters. */
-function individualOf(r: Record<string, unknown>): IndividualTraits {
-  return { age: parseAge(r.age), sex: parseSex(r.sex) };
-}
-
 export function resolveConfig(raw: unknown): ResolvedConfig {
   const r = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw as Record<string, unknown> : {};
-  const persona = resolvePersona(r.personality ?? r.persona);
-  const individual = individualOf(r);
+  const rawPersona = r.personality ?? r.persona;
+  const persona = resolvePersona(rawPersona);
+  const personaId = persona && typeof rawPersona === 'string' ? rawPersona.trim() : null;
+  const individual: IndividualTraits = {
+    // Explicit null means "no prior", not "fall back to the persona default".
+    age: r.age === undefined ? persona?.traits?.age ?? null : parseAge(r.age),
+    sex: r.sex === undefined ? persona?.traits?.sex ?? null : parseSex(r.sex),
+  };
+  const ageFromPersona = r.age === undefined && persona?.traits?.age != null;
+  const sexFromPersona = r.sex === undefined && persona?.traits?.sex != null;
   const base = coreConfigFor(persona ? persona.vector : undefined, individual);
   const input = coreInput(r);
   if (persona) input.personality = persona.vector;
@@ -148,6 +156,8 @@ export function resolveConfig(raw: unknown): ResolvedConfig {
     initialSleepiness: Math.round(num(r.initialSleepiness, DEFAULTS.initialSleepiness, 0, 100)),
     age: individual.age,
     sex: individual.sex,
+    ageFromPersona,
+    sexFromPersona,
     voiceOutput: typeof r.voiceOutput === 'boolean' ? r.voiceOutput : DEFAULTS.voiceOutput,
     stickersOutput: typeof r.stickersOutput === 'boolean' ? r.stickersOutput : DEFAULTS.stickersOutput,
     scheduleItems: sanitizeScheduleItems(r.scheduleItems),
@@ -157,6 +167,7 @@ export function resolveConfig(raw: unknown): ResolvedConfig {
     personaLabel: persona && persona.label !== null
       ? persona.label
       : (typeof r.personaLabel === 'string' && r.personaLabel.trim() !== '' ? r.personaLabel.trim() : null),
+    personaId,
     outputRates: resolveOutputRates(r),
   };
 }
@@ -177,13 +188,26 @@ export function resolveForAgent(global: ResolvedConfig, overrides: unknown): Res
   for (const [target, keys] of Object.entries(sourceKeys)) {
     if (keys.some((k) => o[k] !== undefined)) corePatch[target] = mapped[target];
   }
-  let persona = resolvePersona(o.personality ?? o.persona);
+  const rawPersona = o.personality ?? o.persona;
+  const persona = resolvePersona(rawPersona);
+  const personaId = persona && typeof rawPersona === 'string' ? rawPersona.trim() : global.personaId;
   if (corePatch.personality !== undefined) {
     if (persona) corePatch.personality = persona.vector;
     else delete corePatch.personality;
   }
-  const age = o.age !== undefined ? parseAge(o.age) : global.age;
-  const sex = o.sex !== undefined ? parseSex(o.sex) : global.sex;
+  const ageFromTraits = persona?.traits?.age != null;
+  const sexFromTraits = persona?.traits?.sex != null;
+  // Precedence: explicit agent > explicit global > persona default > null.
+  const useGlobalAge = o.age === undefined && !global.ageFromPersona;
+  const useGlobalSex = o.sex === undefined && !global.sexFromPersona;
+  const age = o.age !== undefined ? parseAge(o.age)
+    : useGlobalAge ? global.age
+    : ageFromTraits ? persona!.traits!.age! : global.age;
+  const sex = o.sex !== undefined ? parseSex(o.sex)
+    : useGlobalSex ? global.sex
+    : sexFromTraits ? persona!.traits!.sex! : global.sex;
+  const ageFromPersona = o.age === undefined && !useGlobalAge && (ageFromTraits || global.ageFromPersona);
+  const sexFromPersona = o.sex === undefined && !useGlobalSex && (sexFromTraits || global.sexFromPersona);
   const individual: IndividualTraits = { age, sex };
   const traitsChanged = o.age !== undefined || o.sex !== undefined;
   const personaChanged = corePatch.personality !== undefined;
@@ -203,6 +227,7 @@ export function resolveForAgent(global: ResolvedConfig, overrides: unknown): Res
     ...global,
     core,
     personaLabel: persona ? persona.label : global.personaLabel,
+    personaId,
     timezone: typeof o.timezone === 'string' && isValidTimezone(o.timezone) ? o.timezone : global.timezone,
     randomEventsEnabled: typeof o.randomEventsEnabled === 'boolean' ? o.randomEventsEnabled : global.randomEventsEnabled,
     randomEvents: Array.isArray(o.randomEvents) ? sanitizeEvents(ensureEventIds(o.randomEvents)) : global.randomEvents,
@@ -214,6 +239,8 @@ export function resolveForAgent(global: ResolvedConfig, overrides: unknown): Res
     initialSleepiness: global.initialSleepiness,
     age,
     sex,
+    ageFromPersona,
+    sexFromPersona,
     voiceOutput: typeof o.voiceOutput === 'boolean' ? o.voiceOutput : global.voiceOutput,
     stickersOutput: typeof o.stickersOutput === 'boolean' ? o.stickersOutput : global.stickersOutput,
     scheduleItems: global.scheduleItems,

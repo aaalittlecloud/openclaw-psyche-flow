@@ -113,3 +113,24 @@ test('sex prior is optional, parsed strictly, and re-derived on agent override',
   assert.equal(cleared.sex, null, 'explicit null clears the global sex prior');
   assert.equal(cleared.age, null, 'explicit null clears the global age prior');
 });
+
+test('persona-carried sex default applies unless explicitly overridden', () => {
+  const daiyu = resolveConfig({ personality: 'daiyu' });
+  assert.equal(daiyu.sex, 'female');
+  assert.equal(daiyu.sexFromPersona, true);
+  assert.equal(daiyu.personaId, 'daiyu');
+  assert.equal(resolveConfig({ personality: 'daiyu', sex: 'male' }).sex, 'male');
+  const cleared = resolveConfig({ personality: 'daiyu', sex: null });
+  assert.equal(cleared.sex, null, 'explicit null beats the persona default');
+  assert.equal(cleared.sexFromPersona, false);
+  assert.equal(resolveConfig({ personality: 'moderate' }).sex, null, 'presets carry no traits');
+
+  const global = resolveConfig({ personality: 'hamlet' });
+  const agent = resolveForAgent(global, { personality: 'daiyu' });
+  assert.equal(agent.sex, 'female', 'agent persona replaces the global persona prior');
+  assert.equal(agent.sexFromPersona, true);
+  const agentCleared = resolveForAgent(global, { personality: 'daiyu', sex: null });
+  assert.equal(agentCleared.sex, null, 'agent explicit null clears the persona prior');
+  const globalExplicit = resolveForAgent(resolveConfig({ sex: 'male' }), { personality: 'daiyu' });
+  assert.equal(globalExplicit.sex, 'male', 'explicit global config beats the persona default');
+});

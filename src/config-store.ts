@@ -23,15 +23,18 @@ export function templateFromConfig(cfg: ResolvedConfig): TemplateState {
   const core = cfg.core;
   return {
     version: 3,
-    personality: core.personality,
+    // Keep the id when available so persona-carried defaults survive reload.
+    personality: cfg.personaId ?? core.personality,
     dynamics: core.dynamics,
     affect: core.affect,
     sleep: core.sleep,
     friction: core.friction,
     timezone: cfg.timezone,
     initialSleepiness: cfg.initialSleepiness,
-    age: cfg.age,
-    sex: cfg.sex,
+    // Persona-derived defaults are not persisted as explicit config; otherwise
+    // switching persona would leave the old demographic prior stuck.
+    age: cfg.ageFromPersona ? null : cfg.age,
+    sex: cfg.sexFromPersona ? null : cfg.sex,
     voiceOutput: cfg.voiceOutput,
     stickersOutput: cfg.stickersOutput,
     randomEventsEnabled: cfg.randomEventsEnabled,

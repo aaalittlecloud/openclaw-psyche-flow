@@ -384,6 +384,8 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
               affect: cfg.core.affect,
               sleep: cfg.core.sleep,
               friction: cfg.core.friction,
+              age: cfg.ageFromPersona ? undefined : cfg.age,
+              sex: cfg.sexFromPersona ? undefined : cfg.sex,
               ...filtered,
             };
             setConfig(resolveConfig(rawView));
@@ -441,8 +443,8 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
           `Sleep (two-process): tauWake=${core.sleep.tauWake}h · tauSleep=${core.sleep.tauSleep}h · S∈[${core.sleep.floor},${core.sleep.ceiling}] · circadian ±${core.sleep.circadianAmplitude} · alert peak ${core.sleep.alertPeakHour.toFixed(2)}h`,
           `Friction: half-life ${core.friction.halfLifeHours.toFixed(2)}h · saturation ${core.friction.saturationScale}`,
           `Output metering (host): fatigue text ${cfg.outputRates.sleep.textPerChar}/char, voice ${cfg.outputRates.sleep.voicePerChar}/char · friction text ${cfg.outputRates.friction.textPerChar}/char, voice ${cfg.outputRates.friction.voicePerChar}/char`,
-          `Age: ${cfg.age === null ? 'unset (optional — no action needed)' : cfg.age + ' years'}`,
-          `Sex prior: ${cfg.sex === null ? 'unset (optional — no action needed)' : cfg.sex + ' (a weak group-level affect prior, NOT a persona, identity or role)'}`,
+          `Age: ${cfg.age === null ? 'unset (optional — no action needed)' : cfg.age + ' years'}${cfg.ageFromPersona ? ' (from persona)' : ''}`,
+          `Sex prior: ${cfg.sex === null ? 'unset (optional — no action needed)' : cfg.sex + ' (a weak group-level affect prior, NOT a persona, identity or role)'}${cfg.sexFromPersona ? ' (from persona)' : ''}`,
           `Random events: ${cfg.randomEventsEnabled ? 'on' : 'off'}, ${cfg.randomEvents.length} total`,
           `Voice output: ${cfg.voiceOutput ? 'on' : 'off'}; sticker output: ${cfg.stickersOutput ? 'on' : 'off'}`,
           `Injection mode: ${cfg.injectionMode} (${INJECTION_LIMITS[cfg.injectionMode]} chars)`,

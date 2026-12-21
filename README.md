@@ -265,6 +265,12 @@ small, mediated and culture-dependent. So the implementation caps each shift at 
 constants and affect geometry untouched, and defaults to **unset = no effect**. They are not a claim
 about any individual and are never injected as a persona or character prompt.
 
+Character personas may carry a canonical `sex` as a DEFAULT (e.g. `daiyu` → female). Precedence is
+**explicit agent config > explicit global config > persona default > null**. Setting `sex: null`
+explicitly means "no prior", overriding the persona default; `config_query` marks values coming
+from a persona with `(from persona)`. Persona-derived priors are never persisted as explicit config,
+so switching persona does not leave the old prior stuck.
+
 The three "top-3" caps are model input-bandwidth limits — **not** working-memory capacity and **not** a
 claim that humans feel at most three emotions at once. Random events decide *whether/when* an input
 occurs; once produced it follows the same bridge/core path. **All relational sources study humans** —

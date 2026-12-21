@@ -21,6 +21,14 @@ test('templateFromConfig writes a v3 template with all model fields', () => {
   assert.ok(t.friction);
 });
 
+test('templateFromConfig keeps persona-derived priors out of explicit fields', () => {
+  const t = templateFromConfig(resolveConfig({ personality: 'daiyu' }));
+  assert.equal(t.personality, 'daiyu', 'id is kept so persona traits survive reload');
+  assert.equal(t.sex, null, 'persona-derived sex is not persisted as explicit config');
+  const explicit = templateFromConfig(resolveConfig({ personality: 'daiyu', sex: 'male' }));
+  assert.equal(explicit.sex, 'male', 'explicit sex is persisted');
+});
+
 test('sanitizeTemplateState falls back to defaults for invalid fields', () => {
   const t = sanitizeTemplateState({ version: 3, timezone: 'not-a-zone' });
   assert.ok(t.timezone);
