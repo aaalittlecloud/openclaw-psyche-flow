@@ -89,7 +89,7 @@ console.log("keyedStores:", keyedStores.map((s) => `${s.namespace}/${s.maxEntrie
 
 const expectHooks = ["before_prompt_build", "agent_end"];
 const expectTools = [
-  "psyche_config", "psyche_event", "psyche_feel",
+  "psyche_config", "psyche_event", "psyche_feel", "psyche_stress",
   "psyche_schedule", "psyche_state_reset",
 ];
 const hooksOk = expectHooks.every((h) => hooks.some((x) => x.name === h));

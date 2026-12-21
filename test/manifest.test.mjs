@@ -9,7 +9,7 @@ const root = resolve(here, '..');
 const manifest = JSON.parse(readFileSync(resolve(root, 'openclaw.plugin.json'), 'utf8'));
 const pkg = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'));
 
-test('manifest declares the seven model tools and the bundled skill', () => {
+test('manifest declares the eight model tools and the bundled skill', () => {
   assert.deepEqual(manifest.skills, ['skills/psyche-flow']);
   assert.deepEqual(manifest.contracts.tools, [
     'psyche_schedule',
@@ -17,6 +17,7 @@ test('manifest declares the seven model tools and the bundled skill', () => {
     'psyche_config',
     'psyche_state_reset',
     'psyche_feel',
+    'psyche_stress',
     'psyche_relation',
     'psyche_regulation',
   ]);
@@ -28,7 +29,7 @@ test('config schema declares every host-level switch the code reads', () => {
   // openclaw.json — the feature silently cannot be enabled. Keep this list in
   // sync with resolveConfig() in src/config.ts.
   for (const key of [
-    'allSessions', 'trustHostSender', 'hostSignalsEnabled', 'whitelist',
+    'allSessions', 'trustHostSender', 'hostSignalsEnabled', 'loadEnabled', 'whitelist',
     'timezone', 'injectionMode', 'age', 'voiceOutput', 'stickersOutput',
     'initialSleepiness', 'randomEventsEnabled', 'randomEvents', 'scheduleItems',
   ]) {
@@ -37,6 +38,8 @@ test('config schema declares every host-level switch the code reads', () => {
   assert.ok(!('sex' in props), 'sex prior is not a config field');
   assert.equal(props.hostSignalsEnabled.type, 'boolean');
   assert.equal(props.hostSignalsEnabled.default, false);
+  assert.equal(props.loadEnabled.type, 'boolean');
+  assert.equal(props.loadEnabled.default, false);
   assert.equal(manifest.configSchema.additionalProperties, false);
 });
 

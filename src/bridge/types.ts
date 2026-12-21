@@ -39,6 +39,20 @@ export interface DoseInput {
 }
 
 /**
+ * A self-reported stressor that deposits into the slow allostatic-load buffer.
+ * It carries NO affect delta: load shifts negative baselines/reactivity over
+ * days through the facade's config copy, never an immediate emotion pulse.
+ * `level` is reported explicitly by the model; text reason is never read.
+ */
+export interface StressDoseInput {
+  kind: 'stressDose';
+  at: number;
+  /** Perceived stress magnitude in [0,1], reported by the model or a host signal. */
+  level: number;
+  source: InputSource;
+}
+
+/**
  * Entraining cues only. Sleep/wake are deliberately NOT here: they are an output
  * of the circadian system (a behavioural state), not a stimulus that entrains it.
  */
@@ -135,6 +149,7 @@ export type PsycheInput =
   | ZeitgeberInput
   | SleepStateInput
   | DoseInput
+  | StressDoseInput
   | OutputInput
   | RegulationInput
   | RelationDefineInput
@@ -155,6 +170,14 @@ export const MAX_PHASE_OFFSET_HOURS = 4;
 export interface BridgeRuntimeState {
   /** A decaying functional-support buffer survives across turns. */
   version: 4;
+  /**
+   * Cumulative allostatic stress load in [0,1]; decays slowly across days and
+   * shifts negative baselines/gain through the facade's config copy. Never an
+   * emotion pulse and never injected as text. 🔴 engineering magnitude.
+   */
+  load: number;
+  /** Anchor for load decay (ms), advanced every turn. */
+  loadAt: number;
   /** Accumulated PRC phase shift in hours; added to the alerting peak each step. */
   phaseOffset: number;
   /** Timestamp of the last phase decay anchor (ms); advances every turn. */

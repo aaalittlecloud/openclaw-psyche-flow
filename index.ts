@@ -28,7 +28,7 @@ const PROMPT_FLUSH_MS = 250;
 export default definePluginEntry({
   id: "psyche-flow",
   name: "PsycheFlow",
-  description: "Living inner state for OpenClaw agents: Plutchik emotions, two-process sleepiness, friction, a schedule, cron events and partner-specific relational style, injected each turn and driven by seven model tools.",
+  description: "Living inner state for OpenClaw agents: Plutchik emotions, two-process sleepiness, friction, a schedule, cron events and partner-specific relational style, injected each turn and driven by eight model tools.",
   register(api) {
     const log = createLog(api.logger);
     try {
@@ -226,13 +226,14 @@ export default definePluginEntry({
           config = { ...config, scheduleItems: items };
           void scheduleStore.save(scheduleFromConfig(config));
         },
+        diagnostics,
       };
       api.registerTool(
         ((toolContext: AgentContextLike) => createTools(deps, toolContext)) as never,
         { optional: false },
       );
       api.registerCommand(createPsycheCommand({ store, getConfig: () => config, diagnostics }) as never);
-      log.info("registration complete: bridge facade with relational gate, seven tools and /psyche ready");
+      log.info("registration complete: bridge facade with relational gate, eight tools and /psyche ready");
     } catch (error) {
       log.error(`registration failed; plugin stays dormant: ${errText(error)}`);
     }

@@ -45,6 +45,8 @@ export const DEFAULTS = deepFreeze({
   stickersOutput: false,
   /** Off by default: opt-in structural host-outcome signals (tool/delivery success/failure). */
   hostSignalsEnabled: false,
+  /** Off by default: opt-in cumulative allostatic stress load (psyche_stress tool). */
+  loadEnabled: false,
   randomEventsEnabled: true,
   randomEvents: [
     {
@@ -83,6 +85,8 @@ export interface ResolvedConfig {
   stickersOutput: boolean;
   /** Opt-in: translate host tool/delivery outcome facts into gentle affect signals. */
   hostSignalsEnabled: boolean;
+  /** Opt-in: enable the psyche_stress tool and cumulative allostatic load. */
+  loadEnabled: boolean;
   scheduleItems: ScheduleItem[];
   randomEventsEnabled: boolean;
   randomEvents: RandomEvent[];
@@ -152,6 +156,7 @@ export function resolveConfig(raw: unknown): ResolvedConfig {
     voiceOutput: typeof r.voiceOutput === 'boolean' ? r.voiceOutput : DEFAULTS.voiceOutput,
     stickersOutput: typeof r.stickersOutput === 'boolean' ? r.stickersOutput : DEFAULTS.stickersOutput,
     hostSignalsEnabled: typeof r.hostSignalsEnabled === 'boolean' ? r.hostSignalsEnabled : DEFAULTS.hostSignalsEnabled,
+    loadEnabled: typeof r.loadEnabled === 'boolean' ? r.loadEnabled : DEFAULTS.loadEnabled,
     scheduleItems: sanitizeScheduleItems(r.scheduleItems),
     randomEventsEnabled: typeof r.randomEventsEnabled === 'boolean' ? r.randomEventsEnabled : DEFAULTS.randomEventsEnabled,
     randomEvents,
@@ -223,6 +228,7 @@ export function resolveForAgent(global: ResolvedConfig, overrides: unknown): Res
     whitelist: global.whitelist,
     injectionMode: global.injectionMode,
     hostSignalsEnabled: global.hostSignalsEnabled,
+    loadEnabled: global.loadEnabled,
     initialSleepiness: global.initialSleepiness,
     age,
     ageFromPersona,

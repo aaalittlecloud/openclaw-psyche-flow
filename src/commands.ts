@@ -141,6 +141,7 @@ function renderMood(state: AgentState, config: ResolvedConfig, now: number): str
     '',
     `Sleepiness: ${s.sleepiness.toFixed(2)} / 100`,
     `Friction: ${s.friction.toFixed(2)} / 100`,
+    ...(config.loadEnabled ? [`Stress load: ${(Number(state.bridge?.load) || 0).toFixed(2)} / 1 (raises negative baselines slowly)`] : []),
   ].join('\n');
 }
 
@@ -158,13 +159,19 @@ function renderDiagnostics(agentId: string, config: ResolvedConfig, diagnostics?
     `  ${iso(s.at)} · ${s.mode} · ${s.chars}/${s.limit} chars`);
   const recentSignals = sig.recent.slice(0, 5).map((r) =>
     `  ${iso(r.at)} · ${r.kind} · dose ${r.dose.toFixed(3)} · ${r.status}`);
+  const st = d.stress;
+  const recentStress = st.recent.slice(0, 5).map((r) =>
+    `  ${iso(r.at)} · level ${r.level.toFixed(3)} · ${r.source}`);
   return [
     `PsycheFlow — diagnostics (${iso(Date.now())})`,
-    `  agent: ${agentId} · host signals: ${config.hostSignalsEnabled ? 'on' : 'off'}`,
+    `  agent: ${agentId} · host signals: ${config.hostSignalsEnabled ? 'on' : 'off'} · stress tracking: ${config.loadEnabled ? 'on' : 'off'}`,
     `  signals: buffered ${sig.buffered} · consumed ${sig.consumed} · deduped ${sig.deduped}`,
     `  by kind: ${kinds}`,
     '  recent signals (newest first):',
     ...(recentSignals.length > 0 ? recentSignals : ['  none']),
+    `  stress: doses ${st.doses} · total level ${st.totalLevel.toFixed(3)}`,
+    '  recent stress (newest first):',
+    ...(recentStress.length > 0 ? recentStress : ['  none']),
     `  last injection: ${iso(d.lastInjectionAt)}`,
     '  recent injections (newest first):',
     ...(recent.length > 0 ? recent : ['  none']),

@@ -13,7 +13,7 @@ import {
   type EmotionId, type CoreEvent,
 } from '../core/index.js';
 import {
-  emptyBridgeRuntime,
+  emptyBridgeRuntime, MAX_LOAD,
 } from './state-map.js';
 import { MAX_PHASE_OFFSET_HOURS } from './types.js';
 import {
@@ -55,6 +55,14 @@ export const ATTENTIONAL_FOCUS_CAPACITY = 3;
  * recovery after the fact is weaker. 🔴 engineering.
  */
 export const REAPPRAISAL_RECOVERY_FRACTION = 0.7;
+
+/**
+ * Allostatic load: slow decay half-life in hours and saturation scale for a
+ * deposited stressor. 🟢 direction (chronic stress accumulates then recovers),
+ * 🔴 magnitude and timescale — engineering, not fitted human data.
+ */
+export const ALLOSTATIC_HALFLIFE_HOURS = 72;
+export const STRESS_DOSE_SCALE = 0.25;
 
 /* ---------------------------------------------------------- gates 1-2: normalization and de-duplication */
 
@@ -207,6 +215,23 @@ export function adapt(
   // Store the decayed value AND advance the anchor each turn; keeping the old
   // timestamp would re-apply elapsed decay (double decay).
   const supportAt = now;
+
+  // Allostatic load: decay by elapsed time, then fold this turn's stressDose
+  // inputs through one saturating map (batch-capped, like host signals). No
+  // affect pulse is produced here — load only modulates config in the facade.
+  const loadPrev = clamp(num(base.load, 0, 0, MAX_LOAD), 0, MAX_LOAD);
+  const loadAtPrev = num(base.loadAt, now, 0, 1e15);
+  const loadDtH = Math.max(0, (now - loadAtPrev) / 3_600_000);
+  const loadDecayed = loadPrev * Math.exp(-Math.LN2 * loadDtH / ALLOSTATIC_HALFLIFE_HOURS);
+  let stressSum = 0;
+  for (const raw of list) {
+    if (!raw || typeof raw !== 'object' || raw.kind !== 'stressDose') continue;
+    stressSum += clamp(num((raw as { level?: unknown }).level, 0, 0, 1), 0, 1);
+  }
+  const stressDose = clamp(stressSum, 0, 1) * STRESS_DOSE_SCALE;
+  const load = clamp(loadDecayed + stressDose, 0, MAX_LOAD);
+  const loadAt = now;
+
   const negativeKeep = 1 - supportBuffer;
   if (supportGain > 0) {
     // A fresh support cue also eases an already-formed negative response;
@@ -299,6 +324,7 @@ export function adapt(
     events,
     runtime: {
       version: 4,
+      load, loadAt,
       phaseOffset: phaseAcc,
       phaseAt: now,
       habituation: records,

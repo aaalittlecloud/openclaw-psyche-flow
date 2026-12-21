@@ -10,6 +10,7 @@
       "psyche_config",
       "psyche_state_reset",
       "psyche_feel",
+      "psyche_stress",
       "psyche_relation",
       "psyche_regulation"
     ]
@@ -34,6 +35,11 @@
         "type": "boolean",
         "default": false,
         "description": "Admin-only: translate host tool/delivery outcome flags (error/success, no text) into small bounded affect signals. Global only; the model cannot change it."
+      },
+      "loadEnabled": {
+        "type": "boolean",
+        "default": false,
+        "description": "Admin-only: enable the psyche_stress tool and cumulative allostatic stress load. Stress slowly raises negative baselines/reactivity over days; no text is read. Global only; the model cannot change it."
       },
       "whitelist": {
         "type": "array",

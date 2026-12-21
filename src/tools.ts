@@ -21,6 +21,7 @@ import type { PsycheInput } from './bridge/index.js';
 import { applyTurn } from './turn.js';
 import { ACTIVITY_KINDS } from './bridge/activity.js';
 import { TOOL_DESCRIPTIONS } from './messages.js';
+import type { Diagnostics } from './diagnostics.js';
 import type { AgentState, AgentOverrides } from './types.js';
 import type { AgentStateStore } from './state-store.js';
 import { authorizeTool, type AgentContextLike } from './whitelist.js';
@@ -35,6 +36,8 @@ export interface ToolDeps {
   getConfig: () => ResolvedConfig;
   setConfig: (next: ResolvedConfig) => void;
   setSchedule: (items: ResolvedConfig['scheduleItems']) => void;
+  /** Optional read-only audit sink for stress doses; never affects state. */
+  diagnostics?: Diagnostics;
 }
 
 interface ToolResult {
@@ -97,7 +100,7 @@ function validateScheduleEntries(entries: unknown[], action: string, tz: string)
 /* ------------------------------------------------ Tool factory */
 
 export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
-  const { store, getConfig, setConfig, setSchedule } = deps;
+  const { store, getConfig, setConfig, setSchedule, diagnostics } = deps;
 
   function authorizedAgentId(): string | null {
     const decision = authorizeTool(ctx, getConfig());
@@ -488,6 +491,50 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
     },
   };
 
+  /* ---------------------------- psyche_stress (opt-in allostatic load) */
+  const stress: AnyTool = {
+    name: 'psyche_stress',
+    description: TOOL_DESCRIPTIONS.stress,
+    parameters: {
+      type: 'object',
+      properties: {
+        level: { type: 'number', minimum: 0, maximum: 1 },
+        reason: { type: 'string' },
+      },
+      required: ['level'],
+      additionalProperties: false,
+    },
+    async execute(_id, params) {
+      try {
+        const agentId = authorizedAgentId();
+        if (!agentId) return fail(NOT_WHITELISTED);
+        if (!getConfig().loadEnabled) return fail('Stress tracking is disabled. Ask the admin to enable loadEnabled in openclaw.json.');
+        const level = Number(params.level);
+        if (!Number.isFinite(level) || level < 0 || level > 1) {
+          return fail('level must be a number in 0..1. Do not call this tool unless a real stressor occurred.');
+        }
+        const clean = Math.round(level * 1000) / 1000;
+        if (clean === 0) return fail('level is zero; no stressor to record.');
+        return store.withAgentLock(agentId, async () => {
+          const st = await store.get(agentId);
+          const now = Date.now();
+          // reason is deliberately NOT read: no text enters the state model.
+          const outcome = applyTurn(st, getConfig(), now, [
+            { kind: 'stressDose', at: now, level: clean, source: 'self' },
+          ]);
+          st.core = outcome.state.core;
+          st.bridge = outcome.state.bridge;
+          diagnostics?.noteStressDose(agentId, clean, 'self', now);
+          await store.set(agentId, st);
+          const load = Math.round(Math.max(0, Math.min(1, Number(outcome.state.bridge?.load) || 0)) * 100) / 100;
+          return ok(`Recorded a stressor at level ${clean}; cumulative load is now ${load}. This shifts negative baselines slightly over the next days, not this turn's mood.`);
+        });
+      } catch (error) {
+        return fail(`Could not record stressor: ${errText(error)}`);
+      }
+    },
+  };
+
   /* ---------------------------- psyche_relation */
   const relation: AnyTool = {
     name: 'psyche_relation',
@@ -618,5 +665,5 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
     },
   };
 
-  return [scheduleSet, eventSet, configSet, stateReset, feel, relation, regulation];
+  return [scheduleSet, eventSet, configSet, stateReset, feel, stress, relation, regulation];
 }

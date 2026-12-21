@@ -45,11 +45,11 @@ function runTool(f, name, params) {
   return run(f.byName(name), params);
 }
 
-test('createTools exposes exactly the seven tools with descriptions', () => {
+test('createTools exposes exactly the eight tools with descriptions', () => {
   const f = fixture();
   assert.deepEqual(f.tools.map((t) => t.name), [
     'psyche_schedule', 'psyche_event', 'psyche_config',
-    'psyche_state_reset', 'psyche_feel', 'psyche_relation', 'psyche_regulation',
+    'psyche_state_reset', 'psyche_feel', 'psyche_stress', 'psyche_relation', 'psyche_regulation',
   ]);
   for (const t of f.tools) assert.ok(t.description.length > 0, `${t.name} has a description`);
 });

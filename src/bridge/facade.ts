@@ -4,7 +4,11 @@
  * Rate changes (PRC phase, tauWake, drift gating) apply to a per-step CONFIG
  * COPY. Process S has one driver: the core's own relaxation.
  */
-import { clamp, step, type CoreState, type CoreConfig, type CoreOutput, type CoreEvent } from '../core/index.js';
+import {
+  clamp, num, step, sanitizeDynamicsEntry, sanitizeAffect,
+  EMOTION_IDS, AFFECT_POSITIONS,
+  type CoreState, type CoreConfig, type CoreOutput, type CoreEvent,
+} from '../core/index.js';
 import { adapt, type AdaptContext } from './adapter.js';
 import { DEFAULT_STIMULATION_FACTOR, type ActivityPlan } from './activity.js';
 import type { OutputRateSet } from '../types.js';
@@ -47,6 +51,38 @@ export interface AdvanceResult {
 
 const DAY_MS = 86_400_000;
 
+/**
+ * Allostatic-load config modulation, 🔴 engineering. A load in [0,1] raises
+ * negative-emotion baselines by ≤20% and affect gain by ≤15%; positive emotions,
+ * sleep and geometry are untouched. Applied to a per-step CONFIG COPY only —
+ * `step()` still sees a standard CoreConfig and its math stays pure.
+ */
+export const LOAD_BASELINE_GAIN = 0.20;
+export const LOAD_GAIN_GAIN = 0.15;
+
+/** Apply load to a config copy. Only called when load > 0. */
+function withLoad(config: CoreConfig, load: number): CoreConfig {
+  const factor = clamp(load, 0, 1);
+  const dynamics = { ...config.dynamics };
+  for (const id of EMOTION_IDS) {
+    const neg = Math.max(0, -AFFECT_POSITIONS[id].valence);
+    if (neg <= 0) continue;
+    const before = dynamics[id];
+    dynamics[id] = sanitizeDynamicsEntry({
+      ...before,
+      baseline: before.baseline * (1 + LOAD_BASELINE_GAIN * neg * factor),
+    });
+  }
+  return {
+    ...config,
+    dynamics,
+    affect: sanitizeAffect({
+      ...config.affect,
+      gain: config.affect.gain * (1 + LOAD_GAIN_GAIN * factor),
+    }),
+  };
+}
+
 /** Wrap an hour into [0,24). */
 function wrapHour(h: number): number {
   const n = Number.isFinite(h) ? h : 0;
@@ -84,8 +120,9 @@ export function advance(input: AdvanceInput): AdvanceResult {
   // quiet-rest drift. Sleep plans carry neutral factors, so no special case.
   const tauFactor = plan ? plan.tauWakeFactor : 1;
   const stimFactor = plan ? plan.stimulationFactor : DEFAULT_STIMULATION_FACTOR;
-  const needCopy = adapted.runtime.phaseOffset !== 0 || tauFactor !== 1 || stimFactor !== 1;
-  const cfg: CoreConfig = !needCopy ? input.config : {
+  const load = clamp(num(adapted.runtime.load, 0, 0, 1), 0, 1);
+  const needCopy = adapted.runtime.phaseOffset !== 0 || tauFactor !== 1 || stimFactor !== 1 || load > 0;
+  let cfg: CoreConfig = !needCopy ? input.config : {
     ...input.config,
     affect: {
       ...input.config.affect,
@@ -99,6 +136,9 @@ export function advance(input: AdvanceInput): AdvanceResult {
       tauWake: input.config.sleep.tauWake * tauFactor,
     },
   };
+  // Load is applied last so it composes with phase/activity modulation on the
+  // same copy; no second step and no mutation of the input config.
+  if (load > 0) cfg = withLoad(cfg, load);
 
   const events: CoreEvent[] = [...adapted.events, { kind: 'localHour' as const, hour: input.localHour }];
   // A same-step sleepRelief would double-count recovery already owned by tauSleep.

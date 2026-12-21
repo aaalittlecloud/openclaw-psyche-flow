@@ -116,3 +116,13 @@ test('sex is not a config field: patches and persona defaults carry no sex prior
   const agent = resolveForAgent(resolveConfig({}), { personality: 'daiyu' });
   assert.equal(agent.personaId, 'daiyu', 'agent persona still resolves normally');
 });
+
+test('loadEnabled is opt-in, global-only, and not model-patchable', () => {
+  assert.equal(resolveConfig({}).loadEnabled, false, 'off by default');
+  assert.equal(resolveConfig({ loadEnabled: true }).loadEnabled, true);
+  assert.equal(resolveConfig({ loadEnabled: 'yes' }).loadEnabled, false, 'non-boolean -> default');
+  const global = resolveConfig({ loadEnabled: true });
+  const agent = resolveForAgent(global, { loadEnabled: false });
+  assert.equal(agent.loadEnabled, true, 'agent override cannot disable a global switch');
+  assert.ok(validateConfigPatch({ loadEnabled: true }).ignored.includes('loadEnabled'), 'model patch ignores it');
+});

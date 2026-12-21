@@ -13,11 +13,14 @@ import { MAX_PHASE_OFFSET_HOURS, type BridgeRuntimeState, type HabituationRecord
 const CUE_TTL_MS = 86_400_000;
 /** Bound the ledger so churning schedule ids cannot grow it without limit. */
 const MAX_CUE_ENTRIES = 64;
+/** Cap on cumulative allostatic load; mirrors supportBuffer's bounded-scalar shape. 🔴 */
+export const MAX_LOAD = 1;
 
-/** Fresh bridge runtime: no history, no partners, no cue ledger, no support. */
+/** Fresh bridge runtime: no history, no partners, no cue ledger, no support, no load. */
 export function emptyBridgeRuntime(now = Date.now()): BridgeRuntimeState {
   return {
-    version: 4, phaseOffset: 0, phaseAt: now, habituation: {}, relations: {},
+    version: 4, load: 0, loadAt: now,
+    phaseOffset: 0, phaseAt: now, habituation: {}, relations: {},
     activePartnerId: null, cueAt: {}, supportBuffer: 0, supportAt: now,
   };
 }
@@ -61,8 +64,13 @@ export function sanitizeBridgeRuntime(raw: unknown): BridgeRuntimeState {
   for (const [key, t] of recent.slice(0, MAX_CUE_ENTRIES)) cueAt[key] = t;
   const support = Number(r.supportBuffer);
   const supportAt = Number(r.supportAt);
+  const load = Number(r.load);
+  const loadAt = Number(r.loadAt);
   return {
     version: 4,
+    // Backward-compatible: old stored runtimes have no load field -> 0.
+    load: Number.isFinite(load) ? Math.max(0, Math.min(MAX_LOAD, load)) : 0,
+    loadAt: Number.isFinite(loadAt) ? Math.max(0, Math.min(1e15, loadAt)) : Date.now(),
     phaseOffset: Number.isFinite(phase)
       ? Math.max(-MAX_PHASE_OFFSET_HOURS, Math.min(MAX_PHASE_OFFSET_HOURS, phase)) : 0,
     phaseAt: Number.isFinite(phaseAt) ? Math.max(0, Math.min(1e15, phaseAt)) : now,

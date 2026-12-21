@@ -126,6 +126,7 @@ export const BEHAVIOR: Readonly<Record<InjectionMode, string>> = Object.freeze({
  */
 export const TOOL_DESCRIPTIONS = Object.freeze({
   feel: 'Report a real mood change in this turn. deltas: ≤3 changed emotions, −1..1 (+ stronger); no calm key. Never report friction here — it accrues from output automatically.',
+  stress: 'Report a real stressor only when one actually occurred; level 0..1. Optional reason is for your own audit only — never read from user text, never changes mood directly. Available only when the admin enables stress tracking.',
   scheduleSet: 'Routine schedule. action=query: inspect by range (today / tomorrow / week / all) and scope (agent / global). action=add / update / remove: add needs title, start, end, kind, and exactly one of weekday or date; update/remove need id. kind: sleep, rest, work, exercise, meal, social, light, screen. Optional intensity 0..1. Only sleep relieves pressure.',
   eventSet: 'Cron random events. action=query: list events and the on/off switch. action=add / update / remove: a matching minute rolls once and applies its emotion and sleepiness deltas; update/remove need id.',
   configSet: [

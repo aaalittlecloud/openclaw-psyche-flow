@@ -35,6 +35,24 @@ export interface SignalCounters {
   recent: SignalRecord[];
 }
 
+/** One auditable stress dose. No reason text, no identity — only magnitude. */
+export interface StressRecord {
+  at: number;
+  /** Reported level in [0,1]. */
+  level: number;
+  source: 'self' | 'host';
+}
+
+/** Counters for the opt-in allostatic-load pipeline. */
+export interface StressCounters {
+  /** Number of accepted stressDose inputs. */
+  doses: number;
+  /** Sum of reported levels, rounded to three decimals. */
+  totalLevel: number;
+  /** Most-recent first, capped. */
+  recent: StressRecord[];
+}
+
 /** A bounded ring of recent injection sizes for one agent. */
 export interface InjectionSample {
   at: number;
@@ -45,6 +63,7 @@ export interface InjectionSample {
 
 export interface AgentDiagnostics {
   signals: SignalCounters;
+  stress: StressCounters;
   /** Most-recent first, capped. */
   injections: InjectionSample[];
   lastInjectionAt: number;
@@ -55,6 +74,9 @@ export const MAX_INJECTION_SAMPLES = 16;
 
 /** Cap on retained signal audit records per agent. */
 export const MAX_SIGNAL_RECORDS = 16;
+
+/** Cap on retained stress dose audit records per agent. */
+export const MAX_STRESS_RECORDS = 16;
 
 export interface Diagnostics {
   /** Read a copy; never returns the live object. */
@@ -68,6 +90,7 @@ export interface Diagnostics {
     status: SignalStatus,
     at: number,
   ): void;
+  noteStressDose(agentId: string, level: number, source: StressRecord['source'], at: number): void;
   noteInjection(agentId: string, chars: number, mode: string, limit: number, at: number): void;
 }
 
@@ -83,8 +106,10 @@ const emptyCounters = (): SignalCounters => ({
   recent: [],
 });
 
+const emptyStress = (): StressCounters => ({ doses: 0, totalLevel: 0, recent: [] });
+
 const emptyAgent = (): AgentDiagnostics => ({
-  signals: emptyCounters(), injections: [], lastInjectionAt: 0,
+  signals: emptyCounters(), stress: emptyStress(), injections: [], lastInjectionAt: 0,
 });
 
 /** Clone with plain objects so callers can never mutate internal state. */
@@ -95,6 +120,7 @@ function cloneAgent(d: AgentDiagnostics): AgentDiagnostics {
       byKind: { ...d.signals.byKind },
       recent: d.signals.recent.map((r) => ({ ...r })),
     },
+    stress: { ...d.stress, recent: d.stress.recent.map((r) => ({ ...r })) },
     injections: d.injections.map((s) => ({ ...s })),
     lastInjectionAt: d.lastInjectionAt,
   };
@@ -135,6 +161,19 @@ export function createDiagnostics(): Diagnostics {
       };
       d.signals.recent.unshift(record);
       if (d.signals.recent.length > MAX_SIGNAL_RECORDS) d.signals.recent.length = MAX_SIGNAL_RECORDS;
+    },
+    noteStressDose(agentId, level, source, at) {
+      if (source !== 'self' && source !== 'host') return;
+      const d = get(agentId);
+      const clean = Number.isFinite(level) ? Math.max(0, Math.min(1, level)) : 0;
+      d.stress.doses += 1;
+      d.stress.totalLevel = Math.round((d.stress.totalLevel + clean) * 1000) / 1000;
+      d.stress.recent.unshift({
+        at: Number.isFinite(at) ? at : Date.now(),
+        level: Math.round(clean * 1000) / 1000,
+        source,
+      });
+      if (d.stress.recent.length > MAX_STRESS_RECORDS) d.stress.recent.length = MAX_STRESS_RECORDS;
     },
     noteInjection(agentId, chars, mode, limit, at) {
       const d = get(agentId);

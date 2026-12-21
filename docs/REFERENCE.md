@@ -20,6 +20,7 @@ the [main README](../README.md). [中文版](REFERENCE.zh-CN.md)
 | `age` | unset | Optional whole years 1..120; a weak group-level affect prior (positivity effect), not an individual measurement |
 | `voiceOutput` / `stickersOutput` | `false` | Capability switches (MAY use); no frequency or emotional prediction |
 | `hostSignalsEnabled` | `false` | Opt-in: translate host tool/delivery outcomes (error/success flags, no text) into gentle affect signals. Global only. |
+| `loadEnabled` | `false` | Opt-in: enable `psyche_stress` and cumulative allostatic stress load. Global only; the model cannot change it. |
 | `randomEventsEnabled` | `true` | Master switch for cron events |
 
 ### 1.2 Scientific core fields
@@ -128,6 +129,7 @@ Every mechanism uses a form grounded in a named construct. We never confuse:
 | Disclosure / support / threat | `src/bridge/relation.ts` | Altman & Taylor 1973; Collins & Miller 1994; Cohen & Wills 1985; Eisenberger 2003 | increments, buffer ceiling |
 | Expression / modality | `src/messages.ts`, `src/modality.ts` | Gross & John 2003; Butler 2003; Fitzsimons & Kay 2004; Coyle & Carmichael 2019; An 2018 | qualitative hints only; no coefficients |
 | Age prior | `src/core/config.ts` | Carstensen 1993/2003; Reed et al. 2014; Mroczek 2001 | tiny bounded nudge on negative baselines / gain / recovery; 🟢 direction, 🔴 size |
+| Allostatic stress load | `src/bridge/adapter.ts`, `src/bridge/facade.ts` | McEwen 1998/2007; Lupien et al. 2009 | bounded slow load (72 h half-life) → ≤20% negative baseline, ≤15% gain; 🟢 direction, 🔴 size |
 
 Optional `age` is a **group-level affect prior**, provided for reference. Its direction follows the
 positivity-effect literature, but the direct age effect on affect is small (<1% of variance). The
@@ -137,6 +139,18 @@ individual, and is not written into the prompt as identity or role text. Precede
 **explicit agent config > explicit global config > persona default > null**; `psyche_config action=query`
 marks persona-derived values with `(from persona)`, and those are never persisted as explicit config so
 switching persona does not leave the old prior stuck.
+
+**Allostatic stress load (opt-in, `loadEnabled`).** Chronic stress is known to raise negative affect
+and lower recovery over time (McEwen 1998/2007; Lupien et al. 2009), but the direction is robust while
+the magnitude and timescale are not fitted to any individual. The plugin therefore models it as a
+single bounded slow variable `load ∈ [0,1]` in the bridge runtime, advanced every turn: it decays with
+a 72 h half-life and accumulates from explicit `psyche_stress` reports (`level` 0..1) through a
+saturating dose. The facade applies it to a **per-step config copy** — negative-emotion baselines rise
+by at most 20%, affect gain by at most 15%; positive emotions, sleep and affect geometry are untouched.
+`step()` still receives a standard `CoreConfig`, so the mathematics, semigroup and replay stay pure.
+No message text is read: the optional `reason` is never stored, and the load is never injected as
+prompt text. This is a 🟢 directional design prior with 🔴 engineering magnitudes, not a claim about
+how an artificial agent experiences stress. It is off by default and cannot be toggled by the model.
 
 **Why no sex prior.** Sex differences in self-reported affect are small (d ≈ −0.27 for guilt/shame,
 ≈ −0.26 for sadness/fear in high-equality cultures), heavily mediated and culture-dependent, and

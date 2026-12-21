@@ -83,18 +83,40 @@ test('/psyche diagnostics exposes counters without touching model prompt', async
   d.noteBuffered('main', 'toolFailure');
   d.noteConsumed('main', 1, 0);
   d.noteSignalOutcome('main', 'toolFailure', 0.15, 'consumed', 1700000000000);
+  d.noteStressDose('main', 0.4, 'self', 1700000000000);
   d.noteInjection('main', 812, 'standard', 2400, 1700000000000);
-  const config = resolveConfig({ whitelist: ['main'], hostSignalsEnabled: true });
+  const config = resolveConfig({ whitelist: ['main'], hostSignalsEnabled: true, loadEnabled: true });
   const store = new AgentStateStore(memoryBackend());
   const command = createPsycheCommand({ store, getConfig: () => config, diagnostics: d });
   const text = (await command.handler({ agentId: 'main', args: 'diagnostics' })).text;
-  assert.match(text, /host signals: on/);
+  assert.match(text, /host signals: on · stress tracking: on/);
   assert.match(text, /buffered 1 · consumed 1 · deduped 0/);
+  assert.match(text, /stress: doses 1 · total level 0\.400/);
+  assert.match(text, /recent stress \(newest first\):/);
   assert.match(text, /toolFailure 1/);
   assert.match(text, /recent signals \(newest first\):/);
   assert.match(text, /toolFailure · dose 0\.150 · consumed/);
   assert.match(text, /standard · 812\/2400 chars/);
   assert.match(text, /never injected into the model prompt/);
+});
+
+test('stress doses are audited with magnitude only, no reason text, bounded', () => {
+  const d = createDiagnostics();
+  d.noteStressDose('main', 0.5, 'self', 1000);
+  d.noteStressDose('main', 0.9, 'host', 2000);
+  d.noteStressDose('main', 5, 'self', 3000, 'SECRET REASON');
+  d.noteStressDose('main', 0.3, 'bogus', 4000);
+  const snap = d.forAgent('main');
+  assert.equal(snap.stress.doses, 3, 'only valid sources counted; bogus source dropped');
+  assert.equal(snap.stress.totalLevel, 2.4, 'level clamped to 1 before summing');
+  assert.equal(snap.stress.recent.length, 3);
+  assert.equal(snap.stress.recent[0].level, 1, 'newest first, clamped');
+  assert.equal(snap.stress.recent[0].source, 'self');
+  const text = JSON.stringify(snap.stress);
+  assert.doesNotMatch(text, /SECRET/, 'no reason text is ever retained');
+  // live object cannot be mutated through the snapshot
+  snap.stress.recent.push({ at: 0, level: 0, source: 'self' });
+  assert.equal(d.forAgent('main').stress.recent.length, 3);
 });
 
 test('/psyche diagnostics degrades gracefully without diagnostics deps', async () => {
