@@ -170,9 +170,6 @@ export interface RepeatReportRecord {
   direction?: -1 | 1;
 }
 
-/** @deprecated The repeat discount is an input policy. Use RepeatReportRecord. */
-export type HabituationRecord = RepeatReportRecord;
-
 /** Max accumulated PRC phase drift (hours), 🔴 engineering; shared by runtime and sanitizer. */
 export const MAX_PHASE_OFFSET_HOURS = 4;
 

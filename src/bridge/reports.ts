@@ -9,8 +9,6 @@ export const REPEAT_DISCOUNT_RHO = 0.6;
 export const REPEAT_WINDOW_MS = 2 * 60 * 60 * 1000;
 /** Channel limit for one direct report, separate from the core's batch cap. */
 export const MAX_DIRECT_DELTAS = 3;
-/** @deprecated Use MAX_DIRECT_DELTAS. */
-export const ATTENTIONAL_FOCUS_CAPACITY = MAX_DIRECT_DELTAS;
 
 /** Discount factor for the n-th same-emotion report (n>=1). I/O hygiene, not habituation. */
 export function repeatDiscountFactor(count: number): number {

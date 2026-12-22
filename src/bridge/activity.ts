@@ -35,8 +35,6 @@ export interface ActivityPlan {
 export const ACTIVITY_TAU_BOUND = 0.6;
 /** Default drift slope when no slot is active: engaged, not quiet rest. 🔴 */
 export const DEFAULT_DRIFT_SLOPE_FACTOR = 0.25;
-/** @deprecated Use DEFAULT_DRIFT_SLOPE_FACTOR. */
-export const DEFAULT_STIMULATION_FACTOR = DEFAULT_DRIFT_SLOPE_FACTOR;
 
 const PLAN: Readonly<Record<ActivityKind, ActivityPlan>> = Object.freeze({
   sleep:    { sleepMode: 'asleep', tauWakeFactor: 1,    stimulationFactor: 0,    zeitgeber: null },

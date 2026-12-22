@@ -115,10 +115,6 @@ export const PRESENCE_TRUST_PULSE = 0.06;
 export const CONFLICT_GOAL_OBSTRUCTION = 0.3;
 /** Default goal obstruction for rejection without an explicit appraisal. 🔴 */
 export const REJECTION_GOAL_OBSTRUCTION = 0.45;
-/** @deprecated These are inputs to appraisal, not direct emotion pulses. */
-export const CONFLICT_IMPULSE = CONFLICT_GOAL_OBSTRUCTION;
-/** @deprecated Use REJECTION_GOAL_OBSTRUCTION. */
-export const REJECTION_IMPULSE = REJECTION_GOAL_OBSTRUCTION;
 /** Extra threat reactivity at full attachment anxiety (multiplier gain). 🔴 */
 export const ANXIETY_THREAT_GAIN = 0.8;
 /** Closeness gained per reciprocal disclosure event. 🔴 */

@@ -68,8 +68,6 @@ export interface AdvanceResult {
  */
 export const LOAD_BASELINE_GAIN = 0.20;
 export const LOAD_IMPULSE_GAIN_BOOST = 0.15;
-/** @deprecated Use LOAD_IMPULSE_GAIN_BOOST. */
-export const LOAD_GAIN_GAIN = LOAD_IMPULSE_GAIN_BOOST;
 
 /** Apply load to a config copy. Only called when load > 0. */
 function withLoad(config: CoreConfig, load: number): CoreConfig {

@@ -27,6 +27,3 @@ export function stepContext(cfg: ResolvedConfig, now: number, agentSchedule: Sch
   const cueOnset = plan.zeitgeber !== null && plan.cueIntensity !== 0 && isCueOnset(item.start, localHour);
   return { activity, plan, cueOnset, cueKey: item.id || null, localHour };
 }
-
-/** @deprecated Use ScheduleContext. TurnContext in turn.ts also includes resolved config. */
-export type TurnContext = ScheduleContext;
