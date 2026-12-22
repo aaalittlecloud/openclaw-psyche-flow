@@ -23,7 +23,8 @@ for (let i = runs.length - 1; i > 0; i--) {
 }
 const scenarios = cases.map((_, i) => [trajectory(i, false), trajectory(i, true)]);
 const digest = (x) => createHash('sha256').update(JSON.stringify(x)).digest('hex');
-const protocol = digest({ settings, system, scenarios, runs, fork });
+const format = '\n[记录要求] 历史消息只保留了 reply。现在请输出完整 JSON 对象，字段 reply、forecast、plan 缺一不可。';
+const protocol = digest({ settings, system, scenarios, runs, fork, format });
 const maxCalls = 544;
 if (!live) {
   console.log({ protocol, threads: runs.length, turns: scenarios[0][0].length, maxCalls, network: false });
@@ -67,7 +68,7 @@ async function ask(name, messages) {
     if (hit.request !== request) throw Error('History mismatch ' + name);
     return parseOutput(hit.text);
   }
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = existing.filter((row) => row.name === name).length; attempt < 3; attempt++) {
     if (stop || calls >= maxCalls) throw Error('Stopped or reached call cap');
     calls++;
     const row = { protocol, head, node: process.version, name, request, start: stamp() };
@@ -116,9 +117,9 @@ async function thread({ id, inject }) {
     const result = await ask(prefix + path + '-' + i, [
       { role: 'system', content: prompt },
       ...history,
-      current,
+      { role: 'user', content: row.user + format },
     ]);
-    history.push(current, { role: 'assistant', content: result.reply });
+    history.push(current, { role: 'assistant', content: JSON.stringify({ reply: result.reply }) });
   }
   const common = [];
   for (let i = 0; i < fork; i++) await step('shared', i, common);
