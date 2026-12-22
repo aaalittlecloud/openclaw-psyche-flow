@@ -14,7 +14,9 @@
 | 桥接层（`src/bridge/**`） | 昼夜相位、重复折扣、按对象关系、支持缓冲 | 把 `PsycheInput` 翻译为 `CoreEvent[]`，按实际经过的区间切分速率后只跑一次 `step()`。 |
 | 宿主 / 渲染 | `AgentState` v4 = 内核状态 + 桥接运行时 + 日程/事件/覆盖配置 | 只从冻结的 `BridgeOutput` 渲染。 |
 
-三个正交系统：**情绪**（8 种独立强度）、**困倦**（稳态 `S` + 昼夜觉醒项）、**烦躁**（独立输出成本标量）。全局日程默认包含每日睡眠 23:00–次日 06:00 与三餐（07:30、12:00、18:00）；即使整夜没有消息，睡眠压力和心境漂移也按实际经过的区间推进。状态块每次通过 `appendSystemContext` 返回，不追加到用户消息或历史记录。
+三个正交系统：**情绪**（8 种独立强度）、**困倦**（稳态 `S` + 昼夜觉醒项）、**烦躁**（独立输出成本标量）。全局日程默认包含每日睡眠 23:00–次日 06:00 与三餐（07:30、12:00、18:00）；即使整夜没有消息，睡眠压力和心境漂移也按实际经过的区间推进。每次构建提示词时，插件通过 `appendSystemContext` 返回当前状态。
+
+**长会话注意事项**　OpenClaw 2026.12.17 在本地嵌入模式下会保留首轮系统提示，并把变动作为系统提示更新放入后续请求。使用 OpenAI 兼容的模拟端点连续三轮，状态每轮变化时，请求中的状态块总数分别为 1、2、3。更新指示模型以新内容为准，但旧块仍占上下文。
 
 ## 边界
 
@@ -30,6 +32,8 @@
 ## 安装与配置
 
 需要 Node `>=24.16.0 <25 || >=26.1.0`（OpenClaw 2026.12.17）。
+
+从 2026.11.5 直接升级时，请把 `plugins.entries.psyche-flow.hooks` 下的 `allowPromptInjection` 改名为 `allowPromptModification`，保留原布尔值。`allowConversationAccess` 不变。新版 `plugins inspect` 的 `policy.allowPromptInjection` 仍沿用旧名。[官方迁移说明](https://docs.openclaw.ai/gateway/doctor/config-migrations)
 
 ```bash
 openclaw plugins install npm:openclaw-psyche-flow --accept-capabilities

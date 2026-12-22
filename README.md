@@ -14,7 +14,9 @@ An [OpenClaw](https://docs.openclaw.ai) plugin giving an agent a **living inner 
 | Bridge (`src/bridge/**`) | circadian phase, repeat discounts, per-partner relations, support buffer | Translates `PsycheInput` to `CoreEvent[]`, split into elapsed rate intervals, runs one `step()`. |
 | Host / render | `AgentState` v4 = core + bridge runtime + schedule/events/overrides | Renders from the frozen `BridgeOutput` only. |
 
-Three orthogonal systems: **emotions** (8 independent intensities), **sleepiness** (`S` + circadian alerting), **friction** (independent output-cost scalar). The global schedule defaults to daily sleep 23:00–06:00 and three meals (07:30, 12:00, 18:00); sleep and mood drift follow elapsed intervals even across silent nights. The state block is returned via `appendSystemContext` on each prompt build, never appended to user messages or history.
+Three orthogonal systems: **emotions** (8 independent intensities), **sleepiness** (`S` + circadian alerting), **friction** (independent output-cost scalar). The global schedule defaults to daily sleep 23:00–06:00 and three meals (07:30, 12:00, 18:00); sleep and mood drift follow elapsed intervals even across silent nights. The plugin returns the current state via `appendSystemContext` on each prompt build.
+
+**Long sessions.** In a local embedded test with OpenClaw 2026.12.17 and a mock OpenAI-compatible endpoint, the host kept the initial system prompt and sent subsequent changes as system prompt updates. With a changing state, three consecutive requests contained 1, 2 and 3 state blocks respectively. Updates tell the model to use the newer sections, but earlier blocks still occupy context.
 
 ## Boundaries
 
@@ -30,6 +32,8 @@ Three orthogonal systems: **emotions** (8 independent intensities), **sleepiness
 ## Install and setup
 
 Requires Node `>=24.16.0 <25 || >=26.1.0` (OpenClaw 2026.12.17).
+
+When upgrading directly from 2026.11.5, rename `allowPromptInjection` to `allowPromptModification` under `plugins.entries.psyche-flow.hooks`, keeping the original boolean. Leave `allowConversationAccess` unchanged. The `plugins inspect` response still uses `policy.allowPromptInjection` for compatibility. See the [migration guide](https://docs.openclaw.ai/gateway/doctor/config-migrations).
 
 ```bash
 openclaw plugins install npm:openclaw-psyche-flow --accept-capabilities

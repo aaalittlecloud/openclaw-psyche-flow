@@ -6,7 +6,7 @@ import { applyTurn } from '../src/turn.ts';
 import {
   adapt, advance, emptyBridgeRuntime, sanitizeBridgeRuntime,
   ALLOSTATIC_HALFLIFE_HOURS, STRESS_DOSE_SCALE, MAX_LOAD,
-  LOAD_BASELINE_GAIN, LOAD_GAIN_GAIN,
+  LOAD_BASELINE_GAIN, LOAD_IMPULSE_GAIN_BOOST,
 } from '../src/bridge/index.ts';
 import { coreConfigFor, initialState, EMOTION_IDS, AFFECT_POSITIONS } from '../src/core/index.ts';
 
@@ -112,7 +112,7 @@ test('advance: load raises negative baselines and gain on a config copy only', (
 
 test('facade modulation constants are bounded', () => {
   assert.ok(LOAD_BASELINE_GAIN > 0 && LOAD_BASELINE_GAIN <= 0.25);
-  assert.ok(LOAD_GAIN_GAIN > 0 && LOAD_GAIN_GAIN <= 0.25);
+  assert.ok(LOAD_IMPULSE_GAIN_BOOST > 0 && LOAD_IMPULSE_GAIN_BOOST <= 0.25);
 });
 
 /* ------------------------------------------------ load is opt-in at the tool layer */
