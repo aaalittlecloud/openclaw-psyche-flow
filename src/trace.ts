@@ -4,7 +4,8 @@
  */
 import { advance, type AdvanceInput, type AdvanceResult } from './bridge/facade.js';
 
-export const TRACE_FORMAT = 'psyche-flow/4.1/trace-3';
+export const TRACE_FORMAT = 'psyche-flow/4.2/trace-4';
+const TRACE_41 = 'psyche-flow/4.1/trace-3';
 export const LEGACY_TRACE_FORMAT = 'psyche-flow/4.0/trace-2';
 export const MAX_FRAMES = 64;
 // The recorder stays bounded at 64. Offline experiments can cover a longer
@@ -20,7 +21,7 @@ export interface TraceFrame {
   expected: AdvanceResult;
 }
 export interface TraceArchive {
-  format: typeof TRACE_FORMAT | typeof LEGACY_TRACE_FORMAT;
+  format: typeof TRACE_FORMAT | typeof TRACE_41 | typeof LEGACY_TRACE_FORMAT;
   frames: TraceFrame[];
 }
 
@@ -52,7 +53,7 @@ export function verifyTrace(archive: TraceArchive): AdvanceResult[] {
     throw new Error('Use the PsycheFlow 3.7 viewer for this legacy trace. Relationship dynamics changed in 4.0.');
   }
   if (
-    (archive?.format !== TRACE_FORMAT && archive?.format !== LEGACY_TRACE_FORMAT) ||
+    ![TRACE_FORMAT, TRACE_41, LEGACY_TRACE_FORMAT].includes(archive?.format) ||
     !Array.isArray(archive.frames) ||
     !archive.frames.length ||
     archive.frames.length > MAX_REPLAY_FRAMES
@@ -70,6 +71,15 @@ export function verifyTrace(archive: TraceArchive): AdvanceResult[] {
       !Number.isFinite(input.now) ||
       Math.abs(input.now) > 8.64e15 ||
       !Number.isFinite(input.localHour) ||
+      (input.intervals !== undefined && (
+        archive.format !== TRACE_FORMAT || !Array.isArray(input.intervals) || !input.intervals.length ||
+        input.intervals.at(-1)?.until !== input.now ||
+        input.intervals.some((span, i, all) => !span || !Number.isFinite(span.until) ||
+          span.until <= (i ? all[i - 1].until : Math.min(input.core.sleepAt, input.core.driftAt)) ||
+          typeof span.asleep !== 'boolean' || !Number.isFinite(span.tauWakeFactor) ||
+          span.tauWakeFactor < 0.25 || span.tauWakeFactor > 2 ||
+          !Number.isFinite(span.driftFactor) || span.driftFactor < 0 || span.driftFactor > 1)
+      )) ||
       !Array.isArray(input.inputs) ||
       input.inputs.length > 1024 ||
       input.inputs.some(

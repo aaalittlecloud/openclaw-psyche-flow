@@ -32,6 +32,19 @@ function fixture(over = {}) {
 
 const invoke = (f, args = '', ctx = { agentId: 'main' }) => f.command.handler({ agentId: 'main', args, ...ctx });
 
+test('reset core uses an exact command and preserves the legacy alias', async () => {
+  const f = fixture();
+  for (const args of ['reset core', 'mood reset']) {
+    const st = await f.store.get('main');
+    st.core.friction = 45;
+    await f.store.set('main', st);
+    assert.match((await invoke(f, args + ' extra')).text, /Unknown argument/);
+    assert.equal((await f.store.get('main')).core.friction, 45);
+    assert.match((await invoke(f, args)).text, /core reset/);
+    assert.equal((await f.store.get('main')).core.friction, 0);
+  }
+});
+
 test('command metadata and whitelist gate', async () => {
   const f = fixture();
   assert.equal(f.command.name, 'psyche');

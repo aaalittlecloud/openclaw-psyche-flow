@@ -42,15 +42,17 @@ export function templateFromConfig(cfg: ResolvedConfig): TemplateState {
   };
 }
 
-export interface ScheduleState { version: 2; items: ScheduleItem[]; }
+export interface ScheduleState { version: 2; items: ScheduleItem[]; explicitlyEmpty?: true; }
 
 export function scheduleFromConfig(cfg: ResolvedConfig): ScheduleState {
-  return { version: 2, items: cfg.scheduleItems };
+  return { version: 2, items: cfg.scheduleItems, ...(!cfg.scheduleItems.length ? { explicitlyEmpty: true as const } : {}) };
 }
 
 export function sanitizeScheduleState(raw: unknown): ScheduleState | null {
   if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
-    return { version: 2, items: sanitizeScheduleItems((raw as Record<string, unknown>).items) };
+    const r = raw as Record<string, unknown>;
+    return { version: 2, items: sanitizeScheduleItems(r.items),
+      ...(r.explicitlyEmpty === true && Array.isArray(r.items) && !r.items.length ? { explicitlyEmpty: true as const } : {}) };
   }
   return null;
 }
@@ -74,9 +76,8 @@ export function mergeTemplateConfig(
     ? Object.fromEntries(Object.entries(persisted).filter(([k]) => !modelKeys.includes(k)))
     : persisted ?? {};
   const merged: Record<string, unknown> = { ...base, ...pluginRaw };
-  // An empty persisted schedule means "no custom schedule yet": fall back to
-  // the built-in daily defaults rather than suppressing them.
-  if (!('scheduleItems' in merged) && persistedSchedule?.items.length) {
+  // Legacy empty snapshots predate built-in routines. An intentional clear survives restart.
+  if (!('scheduleItems' in merged) && persistedSchedule && (persistedSchedule.items.length || persistedSchedule.explicitlyEmpty)) {
     merged.scheduleItems = persistedSchedule.items;
   }
   return merged;

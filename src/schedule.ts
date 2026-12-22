@@ -291,6 +291,8 @@ export function applySchedule(items: unknown, action: unknown, entries: unknown)
         continue;
       }
       const merged = { ...out[idx], ...v.entry, id: out[idx].id };
+      if (v.entry.date !== undefined && v.entry.weekday === undefined) delete merged.weekday;
+      if (v.entry.weekday !== undefined && v.entry.date === undefined) delete merged.date;
       const full = validateEntry(merged, false);
       if (!full.ok) {
         errors.push(`Failed to update "${merged.title ?? out[idx].title}": ${full.error}`);
@@ -384,8 +386,8 @@ export type CurrentActivity = { kind: 'item'; item: ScheduleItem } | { kind: 'fr
 
 /**
  * Current activity: start≤t<end (a cross-midnight sleep also counts before its end on the next day);
- * date entries apply only on their day; when several entries are active at the same time, the earliest
- * start wins. Returns {kind:'item', item} or {kind:'free'}.
+ * date-specific exceptions take priority over recurring entries. Within each
+ * class the earliest actual start wins, including starts on the prior day.
  */
 export function currentActivity(items: unknown, now: unknown, timezone: unknown): CurrentActivity {
   const t = timeInZone(now, timezone);
@@ -396,8 +398,9 @@ export function currentActivity(items: unknown, now: unknown, timezone: unknown)
     if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
     if (!itemActiveAt(item, t)) continue;
     const sm = hhmmToMin(item.start);
-    if (sm < bestStart) {
-      bestStart = sm;
+    const start = sm - (sm > t.hours * 60 + t.minutes ? 1440 : 0) - (item.date ? 2880 : 0);
+    if (start < bestStart) {
+      bestStart = start;
       best = item;
     }
   }
@@ -425,7 +428,7 @@ function occurrencesFor(item: ScheduleItem, t: TimeInZone, nowCal: number): Occu
   if (item.date) {
     const dateUtc = utcOfDateISO(item.date);
     const offset = Math.round((dateUtc - todayUtc) / DAY_MS);
-    if (offset < 0 && !cross) return occs;
+    if (offset < -1 || (offset < 0 && !cross)) return occs;
     const startMs = dateUtc + sm * 60e3;
     const endMs = offset < 0
       ? todayUtc + em * 60e3

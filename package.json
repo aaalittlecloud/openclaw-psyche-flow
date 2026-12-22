@@ -1,6 +1,6 @@
 {
   "name": "openclaw-psyche-flow",
-  "version": "4.1.1",
+  "version": "4.2.0",
   "type": "module",
   "description": "Living inner state for OpenClaw agents: appraisal-driven Plutchik emotions, two-process sleepiness, friction, a daily schedule, cron events, evolving partner-specific relationships with repair, and deterministic trace replay, driven by five model tools.",
   "license": "MIT",

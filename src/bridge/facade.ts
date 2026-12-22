@@ -8,7 +8,7 @@
 import {
   clamp, num, step, sleepModeFor, sanitizeDynamicsEntry, sanitizeAffect,
   EMOTION_IDS, AFFECT_POSITIONS,
-  type CoreState, type CoreConfig, type CoreOutput, type CoreEvent,
+  type CoreState, type CoreConfig, type CoreOutput, type CoreEvent, type RateInterval,
 } from '../core/index.js';
 import { adapt, type AdaptContext } from './adapter.js';
 import type { Evaluation } from './appraisal.js';
@@ -35,6 +35,8 @@ export interface AdvanceInput {
    * No second homeostatic dose is ever injected — that would double-drive S.
    */
   plan?: ActivityPlan | null;
+  /** Optional elapsed schedule. The current plan still controls onset and masking. */
+  intervals?: RateInterval[];
   /** True only at a cue's onset, so the PRC fires once rather than every turn. */
   cueOnset?: boolean;
   /** Stable slot identity for the once-per-day cue ledger (e.g. schedule item id). */
@@ -137,8 +139,9 @@ export function advance(input: AdvanceInput, legacy40 = false): AdvanceResult {
 
   // Config copy: PRC shifts the alerting peak; activity modulates tauWake and
   // quiet-rest drift. Sleep plans carry neutral factors, so no special case.
-  const tauFactor = plan ? plan.tauWakeFactor : 1;
-  const driftSlopeFactor = plan ? plan.stimulationFactor : DEFAULT_DRIFT_SLOPE_FACTOR;
+  const segmented = !!input.intervals?.length;
+  const tauFactor = segmented ? 1 : plan?.tauWakeFactor ?? 1;
+  const driftSlopeFactor = segmented ? 1 : plan?.stimulationFactor ?? DEFAULT_DRIFT_SLOPE_FACTOR;
   // Stored load still decays during opt-out, but cannot change core dynamics.
   const load = trackLoad ? num(adapted.runtime.load, 0, 0, 1) : 0;
   const needCopy = adapted.runtime.phaseOffset !== 0 || tauFactor !== 1 || driftSlopeFactor !== 1 || load > 0;
@@ -161,6 +164,7 @@ export function advance(input: AdvanceInput, legacy40 = false): AdvanceResult {
   if (load > 0) cfg = withLoad(cfg, load);
 
   const events: CoreEvent[] = [...adapted.events, { kind: 'localHour' as const, hour: input.localHour }];
+  for (const interval of input.intervals ?? []) events.push({ kind: 'rateInterval', interval });
   // A same-step sleepRelief would double-count recovery already owned by tauSleep.
   // Suppress negative homeostatic pulses while asleep; positive pressure applies.
   // The last explicit mode wins, exactly as in core.step().

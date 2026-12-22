@@ -63,7 +63,9 @@ export function script(id, repair) {
 // Clock intervals match the dashboard. Only the synthetic event annotation
 // enters the bridge. Neither generated words nor predictions become evidence.
 export function trajectory(id, repair) {
-  const cfg = resolveConfig({ timezone: 'UTC', personality: 'balanced', injectionMode: 'standard' });
+  // The protocol specifies its own 23:00–07:00 cycle. Keep the host defaults
+  // out of these prompts so the historical and replication arms stay matched.
+  const cfg = resolveConfig({ timezone: 'UTC', personality: 'balanced', injectionMode: 'standard', scheduleItems: [] });
   const start = Date.UTC(2026, 0, 1, 23);
   const state = defaultAgentState('experiment', cfg);
   let core = initialState(cfg.core, start),

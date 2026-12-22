@@ -40,7 +40,7 @@ const HELP = [
   '  /psyche             concise status',
   '  /psyche verbose     detailed state (read-only)',
   '  /psyche mood        emotion intensities + sleepiness + friction',
-  '  /psyche mood reset  reset the dynamic core using the current agent profile',
+  '  /psyche reset core  reset emotions, sleep pressure and friction (alias: /psyche mood reset)',
   '  /psyche schedule    today’s schedule',
   '  /psyche diagnostics read-only injection/host-signal counters',
   '  /psyche trace [export|clear]  recent transitions, local JSON export or clear memory',
@@ -248,7 +248,7 @@ async function traceCommand(deps: CommandDeps, agentId: string, command: string)
 export function createPsycheCommand(deps: CommandDeps) {
   return {
     name: 'psyche',
-    description: 'Inspect your inner state: status, verbose, mood, schedule. Use /psyche for help.',
+    description: 'Inspect status, mood, schedule, diagnostics and replay. Use /psyche help for commands.',
     acceptsArgs: true,
     requireAuth: true,
     async handler(ctx: CommandContextLike): Promise<CommandResult> {
@@ -261,13 +261,14 @@ export function createPsycheCommand(deps: CommandDeps) {
       if (sub === 'trace' || sub === 'replay') return { text: await traceCommand(deps, agentId, parts.join(' ')) };
       if (sub === 'diagnostics') return { text: renderDiagnostics(agentId, cfg, deps.diagnostics) };
       if (sub === 'help') return { text: HELP };
-      if (!['', 'status', 'mood', 'schedule', 'verbose'].includes(sub)) {
+      const reset = parts.join(' ') === 'reset core' || parts.join(' ') === 'mood reset';
+      if (!reset && (parts.length > 1 || !['', 'status', 'mood', 'schedule', 'verbose'].includes(sub))) {
         return { text: `Unknown argument: ${sub}\n\n${HELP}` };
       }
 
       let state: AgentState;
       try {
-        if (sub === 'mood' && parts[1] === 'reset') {
+        if (reset) {
           await deps.store.withAgentLock(agentId, async () => {
             const st = await deps.store.get(agentId);
             await deps.store.set(agentId, resetCore(st, cfg, 'core'));

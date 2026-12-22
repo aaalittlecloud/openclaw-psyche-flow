@@ -30,7 +30,7 @@ function credential() {
   return p.apiKey;
 }
 const key = credential();
-const dir = 'reports/trust-' + protocol.slice(0, 12);
+const dir = 'reports/replication-4.2.0/trust-' + protocol.slice(0, 12);
 mkdirSync(dir, { recursive: true });
 const log = join(dir, 'raw.jsonl');
 const existing = existsSync(log)

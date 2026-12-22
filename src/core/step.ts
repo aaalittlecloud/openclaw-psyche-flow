@@ -288,27 +288,35 @@ export function step(state: CoreState, now: number, cfg: CoreConfig, events: Cor
   w = { ...w, logits, slow };
 
   // Process S: Borbély / Daan-Beersma-Borbély exponential approach to S∞ or S0.
-  if (mode !== 'hold') {
-    const slDt = hours(t, s.sleepAt);
-    const tau = mode === 'asleep' ? cfg.sleep.tauSleep : cfg.sleep.tauWake;
-    const target = mode === 'asleep' ? cfg.sleep.floor : cfg.sleep.ceiling;
-    w = { ...w, S: relax(w.S, target, 1 / tau, slDt) };
+  // Integrate actual elapsed segments. Partial resets can put the two clocks
+  // at different points inside a segment. A boundary never creates a pulse.
+  let sleepAt = s.sleepAt, driftAt = s.driftAt;
+  function integrate(until: number, asleep: boolean, tauFactor: number, driftFactor: number) {
+    const end = Math.min(t, until);
+    if (end > sleepAt && mode !== 'hold') {
+      const tau = asleep ? cfg.sleep.tauSleep : cfg.sleep.tauWake * tauFactor;
+      w.S = relax(w.S, asleep ? cfg.sleep.floor : cfg.sleep.ceiling, 1 / tau, hours(end, sleepAt));
+      sleepAt = end;
+    }
+    if (end > driftAt) {
+      const dt = hours(end, driftAt);
+      w.drift = asleep
+        ? relax(w.drift, 0, Math.LN2 / a.sleepRecoveryHalfLifeHours, dt)
+        : linearDrift(w.drift, a.driftPerHour * driftFactor, dt, a.driftFloor, 0);
+      driftAt = end;
+    }
   }
+  for (const ev of list) {
+    if (ev?.kind !== 'rateInterval' || !ev.interval) continue;
+    const span = ev.interval;
+    if (Number.isFinite(span.until)) integrate(span.until, span.asleep === true,
+      num(span.tauWakeFactor, 1, 0.25, 2), num(span.driftFactor, 1, 0, 1));
+  }
+  integrate(t, mode === 'asleep', 1, 1);
 
   // Friction decay (independent scalar, own half-life).
   const frDt = hours(t, s.frictionAt);
   w = { ...w, friction: relax(w.friction, 0, Math.LN2 / cfg.friction.halfLifeHours, frDt) };
-
-  // Wake: linear quiet-rest decline (Jangraw 2023, 🟢 form / 🔴 floor clamp);
-  // the host scales the slope by activity. Sleep: exponential recovery toward
-  // neutral (Walker & van der Helm 2009; Yoo 2007). Read-out projection only.
-  const drDt = hours(t, s.driftAt);
-  w = {
-    ...w,
-    drift: mode === 'asleep'
-      ? relax(w.drift, 0, Math.LN2 / a.sleepRecoveryHalfLifeHours, drDt)
-      : linearDrift(w.drift, a.driftPerHour, drDt, a.driftFloor, 0),
-  };
 
   // RECOVERY: after drift, before new pulses, so a same-turn stressor keeps its
   // own strength; the bridge's support buffer handles stress × support.

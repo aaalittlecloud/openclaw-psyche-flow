@@ -5,6 +5,7 @@
  */
 import { resolveForAgent, type ResolvedConfig } from './config.js';
 import { stepContext, type ScheduleContext } from './step-context.js';
+import { scheduleIntervals } from './schedule-intervals.js';
 import {
   advance, emptyBridgeRuntime,
   type PsycheInput, type BridgeOutput, type AdvanceInput, type AdvanceResult,
@@ -82,7 +83,10 @@ export function applyTurn(
     : undefined;
   const allInputs: PsycheInput[] = roll ? [...inputs, ...firedInputs(roll, now)] : inputs;
 
+  const spans = scheduleIntervals([...ctx.cfg.scheduleItems, ...state.scheduleItems], ctx.cfg.timezone,
+    Math.min(state.core.sleepAt, state.core.driftAt), now);
   const input: AdvanceInput = {
+    ...(spans.length ? { intervals: spans } : {}),
     core: state.core,
     runtime: state.bridge ?? emptyBridgeRuntime(now),
     config: ctx.cfg.core,
