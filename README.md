@@ -84,7 +84,7 @@ optional — see the [detailed reference](docs/REFERENCE.md#1-configuration).
 | `/psyche` | Concise status: agent, whitelist, mood, sleepiness, friction, activity, schedule |
 | `/psyche verbose` | Full detail: intensities, logits/slow phases, `S`, bridge runtime, config |
 | `/psyche mood` | Eight intensities, sleepiness, friction |
-| `/psyche mood reset` | Reset the dynamic core to template defaults |
+| `/psyche mood reset` | Reset the dynamic core using the current agent's profile. Keep relationships and configuration. |
 | `/psyche diagnostics` | Read-only audit: injection sizes, host-signal totals, stress doses, recent kind/dose/outcome records |
 | `/psyche schedule` · `/psyche help` | Today's schedule · command list |
 

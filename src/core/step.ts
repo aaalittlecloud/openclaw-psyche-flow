@@ -61,6 +61,17 @@ const hours = (t: number, anchor: number): number => Math.max(0, (t - anchor) / 
 
 type SleepMode = 'awake' | 'asleep' | 'hold';
 
+/** Last explicit sleep target selects the mode for the elapsed interval. */
+export function sleepModeFor(events: readonly CoreEvent[]): SleepMode {
+  for (let i = events.length - 1; i >= 0; i--) {
+    const event = events[i];
+    if (event?.kind === 'sleepTarget') {
+      return event.mode === 'asleep' || event.mode === 'hold' ? event.mode : 'awake';
+    }
+  }
+  return 'awake';
+}
+
 interface Work extends CoreState {
   localHour: number;
   applied: number;
@@ -246,13 +257,11 @@ export function step(state: CoreState, now: number, cfg: CoreConfig, events: Cor
   const list = Array.isArray(events) ? events : [];
 
   // MODE: determine interval parameters before advancing.
-  let mode: SleepMode = 'awake';
+  const mode = sleepModeFor(list);
   let localHour = 12;
   for (const ev of list) {
     if (!ev || typeof ev !== 'object') continue;
-    if (ev.kind === 'sleepTarget') {
-      mode = ev.mode === 'asleep' || ev.mode === 'hold' ? ev.mode : 'awake';
-    } else if (ev.kind === 'localHour') {
+    if (ev.kind === 'localHour') {
       localHour = num(ev.hour, 12, 0, 23.999);
     }
   }

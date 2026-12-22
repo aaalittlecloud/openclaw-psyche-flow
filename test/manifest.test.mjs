@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { dirname, resolve } from 'node:path';
+import { dirname, matchesGlob, resolve } from 'node:path';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..');
@@ -93,6 +93,17 @@ test('manifest emotion keys are the eight current ids', () => {
   // "calm" is a valid basic-persona adjective but not an emotion key.
   const dyn = manifest.configSchema.properties.dynamics;
   assert.ok(!dyn || !dyn.properties || dyn.properties.calm === undefined, 'calm is not an emotion in dynamics');
+});
+
+test('only runtime JavaScript ships from dist, even after a build in an older checkout', () => {
+  const includes = (path) => pkg.files.some((pattern) =>
+    !pattern.startsWith('!') && (path.startsWith(pattern + '/') || matchesGlob(path, pattern)));
+  for (const file of ['dist/index.js', 'dist/src/tools.js', 'dist/src/bridge/reports.js']) {
+    assert.ok(includes(file), file);
+  }
+  for (const file of ['dist/psyche-flow.html', 'dist/psyche-flow.en.html', 'showcase/psyche-flow.zh-CN.html']) {
+    assert.ok(!includes(file), file);
+  }
 });
 
 test('package version and manifest identity are aligned', () => {

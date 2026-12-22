@@ -40,7 +40,7 @@ const HELP = [
   '  /psyche             concise status',
   '  /psyche verbose     detailed state (read-only)',
   '  /psyche mood        emotion intensities + sleepiness + friction',
-  '  /psyche mood reset  reset state to template defaults',
+  '  /psyche mood reset  reset the dynamic core using the current agent profile',
   '  /psyche schedule    today’s schedule',
   '  /psyche diagnostics read-only injection/host-signal counters',
   '  /psyche trace [export|clear]  recent transitions, local JSON export or clear memory',
@@ -51,6 +51,9 @@ interface Snapshot {
   relationship: RelationalExpression | null;
   cfg: ResolvedConfig;
   load: number;
+  phaseHours: number;
+  support: number;
+  repeatChannels: number;
   intensities: Record<string, number>;
   logits: Record<string, number>;
   slow: Record<string, number>;
@@ -68,6 +71,9 @@ function snapshot(state: AgentState, config: ResolvedConfig, now: number): Snaps
     cfg: outcome.cfg, intensities: out.intensities, logits: out.state.logits, slow: out.state.slow,
     sleepiness: outcome.output.displaySleepiness, S: out.state.S, friction: out.state.friction,
     act: outcome.activity, load: outcome.state.bridge.load,
+    phaseHours: outcome.state.bridge.phaseOffset,
+    support: outcome.state.bridge.supportBuffer,
+    repeatChannels: Object.keys(outcome.state.bridge.habituation).length,
     relationship: outcome.output.relation,
   };
 }
@@ -86,7 +92,7 @@ function renderStatus(state: AgentState, config: ResolvedConfig, now: number): s
     'PsycheFlow status:',
     `  agent: ${state.agentId} · whitelist: ${whitelistLabel(config)} · timezone: ${s.cfg.timezone}`,
     `  mood: ${moodPhrase(s.intensities)}`,
-    `  sleepiness: ${s.sleepiness.toFixed(2)}/100 (S ${s.S.toFixed(1)} + circadian) · ${energyLine(s.sleepiness, config.injectionMode)}`,
+    `  sleepiness: ${s.sleepiness.toFixed(2)}/${s.cfg.core.sleep.ceiling} (S ${s.S.toFixed(1)} · includes circadian and cue effects) · ${energyLine(s.sleepiness, config.injectionMode, s.cfg.core.sleep)}`,
     `  friction: ${s.friction.toFixed(1)}/100`,
     `  activity: ${s.act.kind === 'item' ? formatItem(s.act.item) : 'no scheduled activity at this time'}`,
     `  schedule: ${config.scheduleItems.length} global + ${state.scheduleItems.length} agent · events: ${s.cfg.randomEventsEnabled ? 'on' : 'off'} (${s.cfg.randomEvents.length})${nextText}`,
@@ -116,7 +122,9 @@ function renderVerbose(state: AgentState, config: ResolvedConfig, now: number): 
     ...emotionLines,
     '',
     'Sleepiness (two-process):',
-    `  displayed: ${s.sleepiness.toFixed(2)}/100 · homeostatic S: ${s.S.toFixed(2)} · circadian included`,
+    `  displayed: ${s.sleepiness.toFixed(2)}/${s.cfg.core.sleep.ceiling} · homeostatic S: ${s.S.toFixed(2)} · includes circadian and cue effects`,
+    `Bridge: phase offset ${s.phaseHours.toFixed(3)} h · support buffer ${s.support.toFixed(3)} · stored repeat channels ${s.repeatChannels}`,
+    `  stress load: ${s.load.toFixed(3)} / 1 (${s.cfg.loadEnabled ? 'enabled' : 'disabled'})`,
     '',
     `Friction: ${s.friction.toFixed(2)}/100`,
     ...(s.relationship ? [
@@ -151,7 +159,7 @@ function renderMood(state: AgentState, config: ResolvedConfig, now: number): str
     'Mood (current):',
     ...lines,
     '',
-    `Sleepiness: ${s.sleepiness.toFixed(2)} / 100`,
+    `Sleepiness: ${s.sleepiness.toFixed(2)} / ${s.cfg.core.sleep.ceiling}`,
     `Friction: ${s.friction.toFixed(2)} / 100`,
     ...(config.loadEnabled ? [`Stress load: ${s.load.toFixed(2)} / 1 (raises negative baselines slowly)`] : []),
   ].join('\n');
@@ -262,10 +270,10 @@ export function createPsycheCommand(deps: CommandDeps) {
         if (sub === 'mood' && parts[1] === 'reset') {
           await deps.store.withAgentLock(agentId, async () => {
             const st = await deps.store.get(agentId);
-            await deps.store.set(agentId, resetCore(st, cfg, false));
+            await deps.store.set(agentId, resetCore(st, cfg, 'core'));
             deps.traces?.clear(agentId);
           });
-          return { text: 'Inner state reset to template defaults.' };
+          return { text: 'Dynamic core reset to template defaults with current agent overrides applied.' };
         }
         state = await deps.store.get(agentId);
       } catch {

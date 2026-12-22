@@ -14,7 +14,7 @@ export const ACTIVITY_KINDS = Object.freeze([
 
 export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
 
-/** How one activity kind maps into lawful core channels at full intensity. */
+/** Effective schedule modifiers for one interval. */
 export interface ActivityPlan {
   /** Sleep-wake behavioural state; null = leave the core's default awake law. */
   sleepMode: 'asleep' | null;
@@ -27,12 +27,16 @@ export interface ActivityPlan {
   stimulationFactor: number;
   /** Entraining cue carried by this activity, if any. */
   zeitgeber: ZeitgeberType | null;
+  /** Omitted in earlier trace-2 plans, which always applied full-strength cues. */
+  cueIntensity?: number;
 }
 
 /** Bound on tauWake modulation so a busy slot cannot compress it arbitrarily. 🔴 */
 export const ACTIVITY_TAU_BOUND = 0.6;
 /** Default drift slope when no slot is active: engaged, not quiet rest. 🔴 */
-export const DEFAULT_STIMULATION_FACTOR = 0.25;
+export const DEFAULT_DRIFT_SLOPE_FACTOR = 0.25;
+/** @deprecated Use DEFAULT_DRIFT_SLOPE_FACTOR. */
+export const DEFAULT_STIMULATION_FACTOR = DEFAULT_DRIFT_SLOPE_FACTOR;
 
 const PLAN: Readonly<Record<ActivityKind, ActivityPlan>> = Object.freeze({
   sleep:    { sleepMode: 'asleep', tauWakeFactor: 1,    stimulationFactor: 0,    zeitgeber: null },
@@ -84,6 +88,7 @@ export function activityPlan(kind: unknown, intensity: unknown): ActivityPlan {
     // higher intensity makes an engaged slot less "quiet".
     stimulationFactor: 1 - (1 - base.stimulationFactor) * strength,
     zeitgeber: base.zeitgeber,
+    ...(base.zeitgeber ? { cueIntensity: strength } : {}),
   };
 }
 

@@ -103,9 +103,13 @@ export const INITIAL_CLOSENESS = 0.25;
 /** Trust impulse from structural support (presence), independent of stress. 🔴 */
 export const PRESENCE_TRUST_PULSE = 0.06;
 /** Default goal obstruction for conflict without an explicit appraisal. 🔴 */
-export const CONFLICT_IMPULSE = 0.3;
+export const CONFLICT_GOAL_OBSTRUCTION = 0.3;
 /** Default goal obstruction for rejection without an explicit appraisal. 🔴 */
-export const REJECTION_IMPULSE = 0.45;
+export const REJECTION_GOAL_OBSTRUCTION = 0.45;
+/** @deprecated These are inputs to appraisal, not direct emotion pulses. */
+export const CONFLICT_IMPULSE = CONFLICT_GOAL_OBSTRUCTION;
+/** @deprecated Use REJECTION_GOAL_OBSTRUCTION. */
+export const REJECTION_IMPULSE = REJECTION_GOAL_OBSTRUCTION;
 /** Extra threat reactivity at full attachment anxiety (multiplier gain). 🔴 */
 export const ANXIETY_THREAT_GAIN = 0.8;
 /** Closeness gained per reciprocal disclosure event. 🔴 */
@@ -406,8 +410,8 @@ export function evolveRelation(r: RelationalState, now: number): RelationalState
 // Coarse priors for legacy events without a supplied appraisal. They describe
 // relevance to the agent's goals. A disagreement alone implies no blame.
 const THREAT_PRIORS: Partial<Record<RelationalEventType, Appraisal>> = {
-  conflict: { relevance: 1, goalImpact: -CONFLICT_IMPULSE, certainty: 0.55, control: 0.4, agency: 'unknown', unexpectedness: 0 },
-  rejection: { relevance: 1, goalImpact: -REJECTION_IMPULSE, certainty: 0.75, control: 0.15, agency: 'unknown', unexpectedness: 0 },
+  conflict: { relevance: 1, goalImpact: -CONFLICT_GOAL_OBSTRUCTION, certainty: 0.55, control: 0.4, agency: 'unknown', unexpectedness: 0 },
+  rejection: { relevance: 1, goalImpact: -REJECTION_GOAL_OBSTRUCTION, certainty: 0.75, control: 0.15, agency: 'unknown', unexpectedness: 0 },
   breach: { relevance: 1, goalImpact: -0.65, certainty: 0.9, control: 0.35, agency: 'other', unexpectedness: 0.3 },
 };
 

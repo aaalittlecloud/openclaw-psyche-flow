@@ -1,24 +1,26 @@
 /**
- * One turn = collect inputs → adapt → ONE core.step() → freeze BridgeOutput.
+ * One transition = collect inputs → adapt → ONE core.step() → freeze BridgeOutput.
+ * A conversation turn may include several transitions.
  * Host never calls step() or re-derives emotion; no second mathematics.
  * Rate changes (PRC phase, tauWake, drift gating) apply to a per-step CONFIG
  * COPY. Process S has one driver: the core's own relaxation.
  */
 import {
-  clamp, num, step, sanitizeDynamicsEntry, sanitizeAffect,
+  clamp, num, step, sleepModeFor, sanitizeDynamicsEntry, sanitizeAffect,
   EMOTION_IDS, AFFECT_POSITIONS,
   type CoreState, type CoreConfig, type CoreOutput, type CoreEvent,
 } from '../core/index.js';
 import { adapt, type AdaptContext } from './adapter.js';
 import type { Evaluation } from './appraisal.js';
-import { DEFAULT_STIMULATION_FACTOR, type ActivityPlan } from './activity.js';
+import { DEFAULT_DRIFT_SLOPE_FACTOR, type ActivityPlan } from './activity.js';
+import { CUE_INTERVAL_MS } from './state-map.js';
 import type { OutputRateSet } from '../types.js';
 import type { BridgeRuntimeState, BridgeOutput, PsycheInput } from './types.js';
 
 export interface AdvanceInput {
   /** Persisted core state at the start of this turn. */
   core: CoreState;
-  /** Persisted bridge runtime (phase, de-dup records, relations) at turn start. */
+  /** Bridge runtime at the start of the transition. */
   runtime: BridgeRuntimeState;
   /** Resolved core config for this agent (already Big Five expanded). */
   config: CoreConfig;
@@ -50,22 +52,22 @@ export interface AdvanceResult {
   events: CoreEvent[];
   /** New core state to persist. */
   core: CoreState;
-  /** New bridge runtime to persist (phase, de-dup records, relations updated). */
+  /** New bridge runtime to persist after the transition. */
   runtime: BridgeRuntimeState;
   /** Frozen snapshot shared by every renderer this turn. */
   output: BridgeOutput;
 }
 
-const DAY_MS = 86_400_000;
-
 /**
  * Allostatic-load config modulation, 🔴 engineering. A load in [0,1] raises
- * negative-emotion baselines by ≤20% and affect gain by ≤15%; positive emotions,
- * sleep and geometry are untouched. Applied to a per-step CONFIG COPY only —
+ * negative-emotion baselines by ≤20% and shared impulse gain by ≤15%.
+ * Positive baselines, sleep and geometry are unchanged. Applied to a config copy —
  * `step()` still sees a standard CoreConfig and its math stays pure.
  */
 export const LOAD_BASELINE_GAIN = 0.20;
-export const LOAD_GAIN_GAIN = 0.15;
+export const LOAD_IMPULSE_GAIN_BOOST = 0.15;
+/** @deprecated Use LOAD_IMPULSE_GAIN_BOOST. */
+export const LOAD_GAIN_GAIN = LOAD_IMPULSE_GAIN_BOOST;
 
 /** Apply load to a config copy. Only called when load > 0. */
 function withLoad(config: CoreConfig, load: number): CoreConfig {
@@ -85,7 +87,7 @@ function withLoad(config: CoreConfig, load: number): CoreConfig {
     dynamics,
     affect: sanitizeAffect({
       ...config.affect,
-      gain: config.affect.gain * (1 + LOAD_GAIN_GAIN * factor),
+      gain: config.affect.gain * (1 + LOAD_IMPULSE_GAIN_BOOST * factor),
     }),
   };
 }
@@ -101,7 +103,10 @@ function wrapHour(h: number): number {
  * Exactly one step() runs, with the phase-shifted config and all adapted events merged.
  */
 export function advance(input: AdvanceInput): AdvanceResult {
-  const now = Number.isFinite(input.now) ? input.now : Date.now();
+  const { now } = input;
+  if (!Number.isFinite(now) || !Number.isFinite(input.localHour)) {
+    throw new TypeError('A transition requires finite now and localHour clocks');
+  }
   const plan = input.plan ?? null;
 
   // Schedule contributes lawful inputs, never a second S dose.
@@ -115,10 +120,11 @@ export function advance(input: AdvanceInput): AdvanceResult {
   let cueFired = false;
   const cueKey = typeof input.cueKey === 'string' && input.cueKey !== '' ? input.cueKey : null;
   const lastCue = cueKey ? Number(input.runtime?.cueAt?.[cueKey]) : NaN;
-  const cueDue = cueKey && input.cueOnset === true
-    && (!Number.isFinite(lastCue) || now - lastCue >= DAY_MS);
+  const intensity = clamp(plan?.cueIntensity ?? 1, 0, 1);
+  const cueDue = cueKey && intensity > 0 && input.cueOnset === true
+    && (!Number.isFinite(lastCue) || now - lastCue >= CUE_INTERVAL_MS);
   if (plan?.zeitgeber && cueDue) {
-    inputs.push({ kind: 'zeitgeber', at: now, type: plan.zeitgeber, intensity: 1 });
+    inputs.push({ kind: 'zeitgeber', at: now, type: plan.zeitgeber, intensity });
     cueFired = true;
   }
 
@@ -129,15 +135,15 @@ export function advance(input: AdvanceInput): AdvanceResult {
   // Config copy: PRC shifts the alerting peak; activity modulates tauWake and
   // quiet-rest drift. Sleep plans carry neutral factors, so no special case.
   const tauFactor = plan ? plan.tauWakeFactor : 1;
-  const stimFactor = plan ? plan.stimulationFactor : DEFAULT_STIMULATION_FACTOR;
+  const driftSlopeFactor = plan ? plan.stimulationFactor : DEFAULT_DRIFT_SLOPE_FACTOR;
   // Stored load still decays during opt-out, but cannot change core dynamics.
   const load = trackLoad ? num(adapted.runtime.load, 0, 0, 1) : 0;
-  const needCopy = adapted.runtime.phaseOffset !== 0 || tauFactor !== 1 || stimFactor !== 1 || load > 0;
+  const needCopy = adapted.runtime.phaseOffset !== 0 || tauFactor !== 1 || driftSlopeFactor !== 1 || load > 0;
   let cfg: CoreConfig = !needCopy ? input.config : {
     ...input.config,
     affect: {
       ...input.config.affect,
-      driftPerHour: input.config.affect.driftPerHour * stimFactor,
+      driftPerHour: input.config.affect.driftPerHour * driftSlopeFactor,
     },
     sleep: {
       ...input.config.sleep,
@@ -154,7 +160,8 @@ export function advance(input: AdvanceInput): AdvanceResult {
   const events: CoreEvent[] = [...adapted.events, { kind: 'localHour' as const, hour: input.localHour }];
   // A same-step sleepRelief would double-count recovery already owned by tauSleep.
   // Suppress negative homeostatic pulses while asleep; positive pressure applies.
-  const asleep = events.some((e) => e.kind === 'sleepTarget' && e.mode === 'asleep');
+  // The last explicit mode wins, exactly as in core.step().
+  const asleep = sleepModeFor(events) === 'asleep';
   const effective = asleep ? events.filter((e) => e.kind !== 'sleepRelief') : events;
   const coreOut: CoreOutput = step(input.core, now, cfg, effective);
 

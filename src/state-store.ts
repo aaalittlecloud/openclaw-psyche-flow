@@ -73,7 +73,8 @@ export class AgentStateStore {
     let state: AgentState;
     try {
       const raw = await this.backend.lookup(key);
-      state = raw ? sanitizeAgentState(raw) : defaultAgentState(agentId, this.getTemplate?.());
+      const template = this.getTemplate?.();
+      state = raw ? sanitizeAgentState(raw, template) : defaultAgentState(agentId, template);
     } catch (error) {
       // A transient read failure must not turn the next prompt into a reset.
       this.log.warn(`state lookup failed: ${error instanceof Error ? error.message : String(error)}`);
@@ -94,7 +95,7 @@ export class AgentStateStore {
    */
   async set(agentId: string, state: AgentState): Promise<void> {
     const key = agentKeyOf(agentId);
-    const cleaned = sanitizeAgentState(state);
+    const cleaned = sanitizeAgentState(state, this.getTemplate?.());
     if (!cleaned.agentId) cleaned.agentId = agentId;
     this.cachePut(key, cleaned);
     this.pending.set(key, cleaned);

@@ -1,0 +1,130 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { initialState, coreConfigFor } from '../src/core/index.ts';
+import {
+  advance,
+  activityPlan,
+  adapt,
+  emptyBridgeRuntime,
+  sanitizeBridgeRuntime,
+} from '../src/bridge/index.ts';
+import { resolveConfig, resolveForAgent } from '../src/config.ts';
+import { templateFromConfig } from '../src/config-store.ts';
+import { stepContext } from '../src/step-context.ts';
+import { defaultAgentState, resetCore } from '../src/state.ts';
+import { messagesFor } from '../dashboard/i18n.mjs';
+import { verifyTrace, TRACE_FORMAT } from '../src/trace.ts';
+
+const H = 3600000;
+const now = Date.UTC(2026, 4, 14, 8);
+const config = coreConfigFor('balanced');
+const base = {
+  now,
+  localHour: 8,
+  config,
+  inputs: [],
+  runtime: emptyBridgeRuntime(now),
+  core: { ...initialState(config, now), S: 50 },
+};
+
+test('scheduled cues respect intensity for phase and display without dosing sleep pressure', () => {
+  for (const kind of ['light', 'exercise', 'meal', 'social']) {
+    const run = (intensity) =>
+      advance({ ...base, plan: activityPlan(kind, intensity), cueKey: kind, cueOnset: true });
+    const off = run(0),
+      half = run(0.5),
+      full = run(1);
+    assert.equal(off.runtime.phaseOffset, 0);
+    assert.deepEqual(off.runtime.cueAt, {});
+    assert.equal(half.runtime.phaseOffset, full.runtime.phaseOffset / 2);
+    assert.equal(half.runtime.cueAt[kind], now);
+    assert.equal(half.core.S, 50);
+    const masking = ({ output }) => output.core.sleepiness - output.displaySleepiness;
+    assert.ok(Math.abs(masking(half) - masking(full) / 2) < 1e-10);
+  }
+});
+
+test('real schedule supplies the cue strength, and old recorded plans still imply full strength', () => {
+  const item = {
+    id: 'morning', title: 'Light', date: '2026-05-14', start: '08:00', end: '09:00', kind: 'light',
+  };
+  const cfg = resolveConfig({ timezone: 'UTC' });
+  const ctx = (intensity) => stepContext(cfg, now, [{ ...item, intensity }]);
+  assert.equal(ctx(0).cueOnset, false);
+  const { plan, cueOnset, cueKey } = ctx(0.25);
+  assert.equal(cueOnset, true);
+  const current = { ...base, plan, cueOnset, cueKey };
+  const expected = advance(current);
+  assert.equal(expected.runtime.phaseOffset, -0.125);
+  const legacy = structuredClone(current);
+  delete legacy.plan.cueIntensity;
+  const oldResult = advance({ ...current, plan: activityPlan('light', 1) });
+  const [old] = verifyTrace({
+    format: TRACE_FORMAT,
+    frames: [{ source: 'prompt', input: legacy, expected: oldResult }],
+  });
+  assert.equal(old.runtime.phaseOffset, -0.5);
+});
+
+test('backdated previews cannot double-decay phase, load or support', () => {
+  const start = { ...base.runtime, phaseOffset: 1.2, load: 0.4, supportBuffer: 0.8 };
+  const tick = (runtime, hour) => adapt([], runtime, { now: now + hour * H, localHour: 8 }).runtime;
+  assert.deepEqual(tick(tick(start, -3), 6), tick(start, 6));
+  assert.deepEqual(sanitizeBridgeRuntime({}, now), emptyBridgeRuntime(now));
+  assert.throws(() => advance({ ...base, now: NaN }), /clock/);
+});
+
+test('sleep relief and pressure dynamics agree on the final explicit mode', () => {
+  const mode = (mode) => ({ kind: 'sleepState', mode, at: now });
+  const run = (...modes) =>
+    advance({ ...base, inputs: [...modes.map(mode), { kind: 'dose', sleep: -20, at: now }] });
+  assert.equal(run('asleep', 'awake').core.S, run('awake').core.S);
+  assert.ok(run('awake').core.S < 50);
+  assert.equal(run('awake', 'asleep').core.S, 50);
+});
+
+test('template round-trip keeps identity and host rates outside the core', () => {
+  const cfg = resolveConfig({
+    personality: 'steady',
+    sleep: { fatigueRates: { voicePerChar: 0.08 } },
+    friction: { rates: { textPerChar: 0.03 } },
+  });
+  const local = resolveForAgent(cfg, { personality: { name: 'Custom', O: 0, C: 0.3, E: 0.4, A: 0.2, N: 0 } });
+  assert.equal(local.personaId, null);
+  const restored = resolveConfig(JSON.parse(JSON.stringify(templateFromConfig(local))));
+  assert.equal(restored.personaLabel, 'Custom');
+  assert.deepEqual(restored.core, local.core);
+  assert.deepEqual(restored.outputRates, cfg.outputRates);
+  assert.ok(!('rates' in restored.core.friction));
+});
+
+test('partial resets use the retained agent profile and its sleep limits', () => {
+  const global = resolveConfig({ personality: 'steady', initialSleepiness: 95 });
+  const state = defaultAgentState('main', global, now);
+  state.overrides = { personality: 'reactive', sleep: { ceiling: 80 } };
+  const expected = defaultAgentState('main', resolveForAgent(global, state.overrides), now);
+  const after = resetCore(state, global, 'emotions', now);
+  assert.deepEqual(after.core.logits, expected.core.logits);
+  assert.equal(after.core.S, 95);
+  assert.equal(resetCore(state, global, 'sleepiness', now).core.S, 80);
+  assert.deepEqual(resetCore(state, global, 'core', now).core, expected.core);
+});
+
+test('both standalone viewers embed their own labels and current version', () => {
+  const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+  const version = JSON.parse(read('package.json')).version;
+  for (const lang of ['en', 'zh-CN']) {
+    const labels = messagesFor(lang);
+    assert.notEqual(labels.trust, labels.learnedTrust);
+    for (const [, key] of read('dashboard/app.mjs').matchAll(/\bui\.(\w+)/g)) assert.ok(labels[key], key);
+    const html = read('showcase/psyche-flow.' + lang + '.html');
+    assert.ok(html.includes('<small>' + version + '</small>'));
+    const script = html
+      .split('<script>')
+      .at(-1)
+      .replace(/\\u([\da-f]{4})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+    assert.ok(script.includes(labels.breach) && script.includes(labels.learnedTrust));
+    assert.ok(!script.includes(messagesFor(lang === 'en' ? 'zh-CN' : 'en').breach));
+  }
+});

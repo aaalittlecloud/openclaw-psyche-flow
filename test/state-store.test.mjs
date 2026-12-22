@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AgentStateStore, agentKeyOf, AGENT_KEY_PREFIX } from '../src/state-store.ts';
 import { defaultAgentState } from '../src/state.ts';
+import { resolveConfig } from '../src/config.ts';
+import { energyIndex } from '../src/injection.ts';
 
 function memoryBackend(initial = new Map()) {
   const writes = [];
@@ -17,6 +19,24 @@ function memoryBackend(initial = new Map()) {
     },
   };
 }
+
+test('custom sleep range survives cache, durable write, restart and energy rendering', async () => {
+  const backend = memoryBackend();
+  const template = resolveConfig({ sleep: { ceiling: 150 } });
+  const create = () => new AgentStateStore(backend, () => template);
+  const store = create();
+  const state = await store.get('main');
+  const range = { floor: 20, ceiling: 300 };
+  state.overrides.sleep = range;
+  state.core.S = 160;
+  await store.set('main', state);
+  assert.equal((await store.get('main')).core.S, 160);
+  await store.flush('main');
+  const restored = await create().get('main');
+  assert.equal(restored.core.S, 160);
+  assert.equal(energyIndex(restored.core.S, range), energyIndex(50));
+  assert.equal(energyIndex(20, range), energyIndex(0));
+});
 
 test('agentKeyOf uses the agent: prefix', () => {
   assert.equal(agentKeyOf('main'), `${AGENT_KEY_PREFIX}main`);

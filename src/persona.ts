@@ -13,7 +13,7 @@
  *    gain-scaled ×2.5 and clamped — creative presets, not measurements.
  * An explicit five-dimension vector always bypasses the table.
  */
-import { personalityOf, normalizeBigFive, type BigFive, type IndividualTraits } from './core/index.js';
+import { PROFILE_IDS, personalityOf, normalizeBigFive, type BigFive, type IndividualTraits } from './core/index.js';
 
 /** Optional persona-carried defaults; explicit config always wins over these. */
 export type PersonaTraits = Partial<IndividualTraits>;
@@ -29,12 +29,7 @@ export interface PersonaEntry {
 
 export const PERSONAS: Readonly<Record<string, PersonaEntry>> = Object.freeze({
   // ---- whole-vector presets -------------------------------------------------
-  moderate:    { vector: { openness: 0.20, conscientiousness: 0.30, extraversion: 0.15, agreeableness: 0.25, neuroticism: -0.15 } },
-  balanced:    { vector: { openness: 0, conscientiousness: 0, extraversion: 0, agreeableness: 0, neuroticism: 0 } },
-  resilient:   { vector: { openness: 0.30, conscientiousness: 0.70, extraversion: 0.50, agreeableness: 0.40, neuroticism: -0.80 } },
-  reactive:    { vector: { openness: 0.20, conscientiousness: -0.40, extraversion: 0.30, agreeableness: -0.30, neuroticism: 0.90 } },
-  steady:      { vector: { openness: -0.20, conscientiousness: 0.80, extraversion: 0.10, agreeableness: 0.60, neuroticism: -0.40 } },
-  sensitive:   { vector: { openness: 0.80, conscientiousness: -0.20, extraversion: -0.30, agreeableness: 0.70, neuroticism: 0.60 } },
+  ...Object.fromEntries(PROFILE_IDS.map((id) => [id, { vector: Object.freeze(personalityOf(id)) }])),
 
   // ---- adjective markers ---------------------------------------------------
   optimistic:  { vector: { openness: 0, conscientiousness: 0, extraversion: 0.40, agreeableness: 0.20, neuroticism: -0.65 } },
@@ -143,7 +138,7 @@ export function personaName(raw: unknown): string | null {
 export function resolvePersona(raw: unknown): ResolvedPersona | null {
   if (typeof raw === 'string') {
     const key = raw.trim();
-    if (!PERSONA_ID_RE.test(key)) return null;
+    if (!PERSONA_ID_RE.test(key) || !Object.hasOwn(PERSONAS, key)) return null;
     const entry = PERSONAS[key];
     if (!entry) return null;
     return {

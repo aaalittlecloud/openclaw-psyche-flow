@@ -147,7 +147,7 @@
         "type": "integer",
         "minimum": 0,
         "maximum": 100,
-        "description": "New-agent homeostatic sleepiness 0..100; state reset restores it."
+        "description": "Initial homeostatic sleep pressure S, constrained by the configured floor and ceiling. Displayed sleepiness also includes circadian and alerting effects."
       },
       "randomEventsEnabled": { "type": "boolean" },
       "randomEvents": {
@@ -182,7 +182,7 @@
                 "anticipation": { "$ref": "#/definitions/delta" }
               }
             },
-            "sleepinessDelta": { "type": "number", "minimum": -100, "maximum": 100, "description": "One-shot homeostatic dose on hit; negative = recovery (wake cue). Positive values are saturating doses." }
+            "sleepinessDelta": { "type": "number", "minimum": -100, "maximum": 100, "description": "Signed sleep pressure dose. Negative values relieve pressure while awake and are ignored during sleep. This does not shift the circadian phase." }
           },
           "required": ["name", "text", "cron"]
         }
@@ -255,7 +255,7 @@
         "additionalProperties": false,
         "properties": {
           "baseline": { "type": "number", "minimum": 0.001, "maximum": 0.999, "description": "Resting intensity in (0,1); independent, not normalized across emotions." },
-          "halfLifeHours": { "type": "number", "minimum": 0.02, "maximum": 720, "description": "Characteristic slow half-life in hours; scales both decay phases." }
+          "halfLifeHours": { "type": "number", "minimum": 0.02, "maximum": 720, "description": "Base half-life in hours. Multiply by fastRatio or slowRatio to get the corresponding phase half-life, with a minimum of 0.02 hours." }
         }
       }
     }

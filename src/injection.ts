@@ -10,7 +10,7 @@ import {
   sanitizeScheduleItems, timeInZone, currentActivity, upcoming, formatItem,
 } from './schedule.js';
 import { EMOTION_NAMES, EMOTION_IDS } from './core/index.js';
-import type { EmotionId } from './core/index.js';
+import type { EmotionId, SleepConfig } from './core/index.js';
 import { activeEvents } from './events.js';
 import {
   DATA_GUARDS, LABELS, ENERGY_LINES, BEHAVIOR, LINE_RULES, REAPPRAISAL_LINES,
@@ -32,9 +32,14 @@ function escapeData(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-/** Energy line index from displayed sleepiness (0 = most tired). */
-export function energyIndex(sleepiness: unknown): number {
-  const v = typeof sleepiness === 'number' && Number.isFinite(sleepiness) ? clamp(sleepiness, 0, 100) : 25;
+type SleepRange = Pick<SleepConfig, 'floor' | 'ceiling'>;
+
+/** Map the configured pressure range to ten expression bands (0 = most tired). */
+export function energyIndex(sleepiness: unknown, range?: SleepRange): number {
+  const floor = range?.floor ?? 0;
+  const span = (range?.ceiling ?? 100) - floor;
+  const v = typeof sleepiness === 'number' && Number.isFinite(sleepiness) && span > 0
+    ? clamp((sleepiness - floor) * (100 / span), 0, 100) : 25;
   return v >= 90 ? 0 : v >= 80 ? 1 : v >= 70 ? 2 : v >= 60 ? 3 : v >= 50 ? 4
     : v >= 40 ? 5 : v >= 30 ? 6 : v >= 20 ? 7 : v >= 10 ? 8 : 9;
 }
@@ -154,9 +159,9 @@ export function buildInjection(p: Parts): string {
   return live().join('\n\n');
 }
 
-export function energyLine(sleepiness: unknown, mode: InjectionMode = 'standard'): string {
+export function energyLine(sleepiness: unknown, mode: InjectionMode = 'standard', range?: SleepRange): string {
   const lines = ENERGY_LINES[mode] ?? ENERGY_LINES.standard;
-  return lines[energyIndex(sleepiness)];
+  return lines[energyIndex(sleepiness, range)];
 }
 
 /** Regulation style tweak on the behavior line (expression layer only). */
@@ -205,7 +210,7 @@ export function renderInjection(
     EMOTION_IDS.map((id) => [id, config.core.dynamics[id].baseline]),
   );
   const sleepiness = output.displaySleepiness;
-  const energy = energyLine(sleepiness, config.injectionMode);
+  const energy = energyLine(sleepiness, config.injectionMode, config.core.sleep);
   // Relational guidance is expression-layer only: it changes HOW the frozen
   // inner state is rendered, never the state itself. Absent partner -> no text.
   const relText = relationBehavior(output.relation ?? null, config.injectionMode);

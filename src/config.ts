@@ -191,7 +191,8 @@ export function resolveForAgent(global: ResolvedConfig, overrides: unknown): Res
   }
   const rawPersona = o.personality ?? o.persona;
   const persona = resolvePersona(rawPersona);
-  const personaId = persona && typeof rawPersona === 'string' ? rawPersona.trim() : global.personaId;
+  // An explicit vector replaces the entire preset identity, including its id.
+  const personaId = persona ? (typeof rawPersona === 'string' ? rawPersona.trim() : null) : global.personaId;
   if (corePatch.personality !== undefined) {
     if (persona) corePatch.personality = persona.vector;
     else delete corePatch.personality;

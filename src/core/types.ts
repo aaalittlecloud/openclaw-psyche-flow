@@ -4,17 +4,17 @@
  */
 import type { EmotionId } from './geometry.js';
 
-/** Per-emotion decay parameters. Rates are derived: λ = ln2 / halfLifeHours. */
+/** Per-emotion decay parameters. Each phase has its own derived half-life. */
 export interface EmotionDynamics {
   /** Baseline intensity in (0,1); the resting level of this emotion. */
   baseline: number;
-  /** Half-life in hours of the SLOW phase; fast phase = halfLife × fastRatio. */
+  /** Base hours. Each phase uses max(0.02, halfLifeHours × its ratio). */
   halfLifeHours: number;
 }
 export type DynamicsMap = Record<EmotionId, EmotionDynamics>;
 
 /**
- * Big Five dimensions in [-1,1] (z-score direction). Replace the four humours.
+ * Normalized Big Five coordinates in [-1,1].
  * E→positive and N→negative baseline/recovery: Watson & Clark 1992; Hemenover 2003.
  * Weaker mappings are marked in config.ts.
  */
@@ -158,7 +158,7 @@ export interface CoreOutput {
   state: CoreState;
   /** Independent intensity per emotion in (0,1). */
   intensities: Record<EmotionId, number>;
-  /** Displayed sleepiness (homeostatic minus circadian alerting), 0..100. */
+  /** Sleepiness before cue masking, bounded by the configured sleep range. */
   sleepiness: number;
   /** Circumplex projection of the current affect state. */
   coreAffect: { valence: number; arousal: number };

@@ -120,11 +120,11 @@ test('affect report filters unknown ids and empty deltas; caps at 3 applied', as
   const f = fixture();
   assert.equal((await runTool(f, 'psyche_report', { kind: 'affect', deltas: { calm: 0.5 } })).details.ok, false);
   assert.equal((await runTool(f, 'psyche_report', { kind: 'affect', deltas: { joy: 0 } })).details.ok, false);
-  // Four keys are accepted but only the strongest three are applied (core global cap).
+  // A direct call bypasses the host schema. The report still selects three deltas.
   const four = Object.fromEntries(EMOTION_IDS.slice(0, 4).map((id) => [id, 0.5]));
   const r = await runTool(f, 'psyche_report', { kind: 'affect', deltas: four });
   assert.equal(r.details.ok, true);
-  assert.match(r.content[0].text, /3 emotion\(s\) changed/);
+  assert.match(r.content[0].text, /Applied 3 affect impulse/);
 });
 
 test('psyche_config rejects direct state writes and applies personality overrides', async () => {
@@ -210,12 +210,12 @@ test('psyche_config exposes timezone', async () => {
   assert.match(q.content[0].text, /Timezone: UTC/);
 });
 
-test('affect report reports applied deltas without debug residue', async () => {
+test('affect report distinguishes submitted magnitudes from applied impulse count', async () => {
   const f = fixture();
   const r = await runTool(f, 'psyche_report', { kind: 'affect', deltas: { joy: 0.3, fear: -0.2 } });
   assert.equal(r.details.ok, true);
   const text = r.content[0].text;
-  assert.match(text, /2 emotion\(s\) changed/);
+  assert.match(text, /Submitted deltas:.*Applied 2 affect impulse/);
   assert.match(text, /Joy \+0.3/);
   assert.match(text, /Fear -0.2/);
   assert.equal(text.includes('missing key'), false);
@@ -352,8 +352,7 @@ test('regulation report records reappraisal and suppression through the facade',
 
   const reap = await runTool(f, 'psyche_report', { kind: 'regulation', strategy: 'reappraisal', strength: 0.7 });
   assert.equal(reap.details.ok, true);
-  assert.match(reap.content[0].text, /gates same-turn affect impulses when present/);
-  assert.match(reap.content[0].text, /otherwise it eases the negative response/);
+  assert.match(reap.content[0].text, /already formed negative response/);
 
   const sup = await runTool(f, 'psyche_report', { kind: 'regulation', strategy: 'suppression' });
   assert.equal(sup.details.ok, true);
@@ -380,6 +379,38 @@ test('emotion reset clears repeat discounts and drift time, invalid scopes canno
   assert.deepEqual(after.bridge.habituation, {});
   assert.equal(after.bridge.load, 0.4);
   assert.deepEqual(after.overrides, before.overrides);
+});
+
+test('partial config updates keep siblings, derive changed presets, and reject unknown parameters', async () => {
+  const f = fixture({ personality: 'steady', sleep: { fatigueRates: { voicePerChar: 0.24 } } });
+  const set = (scope, patch) => runTool(f, 'psyche_config', { action: 'set', scope, patch });
+  const original = f.config();
+  assert.ok((await set('global', { timezone: 'Asia/Shanghai' })).details.ok);
+  assert.equal(f.config().personaId, 'steady');
+  assert.deepEqual(f.config().outputRates, original.outputRates);
+  assert.ok((await set('global', { personality: 'reactive' })).details.ok);
+  assert.deepEqual(f.config().core, resolveConfig({ personality: 'reactive' }).core);
+  assert.ok((await set('agent', { dynamics: { fear: { baseline: 0.22 } }, affect: { gain: 2 } })).details.ok);
+  assert.ok((await set('agent', { dynamics: { fear: { halfLifeHours: 9 } }, affect: { coupling: 0.3 } })).details.ok);
+  for (const patch of [{ initialSleepiness: 35 }, { sleep: { tauWkae: 2 } }, { dynamics: { joy: { baseline: '0' } } }]) {
+    assert.equal((await set('agent', patch)).details.ok, false);
+  }
+  const state = await f.store.get('main');
+  assert.deepEqual(state.overrides.dynamics.fear, { baseline: 0.22, halfLifeHours: 9 });
+  assert.deepEqual(state.overrides.affect, { gain: 2, coupling: 0.3 });
+});
+
+test('friction is the canonical reset name and irritation remains an alias', async () => {
+  const f = fixture();
+  for (const scope of ['friction', 'irritation']) {
+    const state = await f.store.get('main');
+    state.core.friction = 44;
+    await f.store.set('main', state);
+    const result = await runTool(f, 'psyche_state_reset', { scope });
+    assert.equal(result.details.ok, true);
+    assert.equal((await f.store.get('main')).core.friction, 0);
+    assert.match(result.content[0].text, /friction/);
+  }
 });
 
 test('psyche_state_reset scopes work and never mutate unrelated fields', async () => {

@@ -305,6 +305,12 @@ svg text {
 .bars > span:nth-last-child(-n + 2) {
   text-align: right;
 }
+:lang(en).bars {
+  grid-template-columns: 116px minmax(0, 1fr) 48px 56px;
+}
+:lang(en).timeline > .row {
+  flex-wrap: wrap;
+}
 .bars .dot {
   margin-right: 7px;
 }
@@ -427,7 +433,7 @@ footer {
 }
 #jumpEvent {
   margin-left: auto;
-  max-width: 200px;
+  max-width: min(255px, 100%);
   text-overflow: ellipsis;
 }
 #assessment {

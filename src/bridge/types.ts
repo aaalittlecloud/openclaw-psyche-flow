@@ -1,6 +1,6 @@
 /**
  * Closed host→core input contract; the adapter maps each form to CoreEvent[].
- * No text→emotion inference: deltas come only from explicit tools.
+ * Inputs are structured tool reports, schedule/cron events and host signals.
  *
  * Anchors (structure, not coefficients): discrete Plutchik self-report (Stone &
  * Shiffman 1994); zeitgebers shift phase via a PRC (Khalsa 2003) while masking
@@ -22,7 +22,7 @@ export type InputSource = 'self' | 'cron' | 'host';
 /**
  * Direct discrete Plutchik deltas (the host's native tool/event form).
  * Bypasses the Russell projection: each key maps straight to a core affectSet
- * entry. This is the lossless way to feed affect reports / cron deltas.
+ * entry before repeat discounting and buffering. Direct reports are capped.
  */
 export interface AffectDeltaInput {
   kind: 'affectDelta';
@@ -31,7 +31,7 @@ export interface AffectDeltaInput {
   source: InputSource;
 }
 
-/** A saturating homeostatic / friction dose (e.g. a fired event's sleepinessDelta). */
+/** Signed change to homeostatic sleep pressure (e.g. a fired event's sleepinessDelta). */
 export interface DoseInput {
   kind: 'dose';
   at: number;
@@ -161,20 +161,23 @@ export type PsycheInput =
   | RelationSelectInput
   | RelationRemoveInput;
 
-/** Per-emotion report-recency/count for the input de-duplication gate (I/O hygiene). */
-export interface HabituationRecord {
+/** Per-source, per-emotion history for the repeat discount. */
+export interface RepeatReportRecord {
   at: number;
   count: number;
   /** Absent in older v4 records. Reversals start a new sequence. */
   direction?: -1 | 1;
 }
 
+/** @deprecated The repeat discount is an input policy. Use RepeatReportRecord. */
+export type HabituationRecord = RepeatReportRecord;
+
 /** Max accumulated PRC phase drift (hours), 🔴 engineering; shared by runtime and sanitizer. */
 export const MAX_PHASE_OFFSET_HOURS = 4;
 
 /** Host runtime persisted beside CoreState (phase, repeats, relations, support). */
 export interface BridgeRuntimeState {
-  /** A decaying functional-support buffer survives across turns. */
+  /** Persistence schema, independent of the npm package version. */
   version: 4;
   /**
    * Cumulative allostatic stress load in [0,1]; decays slowly across days and
@@ -192,8 +195,8 @@ export interface BridgeRuntimeState {
   supportBuffer: number;
   /** Timestamp of the last support decay anchor — advances every turn (ms). */
   supportAt: number;
-  /** Per-emotion recency/count for the repeat-report gate. */
-  habituation: Record<string, HabituationRecord>;
+  /** Legacy v4 storage key for repeat history by source and emotion. */
+  habituation: Record<string, RepeatReportRecord>;
   /** Partner-specific relational states, keyed by a sanitized partnerId. */
   relations: Record<string, RelationalState>;
   /** The partner this turn addresses, or null when none was declared. */

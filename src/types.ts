@@ -111,7 +111,7 @@ export interface OutputRateSet {
 /**
  * Persisted agent state, version 4.
  * `core` is the scientific CoreState (no host vocabulary); `bridge` holds the
- * adapter's runtime (circadian phase + habituation). Stored records are
+ * adapter's runtime (phase, repeat history, relationships, load and support). Stored records are
  * normalized by the core sanitizer on read.
  */
 export interface AgentState {

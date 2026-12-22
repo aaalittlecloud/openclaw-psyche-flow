@@ -24,11 +24,12 @@ export function templateFromConfig(cfg: ResolvedConfig): TemplateState {
   return {
     version: 3,
     // Keep the id when available so persona-carried defaults survive reload.
-    personality: cfg.personaId ?? core.personality,
+    personality: cfg.personaId ?? (cfg.personaLabel
+      ? { ...core.personality, name: cfg.personaLabel } : core.personality),
     dynamics: core.dynamics,
     affect: core.affect,
-    sleep: core.sleep,
-    friction: core.friction,
+    sleep: { ...core.sleep, fatigueRates: cfg.outputRates.sleep },
+    friction: { ...core.friction, rates: cfg.outputRates.friction },
     timezone: cfg.timezone,
     initialSleepiness: cfg.initialSleepiness,
     // Persona-derived defaults are not persisted as explicit config; otherwise

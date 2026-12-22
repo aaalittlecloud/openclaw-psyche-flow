@@ -6,7 +6,8 @@
  * `psyche_report(kind=affect)` and cron events. Deep numeric validation is delegated to the
  * core's sanitizers at resolve time; here we enforce patch shape and ranges.
  */
-import { EMOTION_IDS, normalizeBigFive } from './core/index.js';
+import { asRecord, DEFAULT_AFFECT, DEFAULT_FRICTION, DEFAULT_SLEEP, EMOTION_IDS, normalizeBigFive } from './core/index.js';
+import type { AgentOverrides } from './types.js';
 import { isPersonaInput, personaName, PERSONA_IDS } from './persona.js';
 import { ensureEventIds, sanitizeEvents, validateEventEntry, validateEventGroups } from './events.js';
 import { isValidTimezone } from './schedule.js';
@@ -119,17 +120,18 @@ export function validateConfigPatch(raw: unknown, maxEntries = 50): ConfigPatchV
   }
 
   // Model groups: object-of-numbers shape checks. The core sanitizer clamps ranges.
-  const rateGroup = (key: string): string | null => {
+  const numericGroup = (key: string, shape: object): string | null => {
     if (!(key in filtered)) return null;
     const value = filtered[key];
     if (!value || typeof value !== 'object' || Array.isArray(value)) return invalid(key, value, 'an object');
     for (const [field, v] of Object.entries(value as Record<string, unknown>)) {
+      if (!Object.hasOwn(shape, field)) return invalid(`${key}.${field}`, v, `a field from ${Object.keys(shape).join(', ')}`);
       if (typeof v !== 'number' || !Number.isFinite(v)) return invalid(`${key}.${field}`, v, 'a finite number');
     }
     return null;
   };
-  for (const key of ['affect', 'sleep', 'friction']) {
-    const err = rateGroup(key);
+  for (const [key, shape] of Object.entries({ affect: DEFAULT_AFFECT, sleep: DEFAULT_SLEEP, friction: DEFAULT_FRICTION })) {
+    const err = numericGroup(key, shape);
     if (err) return { filtered, ignored, error: err };
   }
   if ('dynamics' in filtered) {
@@ -144,7 +146,31 @@ export function validateConfigPatch(raw: unknown, maxEntries = 50): ConfigPatchV
       if (!val || typeof val !== 'object' || Array.isArray(val)) {
         return { filtered, ignored, error: invalid(`dynamics.${id}`, val, 'an object') };
       }
+      for (const [field, value] of Object.entries(val)) {
+        if (!['baseline', 'halfLifeHours'].includes(field) || !Number.isFinite(value)) {
+          return { filtered, ignored, error: invalid(`dynamics.${id}.${field}`, value, 'a finite baseline or halfLifeHours') };
+        }
+      }
     }
   }
   return { filtered, ignored };
+}
+
+/** Merge only the validated, explicit agent overrides. Materializing a resolved
+ * profile here would prevent later template edits reaching inherited fields. */
+export function patchAgentOverrides(previous: AgentOverrides, patch: Record<string, unknown>): AgentOverrides {
+  const next = { ...previous, ...patch };
+  if (typeof patch.timezone === 'string') next.timezone = patch.timezone.trim();
+  if (typeof patch.age === 'number') next.age = Math.round(patch.age);
+  for (const key of ['affect', 'sleep', 'friction'] as const) {
+    if (key in patch) next[key] = { ...asRecord(previous[key]), ...asRecord(patch[key]) };
+  }
+  if ('dynamics' in patch) {
+    const dynamics = { ...asRecord(previous.dynamics) };
+    for (const [id, entry] of Object.entries(asRecord(patch.dynamics))) {
+      dynamics[id] = { ...asRecord(dynamics[id]), ...asRecord(entry) };
+    }
+    next.dynamics = dynamics;
+  }
+  return next;
 }

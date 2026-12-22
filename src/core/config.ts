@@ -53,7 +53,7 @@ export const DEFAULT_AFFECT: Readonly<AffectConfig> = Object.freeze({
   driftGain: 1.2,
 });
 
-const DEFAULT_SLEEP: Readonly<SleepConfig> = Object.freeze({
+export const DEFAULT_SLEEP: Readonly<SleepConfig> = Object.freeze({
   ceiling: 100,
   floor: 0,
   tauWake: 18.2,
@@ -63,7 +63,7 @@ const DEFAULT_SLEEP: Readonly<SleepConfig> = Object.freeze({
   alertPeakHour: 17,
 });
 
-const DEFAULT_FRICTION: Readonly<FrictionConfig> = Object.freeze({
+export const DEFAULT_FRICTION: Readonly<FrictionConfig> = Object.freeze({
   halfLifeHours: 4.5,
   saturationScale: 100,
 });

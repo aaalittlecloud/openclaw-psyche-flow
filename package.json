@@ -29,9 +29,8 @@
     }
   },
   "files": [
-    "dist",
-    "!dist/psyche-flow.en.html",
-    "!dist/psyche-flow.zh-CN.html",
+    "dist/index.js",
+    "dist/src/**/*.js",
     "skills",
     "docs",
     "!docs/EXPERIMENTS.md",

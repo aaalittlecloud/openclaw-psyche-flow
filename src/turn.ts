@@ -4,32 +4,25 @@
  * Persistence stays with the caller: `set()` or durable `commit()`.
  */
 import { resolveForAgent, type ResolvedConfig } from './config.js';
-import { stepContext } from './step-context.js';
+import { stepContext, type ScheduleContext } from './step-context.js';
 import {
   advance, emptyBridgeRuntime,
   type PsycheInput, type BridgeOutput, type AdvanceInput, type AdvanceResult,
 } from './bridge/index.js';
-import type { ActivityPlan } from './bridge/activity.js';
 import { rollEvents, expireEffects, type RollResult } from './events.js';
 import type { CurrentActivity } from './schedule.js';
 import type { AgentState } from './types.js';
 
 /** Everything the host needs to know about this turn's schedule and identity. */
-export interface TurnContext {
+export interface TurnContext extends ScheduleContext {
   /** Effective config after per-agent overrides. */
   cfg: ResolvedConfig;
-  localHour: number;
-  activity: CurrentActivity;
-  plan: ActivityPlan | null;
-  cueOnset: boolean;
-  cueKey: string | null;
 }
 
 /** Resolve effective config and schedule context once, for every entry point. */
 export function turnContext(state: AgentState, config: ResolvedConfig, now: number): TurnContext {
   const cfg = resolveForAgent(config, state.overrides);
-  const { localHour, activity, plan, cueOnset, cueKey } = stepContext(cfg, now, state.scheduleItems);
-  return { cfg, localHour, activity, plan, cueOnset, cueKey };
+  return { cfg, ...stepContext(cfg, now, state.scheduleItems) };
 }
 
 export interface ApplyTurnOptions {

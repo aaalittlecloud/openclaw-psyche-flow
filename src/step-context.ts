@@ -4,7 +4,7 @@ import { currentActivity, localHourInZone, type CurrentActivity } from './schedu
 import { activityPlan, isCueOnset, type ActivityPlan } from './bridge/activity.js';
 import type { ScheduleItem } from './types.js';
 
-export interface TurnContext {
+export interface ScheduleContext {
   localHour: number;
   activity: CurrentActivity;
   /** Lawful mapping of the active slot; null when free time. */
@@ -16,7 +16,7 @@ export interface TurnContext {
 }
 
 /** Build the facade context for `now` from effective config plus this agent's schedule. */
-export function stepContext(cfg: ResolvedConfig, now: number, agentSchedule: ScheduleItem[] = []): TurnContext {
+export function stepContext(cfg: ResolvedConfig, now: number, agentSchedule: ScheduleItem[] = []): ScheduleContext {
   const activity = currentActivity([...cfg.scheduleItems, ...agentSchedule], now, cfg.timezone);
   const localHour = localHourInZone(now, cfg.timezone);
   if (activity.kind === 'free') {
@@ -24,6 +24,9 @@ export function stepContext(cfg: ResolvedConfig, now: number, agentSchedule: Sch
   }
   const item: ScheduleItem = activity.item;
   const plan = activityPlan(item.kind, item.intensity);
-  const cueOnset = plan.zeitgeber !== null && isCueOnset(item.start, localHour);
+  const cueOnset = plan.zeitgeber !== null && plan.cueIntensity !== 0 && isCueOnset(item.start, localHour);
   return { activity, plan, cueOnset, cueKey: item.id || null, localHour };
 }
+
+/** @deprecated Use ScheduleContext. TurnContext in turn.ts also includes resolved config. */
+export type TurnContext = ScheduleContext;

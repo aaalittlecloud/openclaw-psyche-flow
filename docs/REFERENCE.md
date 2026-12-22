@@ -16,7 +16,7 @@ the [main README](../README.md). [中文版](REFERENCE.zh-CN.md)
 | `allSessions` | `false` | `true` = all agents, ignore whitelist |
 | `timezone` | system | IANA timezone for schedule, cron, PRC and time labels |
 | `injectionMode` | `standard` | Prompt tier: `lean` (1200 chars) / `standard` (2400) / `max` (6000). Global only. |
-| `initialSleepiness` | `0` | Starting `S` for new agents; restored by `state_reset` |
+| `initialSleepiness` | `0` | Global starting sleep pressure `S` for new agents and sleep resets |
 | `age` | unset | Optional whole years 1..120; a weak group-level affect prior (positivity effect), not an individual measurement |
 | `voiceOutput` / `stickersOutput` | `false` | Capability switches (MAY use); no frequency or emotional prediction |
 | `hostSignalsEnabled` | `false` | Opt-in: translate host tool/delivery outcomes (error/success flags, no text) into gentle affect signals. Global only. |
@@ -29,10 +29,10 @@ the [main README](../README.md). [中文版](REFERENCE.zh-CN.md)
 | Field | Default | Meaning |
 | --- | --- | --- |
 | `personality` | `moderate` | Basic persona id or a 5-dimension −1..1 object (full names or `O/C/E/A/N`). Re-derives baselines, affect dynamics and friction. |
-| `dynamics.<emotion>.baseline` / `.halfLifeHours` | see below | Resting intensity in (0,1) / slow half-life (scales both phases) |
+| `dynamics.<emotion>.baseline` / `.halfLifeHours` | see below | Resting intensity in (0,1) / base half-life (scales both phases) |
 | `affect.coupling` | `0.6` | Off-diagonal scale of the wheel kernel `cos(θᵢ−θⱼ)` |
 | `affect.fastWeight` | `0.72` | Fraction of a pulse to the fast phase |
-| `affect.fastRatio` / `slowRatio` | `0.18` / `3.5` | Half-life multipliers; fast < 1 < slow |
+| `affect.fastRatio` / `slowRatio` | `0.18` / `3.5` | Phase half-life multipliers. Each resulting duration has a 0.02 h floor. |
 | `affect.gain` / `dampK` | `1.2` / `2.5` | Logit shift per damped pulse / `tanh` damping |
 | `affect.driftPerHour` | ≈`1.134` | Linear mood-decline slope per waking quiet hour (Jangraw 2023); gated down by the current activity |
 | `affect.driftFloor` | `−0.35` | Lower bound of the fitted line; the minutes-scale lab slope is not extrapolated to an all-day floor |
@@ -119,7 +119,7 @@ Every mechanism uses a form grounded in a named construct. We never confuse:
 | Phase homeostasis | `src/bridge/adapter.ts` | none (bounded-stability rule) | 72 h half-life |
 | Cron catch-up | `src/events.ts` | none (delivery rule) | 60 min grace |
 | EMA self-report | `src/bridge/**` | Stone & Shiffman 1994 | discrete deltas, lossless path |
-| Repeat de-duplication | `src/bridge/**` | none (I/O hygiene, not habituation) | ρ, 2 h window |
+| Repeat discount | `src/bridge/reports.ts` | none (I/O hygiene, not habituation) | ρ, 2 h window |
 | Reappraisal (gate + late recovery) | `src/core/**`, `adapter.ts` | Gross 1998/2002; Ochsner 2002 | attenuation, recovery fraction |
 | PRC + masking | `src/bridge/**` | Khalsa 2003; Aschoff 1960; Mrosovsky & Hattar 2003 | amplitude, cue weights |
 | Discrete-time hazard | `src/events.ts` | Jenkins 2005; Cox 1972 | `probability`←h mapping |
@@ -147,7 +147,8 @@ the magnitude and timescale are not fitted to any individual. The plugin therefo
 single bounded slow variable `load ∈ [0,1]` in the bridge runtime, advanced every turn: it decays with
 a 72 h half-life and accumulates from explicit `psyche_report(kind=stress)` reports (`level` 0..1)
 through a saturating dose. The facade applies it to a **per-step config copy** — negative-emotion baselines rise
-by at most 20%, affect gain by at most 15%; positive emotions, sleep and affect geometry are untouched.
+by at most 20%. The shared impulse gain can rise by 15% for either valence.
+Positive baselines, sleep and affect geometry stay unchanged.
 `step()` still receives a standard `CoreConfig`, so the mathematics, semigroup and replay stay pure.
 No message text is read: the report has no text field, and the load is never injected as prompt
 text. This is a 🟢 directional design prior with 🔴 engineering magnitudes, not a claim about
@@ -200,7 +201,21 @@ The repeat gate tracks self-reports, cron events, host signals and relationship 
 Successive changes to the same emotion in the same direction within two hours get a weight of
 `0.6^(n−1)`. Reversing direction starts a fresh sequence. Introducing an emotion absent from
 that window gives a mixed report full weight once. Repeating the pair then incurs the usual discount.
-Resetting emotions also clears repeat counts and resets the mood drift clock.
+The v4 storage key `habituation` stores this discount history. The tool reports submitted deltas
+and the count of accepted impulses separately. Coupling can change additional emotion channels.
+
+### State and configuration names
+
+- `psyche_state_reset` accepts `friction` for output cost. The legacy alias `irritation` still works.
+  Resetting emotions clears repeat history and restarts mood drift. Partial core resets and
+  `/psyche mood reset` use effective agent settings. Only the full reset also clears relationships and overrides.
+- `initialSleepiness` sets initial pressure S within the configured bounds. The displayed value also
+  includes circadian alerting and cue effects. For light, exercise, meals and social cues, schedule
+  `intensity` scales the phase shift and any immediate alerting effect. Zero consumes no cue.
+  Older trace-2 plans without `cueIntensity` retain their original full-strength behavior.
+- `psyche_config` merges numeric patches by parameter, including each emotion's dynamics.
+  Setting a global personality derives fresh defaults. A custom vector can carry a display name
+  but never inherits the previous preset ID. Set `initialSleepiness` only at global scope.
 
 `adapt()` applies **normalization** (clean deltas, ≤3 keys per report), the **repeat gate** above,
 **time dual channel** (zeitgebers move circadian phase via a PRC whose

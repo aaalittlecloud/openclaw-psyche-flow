@@ -4,27 +4,29 @@ import { sanitizeInlineText } from './utils.js';
 import {
   toCoreState, initialCoreState, sanitizeBridgeRuntime, emptyBridgeRuntime,
 } from './bridge/index.js';
-import { coreConfigFor } from './core/index.js';
+import { clamp, coreConfigFor } from './core/index.js';
 import { sanitizeScheduleItems, isValidTimezone } from './schedule.js';
 import { sanitizeEvents } from './events.js';
-import type { ResolvedConfig } from './config.js';
+import { resolveForAgent, type ResolvedConfig } from './config.js';
 import type { AgentState, AgentOverrides, ActiveEffect } from './types.js';
 
 /** Capped FIFO for persisted run-id dedup. */
 export const MAX_RECENT_RUNS = 256;
 
 /** Fresh state for a new agent: neutral core, empty bridge runtime, empty bookkeeping. */
-export function defaultAgentState(agentId: unknown, config?: ResolvedConfig | null): AgentState {
+function freshCore(config: ResolvedConfig | null | undefined, now: number) {
   const cfg = config?.core ?? coreConfigFor(undefined);
-  const core = initialCoreState(cfg, Date.now());
-  if (config && config.initialSleepiness > 0) {
-    core.S = Math.max(core.S, Math.min(100, config.initialSleepiness));
-  }
+  const core = initialCoreState(cfg, now);
+  core.S = clamp(config?.initialSleepiness ?? core.S, cfg.sleep.floor, cfg.sleep.ceiling);
+  return core;
+}
+
+export function defaultAgentState(agentId: unknown, config?: ResolvedConfig | null, now = Date.now()): AgentState {
   return {
     version: 4,
     agentId: String(agentId ?? ''),
-    core,
-    bridge: emptyBridgeRuntime(),
+    core: freshCore(config, now),
+    bridge: emptyBridgeRuntime(now),
     recentRuns: [],
     activeEffects: [],
     eventLastHit: {},
@@ -69,12 +71,15 @@ function sanitizeNumberMap(raw: unknown, cap: number): Record<string, number> {
 }
 
 /** Normalize any stored value into a complete v4 AgentState. */
-export function sanitizeAgentState(raw: unknown): AgentState {
+export function sanitizeAgentState(raw: unknown, template?: ResolvedConfig | null): AgentState {
   const r = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw as Record<string, unknown> : {};
   const now = Date.now();
-  const cfg = coreConfigFor(undefined);
+  const overrides = sanitizeOverrides(r.overrides);
+  // A default 0..100 pass here would truncate valid custom ranges on every
+  // cache write and restart, before the next transition sees the agent config.
+  const cfg = template?.core ? resolveForAgent(template, overrides).core : coreConfigFor(undefined);
   const core = toCoreState(r.core, cfg, now);
-  const bridge = sanitizeBridgeRuntime(r.bridge ?? (r as Record<string, unknown>).psycheBridge);
+  const bridge = sanitizeBridgeRuntime(r.bridge ?? r.psycheBridge, now);
 
   const effects: ActiveEffect[] = [];
   if (Array.isArray(r.activeEffects)) {
@@ -109,7 +114,7 @@ export function sanitizeAgentState(raw: unknown): AgentState {
     eventLastHit: sanitizeNumberMap(r.eventLastHit, 200),
     eventLastMinute: sanitizeNumberMap(r.eventLastMinute, 200),
     scheduleItems: sanitizeScheduleItems(r.scheduleItems),
-    overrides: sanitizeOverrides(r.overrides),
+    overrides,
   };
 }
 
@@ -126,13 +131,23 @@ export function markRun(state: AgentState, runId: unknown): AgentState {
   return { ...state, recentRuns };
 }
 
-/** Reset the dynamic core (used by psyche_state_reset). */
-export function resetCore(state: AgentState, config: ResolvedConfig, emotionOnly: boolean): AgentState {
-  const fresh = initialCoreState(config.core, Date.now());
-  if (config.initialSleepiness > 0) fresh.S = Math.max(fresh.S, Math.min(100, config.initialSleepiness));
+export type CoreResetScope = 'core' | 'emotions' | 'sleepiness' | 'friction';
+
+/** Partial resets retain agent overrides and therefore use the effective profile.
+ * Boolean scopes are accepted for callers predating the named scopes. */
+export function resetCore(
+  state: AgentState, config: ResolvedConfig, scope: CoreResetScope | boolean, now = Date.now(),
+): AgentState {
+  if (scope === 'friction') {
+    return { ...state, core: { ...state.core, friction: 0, frictionAt: now } };
+  }
+  const fresh = freshCore(resolveForAgent(config, state.overrides), now);
+  if (scope === 'sleepiness') {
+    return { ...state, core: { ...state.core, S: fresh.S, sleepAt: now } };
+  }
   // Reset both affect clocks and report history together. Otherwise the
   // first post-reset pulse is discounted and inherits pre-reset drift time.
-  const core = emotionOnly ? {
+  const core = scope === 'emotions' || scope === true ? {
     ...state.core, logits: fresh.logits, slow: fresh.slow, drift: 0,
     affectAt: fresh.affectAt, driftAt: fresh.driftAt,
   } : fresh;
