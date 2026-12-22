@@ -101,13 +101,13 @@ episode once.** Skip the separate affect and relationship reports for that episo
 {"kind":"appraisal","strategy":"distraction","strength":0.7,"goalImpact":-0.6,"relevance":0.7,"certainty":0.45,"control":0.3,"agency":"unknown","partnerId":"P01","event":"conflict"}
 ```
 
-In 4.1, uncertain obstacles leave room for the agent's traits to shift perceived control.
+Uncertain obstacles leave room for the agent's traits to shift perceived control.
 Include `distraction` or `reappraisal` only when used during this negative event. Omit both
 strategy and strength otherwise. Try both strategies in the 24-hour demo at 14:00.
 In the 180-day demos, compare an apology, completed restitution and subsequent reliability.
 Only the latest rupture is eligible for targeted relief.
 
-The viewer replays both 4.0 and 4.1 traces. Use the 3.7 viewer for 3.7. See the
+The viewer replays recorded traces and recomputes them deterministically. See the
 [model notes](docs/REFERENCE.md#7-appraisal-and-relationships) and the
 [appraisal, regulation and repair study](docs/APPRAISAL.md).
 
@@ -118,7 +118,7 @@ DeepSeek Flash responses across 180 simulated days. The [experiment summary](htt
 reports held-out projects, new event sequences and failures after repeated breaches. Full scripts
 and raw observations stay in the source tree; plugin defaults remain unchanged.
 
-## Trace and replay · 4.1.0
+## Trace and replay
 
 In a source checkout, `npm run build` writes two standalone offline viewers: `dist/psyche-flow.en.html`
 (English) and `dist/psyche-flow.zh-CN.html` (Chinese). Open the English one to start with the matched

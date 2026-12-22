@@ -156,14 +156,13 @@ how an artificial agent experiences stress. It is off by default and cannot be t
 While disabled, existing load decays without changing core dynamics and new deposits are ignored.
 When enabled, `/psyche mood` previews the decayed value without writing it back.
 
-**Why no sex prior.** Sex differences in self-reported affect are small (d ≈ −0.27 for guilt/shame,
+**No sex prior.** Sex differences in self-reported affect are small (d ≈ −0.27 for guilt/shame,
 ≈ −0.26 for sadness/fear in high-equality cultures), heavily mediated and culture-dependent, and
-largely a difference in *expression* rather than *experience* (Kring & Gordon 1998). In this core the
-effect was below display resolution: switching sex changed negative baselines by <0.8% and produced
-an identical injection block at rest, while spanning 10+ files of configuration surface. Keeping it
-would add maintenance cost and stereotyping risk for no observable benefit, so it was removed. This
-follows the gender-similarities view (Hyde 2005): on most psychological dimensions the sexes are far
-more alike than different.
+largely a difference in *expression* rather than *experience* (Kring & Gordon 1998). A sex parameter
+would sit below this core's display resolution (<0.8% change in negative baselines, identical resting
+injection) while spanning 10+ files of configuration surface, with maintenance cost and stereotyping
+risk. This follows the gender-similarities view (Hyde 2005): on most psychological dimensions the
+sexes are far more alike than different.
 
 The three "top-3" caps are model input-bandwidth limits — **not** working-memory capacity and **not** a
 claim that humans feel at most three emotions at once. Random events decide *whether/when* an input
@@ -201,21 +200,19 @@ The repeat gate tracks self-reports, cron events, host signals and relationship 
 Successive changes to the same emotion in the same direction within two hours get a weight of
 `0.6^(n−1)`. Reversing direction starts a fresh sequence. Introducing an emotion absent from
 that window gives a mixed report full weight once. Repeating the pair then incurs the usual discount.
-The v4 storage key `habituation` stores this discount history. The tool reports submitted deltas
+The `habituation` storage key holds this discount history. The tool reports submitted deltas
 and the count of accepted impulses separately. Coupling can change additional emotion channels.
 
 ### State and configuration names
 
-- `psyche_state_reset` accepts `friction` for output cost. The legacy alias `irritation` still works.
-  Resetting emotions clears repeat history and restarts mood drift. Partial core resets and
-  `/psyche mood reset` use effective agent settings. `relations` clears all partners and the
-  active partner without touching core state, schedule, events or overrides; to remove one
-  partner use `psyche_report(kind=relation, action=remove)`. Only the full reset also clears
-  relationships and overrides.
+- `psyche_state_reset` accepts `friction` for output cost. Resetting emotions clears repeat history
+  and restarts mood drift. Partial core resets and `/psyche mood reset` use effective agent settings.
+  `relations` clears all partners and the active partner without touching core state, schedule, events
+  or overrides; to remove one partner use `psyche_report(kind=relation, action=remove)`. `all` clears
+  the full state, including relationships and overrides.
 - `initialSleepiness` sets initial pressure S within the configured bounds. The displayed value also
   includes circadian alerting and cue effects. For light, exercise, meals and social cues, schedule
   `intensity` scales the phase shift and any immediate alerting effect. Zero consumes no cue.
-  Older trace-2 plans without `cueIntensity` retain their original full-strength behavior.
 - `psyche_config` merges numeric patches by parameter, including each emotion's dynamics.
   Setting a global personality derives fresh defaults. A custom vector can carry a display name
   but never inherits the previous preset ID. Set `initialSleepiness` only at global scope.
@@ -336,7 +333,7 @@ every 120 days. Silence leaves learned trust unchanged. [Longitudinal findings](
 suggest contact matters differently across relationship types. All timescales and weights
 are simulation choices. See [equations and comparisons in Chinese](APPRAISAL.zh-CN.md).
 
-### Timing and evidence in 4.1
+### Timing and evidence
 
 **Perceived control.** [Gunthert et al.](https://pubmed.ncbi.nlm.nih.gov/10573882/) studied
 daily stress. In a [math stressor study with 152 participants](https://pubmed.ncbi.nlm.nih.gov/22281953/),
@@ -373,12 +370,10 @@ added by the latest conflict, rejection or breach. The first apology and the fir
 each qualify once. The stronger relief replaces the weaker, with maxima 0.35 and 0.55 times evidence.
 Both time and follow-through reduce the remaining eligible amount along with total strain.
 Prior strain remains outside this calculation. Neither response changes learned trust directly.
-Promises alone do not qualify. Count each distinct action once. Legacy v4 states without an
-attributable amount retain the old apology rule until the first new rupture.
+Promises alone do not qualify. Count each distinct action once.
 
-The viewer verifies 4.0 `trace-2` archives and their comparisons with the 4.0 rules.
-Use the 3.7 viewer for 3.7. Run `npm run verify` for numerical checks including
-`test/regulation.test.mjs`. Agreement with the anchors checks implementation only.
+The viewer verifies `trace-3` archives and their comparisons. Run `npm run verify` for numerical
+checks including `test/regulation.test.mjs`. Agreement with the anchors checks implementation only.
 
 ---
 

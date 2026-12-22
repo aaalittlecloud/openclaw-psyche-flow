@@ -90,15 +90,15 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 {"kind":"appraisal","strategy":"distraction","strength":0.7,"goalImpact":-0.6,"relevance":0.7,"certainty":0.45,"control":0.3,"agency":"unknown","partnerId":"P01","event":"conflict"}
 ```
 
-4.1 在目标受阻、结果尚未确定时，会依据智能体的人格微调可控感。只有实际转移注意或重新理解当下事件时，才附上 `strategy` 和可选的 `strength`。平时省略这两个字段。打开 24 小时演示的 14:00 帧，对照不调节、注意转移和认知重评的结果。
+目标受阻、结果尚未确定时，会依据智能体的人格微调可控感。只有实际转移注意或重新理解当下事件时，才附上 `strategy` 和可选的 `strength`。平时省略这两个字段。打开 24 小时演示的 14:00 帧，对照不调节、注意转移和认知重评的结果。
 
-道歉与实际补救（`restitution`）只缓解最近一次损害带来的紧张。持续履约会逐步改变可靠性判断。4.1 面板兼容 4.0 轨迹。在面板上切换“道歉后履约”和“道歉后普通接触”，跳到第 180 天观察同一场分歧。拖动评价滑杆只重算当前帧。原有 v4 存档自动补齐新字段，3.7 的回放文件仍需使用 3.7 面板。[查看研究来源、工程参数和复现实验](docs/APPRAISAL.zh-CN.md)。
+道歉与实际补救（`restitution`）只缓解最近一次损害带来的紧张。持续履约会逐步改变可靠性判断。在面板上切换“道歉后履约”和“道歉后普通接触”，跳到第 180 天观察同一场分歧。拖动评价滑杆只重算当前帧。[查看研究来源、工程参数和复现实验](docs/APPRAISAL.zh-CN.md)。
 
 ### 真实模型的长期对话实验
 
 在源码仓库运行 `npm run experiment`，打开本地生成的 `reports/trust.html`，可离线对照 DeepSeek Flash 在 180 个模拟日里的 640 次有效生成。实验采用虚构搭档与预设事件，保留模型逐轮回复。读数换算在新情节中总体误差最低，但在失约时明显偏高，因此保留插件默认参数。[查看中文研究摘要](https://github.com/aaalittlecloud/openclaw-psyche-flow/blob/main/docs/EXPERIMENTS.zh-CN.md)；完整脚本与逐轮观测只在源码仓库中提供。
 
-## 状态追踪与回放 · 4.1.0
+## 状态追踪与回放
 
 在源码仓库运行 `npm run build`，会生成两个无需服务器的离线面板：`dist/psyche-flow.zh-CN.html`（中文）和 `dist/psyche-flow.en.html`（英文）。打开中文版，先试试两条 180 天关系轨迹或 24 小时演示，切换人格参数，观察同一组事件产生的不同轨迹。点选任意一帧，可以对照原始输入、门控后送入内核的事件和计算结果。
 

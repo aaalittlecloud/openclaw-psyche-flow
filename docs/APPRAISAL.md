@@ -1,4 +1,4 @@
-# Appraisal, emotion regulation and relationship repair · 4.1.0
+# Appraisal, emotion regulation and relationship repair
 
 ## Start with a comparison
 
@@ -16,13 +16,13 @@ The same person breaks a commitment and later apologizes. Over the next five con
 
 These are deterministic computations under a balanced personality. On day 180, the disagreement triggers threat gains of about 1.200 and 1.244, and final fear intensities of **0.1914 and 0.1935**. The long-term trust gap is large while the single-episode affect difference is tiny. Whether blind raters could tell the two generated dialogues apart still requires a behavioral experiment. The strain reduction on day 33 includes both time decay and the apology; do not attribute the entire three-day change to the apology.
 
-## Three more 4.1 comparisons
+## Three more comparisons
 
 1. Open the 24-hour demo and select the 14:00 frame for a balanced personality. Set regulation strength to 1 and switch between no regulation, cognitive reappraisal and attentional distraction on the same starting point. Anger candidates are 0.302, 0.215 and 0.198; after the core, final anger intensities are 0.186, 0.164 and 0.159. Changing strategy does not rewrite other frames.
 2. Switch to the last frame of the 180-day demo. Reported control is 0.30 and certainty is 0.45. Switching personality gives effective perceived control of 0.256, 0.300 and 0.353 for reactive, balanced and resilient. On the day-30 breach, certainty is 1 and this adjustment disappears. Each personality still has distinct core baselines and sensitivities.
 3. Both groups perform actual restitution on day 51; strain falls to 0.0165 and 0.0982 respectively. Restitution does not directly raise reliability. To separate time decay, remove that event in a same-frame comparison.
 
-These numbers are computed from fixed inputs. Research observations are listed separately below. The 4.0 longitudinal model experiment did not compare these new strategies.
+These numbers are computed from fixed inputs. Research observations are listed separately below.
 
 ## Input contract
 
@@ -124,8 +124,8 @@ Each partner stores only the strain attributable to the latest rupture, the stro
 
 5. Relationship changes affect disclosure depth, support effectiveness and threat gain in later interactions. The model must always respect refusal and never solicit comfort, continued engagement, apology or disclosure to raise scores. These simulated variables must not be used to judge a real person's character, decide permissions or reduce help.
 
-## Migration and reproduction
+## Reproduction
 
-The 4.1 viewer verifies 4.1 `trace-3` and 4.0 `trace-2` under their respective rules. Older snapshots without an attributable rupture amount keep the original one-apology rule and begin recording attributable strain on the next harm. Old v4 states retain closeness, orientation and interaction counts; new trust defaults to 0.5 and strain to 0, with decay starting from the last contact. Use the original 3.7 viewer for older traces; `trace-2` added appraisal candidates and new relational state and cannot directly recompute the old engine's output.
+The viewer verifies `trace-3` by recomputing each frame with `advance()`. Trust defaults to 0.5 and strain to 0 when absent; decay starts from the last recorded contact.
 
-Run `npm run verify`. `test/regulation.test.mjs` checks the conversion from experimental means to attenuation coefficients, 9,999 perceived-control combinations, repair order and legacy replay. Other tests live in `test/appraisal.test.mjs`, covering 7,260 parameter combinations, 1,000 consecutive relational events, step-size-invariant decay and matching traces. Viewer sliders recompute only the current frame's appraisal without rewriting later history. To compare full subsequent trajectories, switch between the two 180-day scenarios.
+Run `npm run verify`. `test/regulation.test.mjs` checks the conversion from experimental means to attenuation coefficients, 9,999 perceived-control combinations and repair order. Other tests live in `test/appraisal.test.mjs`, covering 7,260 parameter combinations, 1,000 consecutive relational events, step-size-invariant decay and matching traces. Viewer sliders recompute only the current frame's appraisal without rewriting later history. To compare full subsequent trajectories, switch between the two 180-day scenarios.
