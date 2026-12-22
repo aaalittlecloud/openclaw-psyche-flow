@@ -50,6 +50,7 @@ test('all tool writes convert async failures to structured errors', async () => 
     ['psyche_config', { action: 'set', patch: { personality: 'reactive' } }],
     ['psyche_state_reset', { scope: 'emotions' }],
     ['psyche_report', { kind: 'affect', deltas: { joy: 0.3 } }],
+    ['psyche_report', { kind: 'appraisal', goalImpact: -0.3, relevance: 1, certainty: 0.5, control: 0.2 }],
     ['psyche_report', { kind: 'stress', level: 0.5 }],
     ['psyche_report', { kind: 'regulation', strategy: 'suppression' }],
     ['psyche_report', { kind: 'relation', action: 'define', partnerId: 'alice' }],
@@ -281,6 +282,67 @@ test('relation report defines, reports, queries and forgets a partner through th
   st = await f.store.get('main');
   assert.equal(st.bridge.relations.alice, undefined);
   assert.equal(st.bridge.activePartnerId, null);
+});
+
+test('appraisal tool rejects incomplete, ambiguous and out-of-range reports without a write', async () => {
+  const f = fixture();
+  const valid = { kind: 'appraisal', goalImpact: -0.8, relevance: 1, certainty: 0.5, control: 0.4 };
+  for (const patch of [
+    { control: undefined },
+    { agency: 'invented' },
+    { control: null },
+    { relevance: 1.01 },
+    { goalImpact: -2 },
+    { partnerId: 'a' },
+    { event: 'conflict' },
+    { intensity: 0.5 },
+    { event: 'breach', partnerId: 'a', intensity: 0 },
+    { event: 'unknown', partnerId: 'a' },
+    { deltas: { joy: 1 } },
+    { action: 'event' },
+    { level: 0.8 },
+    { kind: 'relation', action: 'event', partnerId: 'a', event: 'breach' },
+  ]) {
+    const response = await runTool(f, 'psyche_report', { ...valid, ...patch });
+    assert.equal(response.details.ok, false);
+  }
+  assert.equal(f.backend.data.size, 0);
+  assert.equal((await runTool(f, 'psyche_report', valid)).details.ok, true);
+  assert.deepEqual((await f.store.get('main')).bridge.relations, {});
+});
+
+test('a social appraisal counts one contact and preserves relationship state through restart', async () => {
+  const f = fixture();
+  const response = await runTool(f, 'psyche_report', {
+    kind: 'appraisal',
+    event: 'breach',
+    partnerId: 'a',
+    goalImpact: -0.8,
+    relevance: 1,
+    certainty: 1,
+    control: 0.2,
+    agency: 'other',
+  });
+  assert.equal(response.details.ok, true);
+  await f.store.flush('main');
+  const restarted = new AgentStateStore(f.backend);
+  const r = (await restarted.get('main')).bridge.relations.a;
+  assert.equal(r.interactions, 1);
+  assert.ok(r.trust < 0.5 && r.strain > 0);
+  const query = await runTool(f, 'psyche_report', { kind: 'relation', action: 'query' });
+  assert.match(query.content[0].text, /trust=.*strain=/);
+  for (const event of ['apology', 'followThrough']) {
+    const result = await runTool(f, 'psyche_report', {
+      kind: 'relation',
+      action: 'event',
+      partnerId: 'a',
+      event,
+    });
+    assert.equal(result.details.ok, true);
+  }
+  const after = (await f.store.get('main')).bridge.relations.a;
+  assert.equal(after.interactions, 3);
+  assert.ok(after.trust > r.trust && after.strain < r.strain);
 });
 
 test('regulation report records reappraisal and suppression through the facade', async () => {

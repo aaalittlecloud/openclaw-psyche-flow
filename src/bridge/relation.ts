@@ -24,18 +24,22 @@
  */
 import { clamp, num, AFFECT_POSITIONS, EMOTION_IDS } from '../core/index.js';
 import type { EmotionId } from '../core/index.js';
+import { evaluate, type Appraisal, type Evaluation } from './appraisal.js';
 
 /** Fiske's four elementary forms — the structural type, not a folk label. */
 export type RelationalModel = 'communal' | 'authority' | 'equality' | 'market';
 
-/** Events a partner can deliver. Each maps to ONE documented pathway above. */
+/** Explicit relationship evidence can affect both immediate emotion and later responses. */
 export type RelationalEventType =
   | 'support'     // functional support  -> buffering interaction (#4)
   | 'presence'    // structural support  -> main effect (#4)
   | 'conflict'    // threat -> negative affect, anxiety gain (#5)
   | 'rejection'   // stronger threat -> negative affect, anxiety gain (#5)
   | 'disclosure'  // reciprocal disclosure -> closeness growth (#3)
-  | 'affection';  // closeness cue -> positive affect + closeness (#1,#3)
+  | 'affection'
+  | 'breach'        // a concrete broken commitment
+  | 'apology'       // acknowledgment of a rupture
+  | 'followThrough'; // observable fulfillment of a commitment
 
 /** The two ECR dimensions, normalized to 0..1 (not raw questionnaire scores). */
 export interface AttachmentOrientation {
@@ -55,8 +59,14 @@ export interface RelationalState {
   label: string;
   model: RelationalModel;
   orientation: AttachmentOrientation;
-  /** Social-penetration depth, 0..1. Only reciprocal disclosure moves it up. */
+  /** Social-penetration depth, 0..1. */
   closeness: number;
+  /** Learned reliability, distinct from the short-lived Plutchik trust pulse. */
+  trust: number;
+  strain: number;
+  apologyUsed: boolean;
+  /** Anchor for passive change. Only actual contact advances lastContactAt. */
+  evolvedAt: number;
   interactions: number;
   createdAt: number;
   lastContactAt: number;
@@ -68,6 +78,8 @@ export interface RelationalExpression {
   label: string;
   model: RelationalModel;
   closeness: number;
+  trust: number;
+  strain: number;
   /** Disclosure band derived from closeness x (1 - avoidance). */
   disclosure: 'surface' | 'personal' | 'intimate';
   /** Expression-layer suppression weight, 0..1. Never enters core state. */
@@ -90,9 +102,9 @@ export const SUPPORT_RECOVERY_FRACTION = 0.4;
 export const INITIAL_CLOSENESS = 0.25;
 /** Trust impulse from structural support (presence), independent of stress. 🔴 */
 export const PRESENCE_TRUST_PULSE = 0.06;
-/** Negative-affect impulse from a conflict event before orientation gain. 🔴 */
+/** Default goal obstruction for conflict without an explicit appraisal. 🔴 */
 export const CONFLICT_IMPULSE = 0.3;
-/** Negative-affect impulse from a rejection event before orientation gain. 🔴 */
+/** Default goal obstruction for rejection without an explicit appraisal. 🔴 */
 export const REJECTION_IMPULSE = 0.45;
 /** Extra threat reactivity at full attachment anxiety (multiplier gain). 🔴 */
 export const ANXIETY_THREAT_GAIN = 0.8;
@@ -135,8 +147,9 @@ const LABEL_MODEL: Readonly<Record<string, RelationalModel>> = Object.freeze({
 });
 
 const MODELS: readonly RelationalModel[] = ['communal', 'authority', 'equality', 'market'];
-const EVENTS: readonly RelationalEventType[] = [
+export const RELATION_EVENTS: readonly RelationalEventType[] = [
   'support', 'presence', 'conflict', 'rejection', 'disclosure', 'affection',
+  'breach', 'apology', 'followThrough',
 ];
 
 export function isRelationalModel(v: unknown): v is RelationalModel {
@@ -144,13 +157,13 @@ export function isRelationalModel(v: unknown): v is RelationalModel {
 }
 
 export function isRelationalEvent(v: unknown): v is RelationalEventType {
-  return typeof v === 'string' && (EVENTS as readonly string[]).includes(v);
+  return typeof v === 'string' && (RELATION_EVENTS as readonly string[]).includes(v);
 }
 
 /** Default Fiske model for a friendly label; unknown labels default to equality. */
 export function modelForLabel(label: unknown): RelationalModel {
   const key = typeof label === 'string' ? label.trim().toLowerCase() : '';
-  return LABEL_MODEL[key] ?? 'equality';
+  return Object.hasOwn(LABEL_MODEL, key) ? LABEL_MODEL[key] : 'equality';
 }
 
 /* ---------------------------------------------------------- sanitization */
@@ -158,7 +171,7 @@ export function modelForLabel(label: unknown): RelationalModel {
 function cleanKey(raw: unknown): string {
   if (typeof raw !== 'string') return '';
   const key = raw.trim().slice(0, 80);
-  if (!key || key === '__proto__' || key === 'constructor' || key === 'prototype') return '';
+  if (!key || Object.hasOwn(Object.prototype, key) || key === 'prototype') return '';
   return key;
 }
 
@@ -173,6 +186,7 @@ export function sanitizeRelationalState(raw: unknown, now = Date.now()): Relatio
   const att = (r.orientation && typeof r.orientation === 'object' && !Array.isArray(r.orientation))
     ? r.orientation as Record<string, unknown> : {};
   const createdAt = clamp(num(r.createdAt, now, 0, 1e15), 0, 1e15);
+  const lastContactAt = num(r.lastContactAt, createdAt, 0, 1e15);
   return {
     partnerId,
     label: label || partnerId,
@@ -182,9 +196,13 @@ export function sanitizeRelationalState(raw: unknown, now = Date.now()): Relatio
       avoidance: clamp(num(att.avoidance, 0, 0, 1), 0, 1),
     },
     closeness: clamp(num(r.closeness, 0, 0, 1), 0, 1),
+    trust: num(r.trust ?? 0.5, 0.5, 0, 1),
+    strain: num(r.strain, 0, 0, 1),
+    apologyUsed: r.apologyUsed === true,
+    evolvedAt: Math.max(lastContactAt, num(r.evolvedAt, lastContactAt, 0, 1e15)),
     interactions: Math.floor(clamp(num(r.interactions, 0, 0, 1e6), 0, 1e6)),
     createdAt,
-    lastContactAt: clamp(num(r.lastContactAt, createdAt, 0, 1e15), 0, 1e15),
+    lastContactAt,
   };
 }
 
@@ -226,6 +244,7 @@ export function upsertRelation(
     model: 'equality',
     orientation: { anxiety: 0, avoidance: 0 },
     closeness: INITIAL_CLOSENESS,
+    trust: 0.5, strain: 0, apologyUsed: false, evolvedAt: now,
     interactions: 0,
     createdAt: now,
     lastContactAt: now,
@@ -239,6 +258,10 @@ export function upsertRelation(
     ...base,
     label,
     model,
+    trust: num(patch.trust ?? base.trust, 0.5, 0, 1),
+    strain: num(patch.strain ?? base.strain, 0, 0, 1),
+    apologyUsed: patch.apologyUsed ?? base.apologyUsed ?? false,
+    evolvedAt: patch.evolvedAt ?? base.evolvedAt ?? base.lastContactAt,
     orientation: {
       anxiety: patch.orientation?.anxiety !== undefined
         ? clamp(num(patch.orientation.anxiety, base.orientation.anxiety, 0, 1), 0, 1)
@@ -271,7 +294,8 @@ const STYLE: Readonly<Record<RelationalModel, RelationalExpression['style']>> = 
 
 /** Disclosure depth discounted by avoidance (ECR definition); expression read-out only. 🔴 */
 export function effectiveCloseness(state: RelationalState): number {
-  return clamp(state.closeness * (1 - AVOIDANCE_DISCLOSURE_DISCOUNT * state.orientation.avoidance), 0, 1);
+  const safety = Math.min(1, 0.5 + (state.trust ?? 0.5)) * (1 - 0.55 * (state.strain ?? 0));
+  return clamp(state.closeness * safety * (1 - AVOIDANCE_DISCLOSURE_DISCOUNT * state.orientation.avoidance), 0, 1);
 }
 
 /** Build the frozen expression snapshot for one active partner. */
@@ -285,6 +309,8 @@ export function expressionFor(state: RelationalState | undefined): RelationalExp
     label: state.label,
     model: state.model,
     closeness: state.closeness,
+    trust: state.trust ?? 0.5,
+    strain: state.strain ?? 0,
     disclosure,
     suppression: clamp(state.orientation.avoidance, 0, 1),
     inclusive: state.model === 'communal' && eff >= INCLUSIVE_CLOSENESS,
@@ -308,9 +334,11 @@ export interface RelationalOp {
   avoidance?: number;
   eventType?: RelationalEventType;
   intensity?: number;
+  appraisal?: Appraisal;
 }
 
 export interface RelationalGateResult {
+  evaluations: Evaluation[];
   /** Relational affect impulses, to be merged into the adapter's pending pool. */
   deltas: Partial<Record<EmotionId, number>>;
   /**
@@ -336,6 +364,33 @@ function isNegative(id: EmotionId): boolean {
   return AFFECT_POSITIONS[id].valence < 0;
 }
 
+// Engineering timescales, not fitted human half-lives. Only previously
+// acquired closeness fades. Silence is never evidence of unreliability.
+const DAY = 86_400_000;
+export const CONTACT_GRACE_DAYS = 14;
+export const CLOSENESS_HALF_LIFE_DAYS = 120;
+export const STRAIN_HALF_LIFE_DAYS = 14;
+
+export function evolveRelation(r: RelationalState, now: number): RelationalState {
+  const start = Math.max(r.lastContactAt, r.evolvedAt ?? r.lastContactAt);
+  const end = Math.max(start, now);
+  const idle = Math.max(0, end - Math.max(start, r.lastContactAt + CONTACT_GRACE_DAYS * DAY));
+  const floor = Math.min(r.closeness, INITIAL_CLOSENESS);
+  return {
+    ...r, evolvedAt: end, trust: r.trust ?? 0.5, apologyUsed: r.apologyUsed ?? false,
+    strain: (r.strain ?? 0) * 2 ** (-(end - start) / (STRAIN_HALF_LIFE_DAYS * DAY)),
+    closeness: floor + (r.closeness - floor) * 2 ** (-idle / (CLOSENESS_HALF_LIFE_DAYS * DAY)),
+  };
+}
+
+// Coarse priors for legacy events without a supplied appraisal. They describe
+// relevance to the agent's goals. A disagreement alone implies no blame.
+const THREAT_PRIORS: Partial<Record<RelationalEventType, Appraisal>> = {
+  conflict: { relevance: 1, goalImpact: -CONFLICT_IMPULSE, certainty: 0.55, control: 0.4, agency: 'unknown', unexpectedness: 0 },
+  rejection: { relevance: 1, goalImpact: -REJECTION_IMPULSE, certainty: 0.75, control: 0.15, agency: 'unknown', unexpectedness: 0 },
+  breach: { relevance: 1, goalImpact: -0.65, certainty: 0.9, control: 0.35, agency: 'other', unexpectedness: 0.3 },
+};
+
 /** Pure relational gate; 🔴 coefficients, 🟢 pathways. Events are explicit, never inferred. */
 export function gateRelations(
   ops: readonly RelationalOp[],
@@ -343,7 +398,9 @@ export function gateRelations(
   activePartnerId: string | null,
   now = Date.now(),
 ): RelationalGateResult {
-  let next: Record<string, RelationalState> = { ...relations };
+  let next: Record<string, RelationalState> = {};
+  for (const [id, state] of Object.entries(relations)) next[id] = evolveRelation(state, now);
+  const evaluations: Evaluation[] = [];
   let active = sanitizePartnerId(activePartnerId) || null;
   let keep = 1;
   const deltas: Partial<Record<EmotionId, number>> = {};
@@ -351,6 +408,7 @@ export function gateRelations(
   for (const op of ops) {
     const partnerId = sanitizePartnerId(op.partnerId);
     if (!partnerId) continue;
+    if (!next[partnerId] && Object.keys(next).length >= MAX_PARTNERS) continue;
     if (op.op === 'define') {
       next = upsertRelation(next, {
         partnerId,
@@ -378,54 +436,79 @@ export function gateRelations(
       continue;
     }
 
-    // EVENT: an unknown partner is created with neutral orientation. The model
-    // cannot accidentally write core state through an undeclared partner.
+    const event = op.eventType;
+    const intensity = num(op.intensity, 1, 0, 1);
+    if (!isRelationalEvent(event) || intensity === 0) continue;
     if (!next[partnerId]) {
       next = upsertRelation(next, { partnerId, label: partnerId }, now);
     }
     const cur = next[partnerId];
-    const intensity = clamp(num(op.intensity, 1, 0, 1), 0, 1);
-    const anxiety = cur.orientation.anxiety;
-    let closeness = cur.closeness;
+    let { closeness, trust, strain, apologyUsed } = cur;
+    const appraisal = op.appraisal ?? THREAT_PRIORS[event];
+    if (appraisal) {
+      const history = 1 + 0.3 * strain + 0.3 * Math.max(0, 0.5 - trust);
+      const gain = history * (1 + ANXIETY_THREAT_GAIN * cur.orientation.anxiety);
+      const evaluation = evaluate(appraisal, intensity, gain, op.appraisal ? 'reported' : 'eventPrior');
+      evaluations.push(evaluation);
+      for (const id of EMOTION_IDS) add(deltas, id, evaluation.deltas[id] ?? 0);
+    }
 
-    switch (op.eventType) {
+    // Separate evidence about the partner from personal pleasantness. An
+    // adverse outcome attributed to circumstances carries less blame.
+    const evidence = op.appraisal
+      ? intensity * op.appraisal.relevance * (0.35 + 0.65 * op.appraisal.certainty)
+      : intensity;
+    const responsibility = op.appraisal?.agency;
+    const blame = responsibility === 'self' || responsibility === 'circumstance' ? 0.25 : 1;
+    const openness = (1 - strain) * Math.min(1, 0.5 + trust);
+    switch (event) {
       case 'support':
-        // Functional support: buffering ONLY, no direct mood lift. The keep
-        // factor scales this turn's negative pulses in the adapter below.
-        keep *= 1 - SUPPORT_BUFFER_MAX * closeness * intensity;
+        keep *= 1 - SUPPORT_BUFFER_MAX * closeness * openness * evidence;
+        trust += (1 - trust) * 0.06 * evidence;
+        closeness += (1 - closeness) * 0.04 * openness * evidence;
         break;
       case 'presence':
-        // Structural support: small trust main effect, independent of stress.
-        add(deltas, 'trust', PRESENCE_TRUST_PULSE * intensity);
+        if (!appraisal) add(deltas, 'trust', PRESENCE_TRUST_PULSE * intensity);
         break;
       case 'conflict':
-      case 'rejection': {
-        const base = op.eventType === 'rejection' ? REJECTION_IMPULSE : CONFLICT_IMPULSE;
-        const gain = 1 + ANXIETY_THREAT_GAIN * anxiety;
-        add(deltas, 'sadness', base * gain * intensity);
-        add(deltas, 'fear', base * 0.6 * gain * intensity);
-        closeness = clamp(closeness - CONFLICT_CLOSENESS_COST * intensity, 0, 1);
+      case 'rejection':
+      case 'breach': {
+        const harm = evidence * blame;
+        if (harm > 0) apologyUsed = false;
+        strain += (1 - strain) * harm * (event === 'breach' ? 0.65 : event === 'rejection' ? 0.45 : 0.25);
+        closeness *= 1 - CONFLICT_CLOSENESS_COST * harm * (event === 'breach' ? 2 : 1);
+        // Declining a request or disagreeing is not a broken promise.
+        if (event === 'breach') trust *= 1 - 0.55 * harm;
         break;
       }
       case 'disclosure':
-        // Reciprocal self-disclosure is the engine of social penetration.
-        add(deltas, 'trust', 0.04 * intensity);
-        closeness = clamp(closeness + DISCLOSURE_CLOSENESS_GAIN * intensity, 0, 1);
+      case 'affection': {
+        const shared = event === 'disclosure';
+        if (!appraisal) {
+          add(deltas, 'trust', (shared ? 0.04 : 0.08) * intensity * openness);
+          if (!shared) add(deltas, 'joy', 0.05 * intensity * openness);
+        }
+        const rate = shared ? DISCLOSURE_CLOSENESS_GAIN : AFFECTION_CLOSENESS_GAIN;
+        closeness += (1 - closeness) * rate * evidence * openness;
         break;
-      case 'affection':
-        add(deltas, 'trust', 0.08 * intensity);
-        add(deltas, 'joy', 0.05 * intensity);
-        closeness = clamp(closeness + AFFECTION_CLOSENESS_GAIN * intensity, 0, 1);
+      }
+      case 'apology':
+        if (!apologyUsed && strain > 0 && evidence > 0) {
+          strain *= 1 - 0.35 * evidence;
+          apologyUsed = true;
+        }
         break;
-      default:
+      case 'followThrough':
+        trust += (1 - trust) * 0.15 * evidence;
+        strain *= 1 - 0.3 * evidence;
+        if (!appraisal) add(deltas, 'trust', 0.08 * evidence);
         break;
     }
 
     next = upsertRelation(next, {
-      partnerId,
-      closeness,
+      partnerId, closeness, trust, strain, apologyUsed,
       interactions: cur.interactions + 1,
-      lastContactAt: now,
+      lastContactAt: cur.evolvedAt,
     }, now);
     active = partnerId;
   }
@@ -438,6 +521,7 @@ export function gateRelations(
   }
   return Object.freeze({
     deltas,
+    evaluations,
     negativeKeep: keep,
     supportGain: 1 - keep,
     relations: next,

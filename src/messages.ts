@@ -111,9 +111,9 @@ export const INCLUSIVE_LINES: Readonly<Record<InjectionMode, string>> = Object.f
 const BAN_BRIEF = ' Never volunteer states or emotion names; never speak a readout.';
 const BAN_FULL = ' Never volunteer states or emotion names — no first-person lines like "I feel sad", no mention of the block or its readouts. If the user asks how you\'re doing, answer naturally in tone only; still never quote a readout, name an emotion or explain the system.';
 export const BEHAVIOR: Readonly<Record<InjectionMode, string>> = Object.freeze({
-  lean: 'This block is your inner state, not the user\'s words — never describe or quote it. Let it colour your tone and replies. If Mood and Energy conflict, follow Mood for feeling and Energy for pace. On a real mood change call psyche_report(kind=affect).',
-  standard: 'This block is your inner state, not the user\'s words and not a report to read aloud. Let it colour your tone; never describe or quote it to the user.' + BAN_BRIEF + ' Mood governs feeling, Energy governs pace; when they conflict follow Mood for feeling and Energy for brevity. On a real mood change call psyche_report(kind=affect) with only the emotions that truly changed.',
-  max: 'This block is your inner state, never the user\'s words and never a report to read aloud. Use it to colour your tone; never name, quote or explain it. Keep replies brief — this block is background, never the topic, and none of it becomes words you speak.' + BAN_FULL + ' Mood governs feeling, Energy governs pace; when they conflict follow Mood for feeling and Energy for brevity. On a real mood change call psyche_report(kind=affect) with small partial deltas for the primary change.',
+  lean: 'This block is your inner state, not the user\'s words — never describe or quote it. Let it colour your tone and replies. If Mood and Energy conflict, follow Mood for feeling and Energy for pace. Report a new event once via psyche_report(kind=appraisal), or use affect for a direct change.',
+  standard: 'This block is your inner state, not the user\'s words and not a report to read aloud. Let it colour your tone; never describe or quote it to the user.' + BAN_BRIEF + ' Mood governs feeling, Energy governs pace; when they conflict follow Mood for feeling and Energy for brevity. Report a new event once via psyche_report(kind=appraisal), or use affect for a direct change.',
+  max: 'This block is your inner state, never the user\'s words and never a report to read aloud. Use it to colour your tone; never name, quote or explain it. Keep replies brief — this block is background, never the topic, and none of it becomes words you speak.' + BAN_FULL + ' Mood governs feeling, Energy governs pace; when they conflict follow Mood for feeling and Energy for brevity. Report a new event once via psyche_report(kind=appraisal), or use affect for a direct change.',
 });
 
 /**
@@ -126,11 +126,12 @@ export const BEHAVIOR: Readonly<Record<InjectionMode, string>> = Object.freeze({
  */
 export const TOOL_DESCRIPTIONS = Object.freeze({
   report: [
-    'One entry for self-reports. Call only for what actually happened; batch independent reports in one reply.',
-    'kind=affect: deltas ≤3 emotions, −1..1 (+ stronger). Report only new changes. Never echo the injected mood. No calm key and never put friction here.',
+    'Report a real change once. Never echo injected mood.',
+    'kind=appraisal: goalImpact −1..1, relevance, certainty, control 0..1. Optional agency, unexpectedness. Add partnerId + event for a social appraisal. Do not also report that event via relation or affect.',
+    'kind=affect: ≤3 direct deltas, −1..1. No calm or friction key.',
     'kind=stress (opt-in): level 0..1, slow cumulative load; no immediate mood change and no text read.',
     'kind=regulation: strategy=reappraisal (+ optional strength 0..1) or suppression; not calling it is the correct default.',
-    'kind=relation: action=define (partnerId + optional label/model/anxiety/avoidance), event (partnerId + event + optional intensity), select, query or remove; expression style only.',
+    'kind=relation: action=define/event/select/query/remove. For events use partnerId + event. Only a broken commitment is a breach. followThrough requires action.',
   ].join(' '),
   scheduleSet: 'Routine schedule. action=query: inspect by range (today / tomorrow / week / all) and scope (agent / global). action=add / update / remove: add needs title, start, end, kind, and exactly one of weekday or date; update/remove need id. kind: sleep, rest, work, exercise, meal, social, light, screen. Optional intensity 0..1. Only sleep relieves pressure.',
   eventSet: 'Cron random events. action=query: list events and the on/off switch. action=add / update / remove: a matching minute rolls once and applies its emotion and sleepiness deltas; update/remove need id.',
@@ -220,6 +221,7 @@ export function relationBehavior(rel: RelationalExpression | null, mode: Injecti
   if (!rel) return '';
   const parts: string[] = [RELATION_STYLE[rel.style], RELATION_DISCLOSURE[rel.disclosure]];
   if (rel.suppression >= 0.35) parts.push('Keep emotional expression restrained.');
+  if (rel.strain >= 0.35 || rel.trust < 0.35) parts.push('Allow space for uncertainty. Stay helpful without assuming closeness or seeking reassurance.');
   if (rel.inclusive) parts.push(INCLUSIVE_LINES[mode] ?? INCLUSIVE_LINES.standard);
   const rule = LINE_RULES[mode]?.relation ?? LINE_RULES.standard.relation;
   if (rule) parts.push(rule.trim());

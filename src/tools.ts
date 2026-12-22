@@ -16,6 +16,7 @@ import { INJECTION_LIMITS, resolveConfig, resolveForAgent, type ResolvedConfig }
 import { defaultAgentState, resetCore } from './state.js';
 import {
   cleanDeltas, emptyBridgeRuntime, sanitizePartnerId, isRelationalModel, isRelationalEvent,
+  AGENCIES, RELATION_EVENTS, readAppraisal, evolveRelation, MAX_PARTNERS,
 } from './bridge/index.js';
 import type { PsycheInput } from './bridge/index.js';
 import { applyTurn } from './turn.js';
@@ -523,8 +524,10 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
       const rt = agent.bridge ?? emptyBridgeRuntime();
       const rels = rt.relations ?? {};
       const lines = [`Relations (${Object.keys(rels).length}), active: ${rt.activePartnerId ?? 'none'}:`];
-      for (const r of Object.values(rels)) {
-        lines.push(`- ${r.partnerId} [${r.label}] model=${r.model} anxiety=${r.orientation.anxiety.toFixed(2)} avoidance=${r.orientation.avoidance.toFixed(2)} closeness=${r.closeness.toFixed(2)} interactions=${r.interactions}`);
+      const now = Date.now();
+      for (const stored of Object.values(rels)) {
+        const r = evolveRelation(stored, now);
+        lines.push(`- ${r.partnerId} [${r.label}] model=${r.model} anxiety=${r.orientation.anxiety.toFixed(2)} avoidance=${r.orientation.avoidance.toFixed(2)} closeness=${r.closeness.toFixed(2)} trust=${r.trust.toFixed(2)} strain=${r.strain.toFixed(2)} interactions=${r.interactions}`);
       }
       if (Object.keys(rels).length === 0) lines.push('(No partners declared yet.)');
       return ok(lines.join('\n'));
@@ -546,8 +549,9 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
       };
     } else if (action === 'event') {
       if (!isRelationalEvent(params.event)) {
-        return fail('event must be one of: support, presence, conflict, rejection, disclosure, affection. Report only an event that actually happened.');
+        return fail(`event must be one of: ${RELATION_EVENTS.join(', ')}. Report only an event that actually happened.`);
       }
+      if (params.intensity !== undefined && !validIntensity(params.intensity)) return fail('intensity must be greater than 0 and at most 1.');
       input = {
         kind: 'relationEvent', partnerId, type: params.event,
         ...(params.intensity !== undefined ? { intensity: Number(params.intensity) } : {}),
@@ -562,6 +566,9 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
     // affect reports. It never writes core state directly.
     return store.withAgentLock(agentId, async () => {
       const st = await store.get(agentId);
+      const known = Object.hasOwn(st.bridge.relations, partnerId);
+      if (!known && (action === 'select' || action === 'remove')) return fail('Unknown partnerId.');
+      if (!known && Object.keys(st.bridge.relations).length >= MAX_PARTNERS) return fail('Partner limit reached.');
       const now = Date.now();
       const outcome = applyTurn(st, getConfig(), now, [input]);
       await store.set(agentId, outcome.state);
@@ -571,6 +578,38 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
         : action === 'select' ? `Now speaking with ${partnerId}.`
         : `Forgot partner ${partnerId}.`;
       return ok(summary);
+    });
+  }
+
+  function validIntensity(value: unknown): value is number {
+    return typeof value === 'number' && value > 0 && value <= 1;
+  }
+
+  async function reportAppraisal(agentId: string, params: Record<string, unknown>): Promise<ToolResult> {
+    const appraisal = readAppraisal(params);
+    if (!appraisal) return fail('Supply goalImpact (-1..1), relevance, certainty and control (0..1). Optional agency and unexpectedness must be valid.');
+    const unrelated = ['deltas', 'action', 'label', 'model', 'anxiety', 'avoidance', 'level', 'strategy', 'strength'];
+    if (unrelated.some(key => params[key] !== undefined)) {
+      return fail('An appraisal accepts only appraisal dimensions and optionally partnerId, event and intensity.');
+    }
+    let input: PsycheInput = { kind: 'appraisal', appraisal };
+    if (params.event !== undefined || params.partnerId !== undefined || params.intensity !== undefined) {
+      const partnerId = sanitizePartnerId(params.partnerId);
+      const intensity = params.intensity === undefined ? 1 : params.intensity;
+      if (!partnerId || !isRelationalEvent(params.event) || !validIntensity(intensity)) {
+        return fail('A social appraisal needs a valid partnerId and event. Optional intensity must be in (0,1].');
+      }
+      input = { kind: 'relationEvent', partnerId, type: params.event, intensity, appraisal };
+    }
+    return store.withAgentLock(agentId, async () => {
+      const st = await store.get(agentId);
+      if (input.kind === 'relationEvent' && !Object.hasOwn(st.bridge.relations, input.partnerId)
+          && Object.keys(st.bridge.relations).length >= MAX_PARTNERS) return fail('Partner limit reached.');
+      const outcome = applyTurn(st, getConfig(), Date.now(), [input]);
+      await store.set(agentId, outcome.state);
+      deps.traces?.record(agentId, 'report', outcome);
+      const social = input.kind === 'relationEvent' ? ' Relationship event included.' : '';
+      return ok(`Appraisal recorded. ${outcome.output.core.applied} affect impulse(s) applied.${social} Do not report this event again.`);
     });
   }
 
@@ -605,7 +644,13 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
     parameters: {
       type: 'object',
       properties: {
-        kind: { type: 'string', enum: ['affect', 'stress', 'regulation', 'relation'] },
+        kind: { type: 'string', enum: ['appraisal', 'affect', 'stress', 'regulation', 'relation'] },
+        goalImpact: { type: 'number', minimum: -1, maximum: 1, description: 'How strongly the event blocks (-) or advances (+) a goal.' },
+        relevance: { type: 'number', minimum: 0, maximum: 1, description: 'Importance of that goal in this situation.' },
+        certainty: { type: 'number', minimum: 0, maximum: 1, description: 'How settled the outcome is.' },
+        control: { type: 'number', minimum: 0, maximum: 1, description: 'How much you can influence the outcome.' },
+        agency: { type: 'string', enum: AGENCIES, description: 'Perceived responsibility. Default unknown.' },
+        unexpectedness: { type: 'number', minimum: 0, maximum: 1 },
         deltas: { type: 'object', additionalProperties: false, maxProperties: 3, properties: emotionSchema },
         level: { type: 'number', minimum: 0, maximum: 1 },
         strategy: { type: 'string', enum: ['reappraisal', 'suppression'] },
@@ -616,8 +661,8 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
         model: { type: 'string', enum: ['communal', 'authority', 'equality', 'market'] },
         anxiety: { type: 'number', minimum: 0, maximum: 1 },
         avoidance: { type: 'number', minimum: 0, maximum: 1 },
-        event: { type: 'string', enum: ['support', 'presence', 'conflict', 'rejection', 'disclosure', 'affection'] },
-        intensity: { type: 'number', minimum: 0, maximum: 1 },
+        event: { type: 'string', enum: RELATION_EVENTS },
+        intensity: { type: 'number', exclusiveMinimum: 0, maximum: 1 },
       },
       required: ['kind'],
       additionalProperties: false,
@@ -627,11 +672,15 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
         const agentId = authorizedAgentId();
         if (!agentId) return fail(NOT_WHITELISTED);
         const kind = String(params.kind ?? '');
+        if (kind === 'appraisal') return await reportAppraisal(agentId, params);
+        if (['goalImpact', 'relevance', 'certainty', 'control', 'agency', 'unexpectedness'].some(key => params[key] !== undefined)) {
+          return fail('Use kind="appraisal" for event dimensions. For a social appraisal include partnerId and event without action.');
+        }
         if (kind === 'affect') return await reportAffect(agentId, params);
         if (kind === 'stress') return await reportStress(agentId, params);
         if (kind === 'regulation') return await reportRegulation(agentId, params);
         if (kind === 'relation') return await reportRelation(agentId, params);
-        return fail('kind must be "affect", "stress", "regulation" or "relation". Example: { kind: "affect", deltas: { joy: 0.3 } }. No change was made.');
+        return fail('kind must be "appraisal", "affect", "stress", "regulation" or "relation". No change was made.');
       } catch (error) {
         return fail(`Report failed: ${errText(error)}`);
       }

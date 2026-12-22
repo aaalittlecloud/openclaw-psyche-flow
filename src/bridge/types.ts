@@ -11,6 +11,7 @@
  * priors, not claims about an AI.
  */
 import type { EmotionId, CoreOutput } from '../core/index.js';
+import type { Appraisal } from './appraisal.js';
 import type { RelationalModel, RelationalEventType, RelationalState, RelationalExpression } from './relation.js';
 
 export type { RelationalModel, RelationalEventType, RelationalState, RelationalExpression };
@@ -128,6 +129,8 @@ export interface RelationEventInput {
   kind: 'relationEvent';
   partnerId: string;
   type: RelationalEventType;
+  /** Replaces the event's default emotional reading, never added twice. */
+  appraisal?: Appraisal;
   /** 0..1, default 1. Strength of this relational cue. */
   intensity?: number;
 }
@@ -145,6 +148,7 @@ export interface RelationRemoveInput {
 }
 
 export type PsycheInput =
+  | { kind: 'appraisal'; appraisal: Appraisal }
   | AffectDeltaInput
   | ZeitgeberInput
   | SleepStateInput

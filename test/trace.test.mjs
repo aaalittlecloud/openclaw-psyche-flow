@@ -72,6 +72,7 @@ test('demo trajectories reproduce after JSON round-trip with effective events an
 
 test('rejects wrong formats, missing clocks and mismatches in runtime or gated events', () => {
   assert.throws(() => parseTrace('{}'), /format/);
+  assert.throws(() => parseTrace('{"format":"psyche-flow/3.7/trace-1"}'), /3.7 viewer/);
   const a = demo();
   delete a.frames[2].input.now;
   assert.throws(() => verifyTrace(a), /Frame 3/);

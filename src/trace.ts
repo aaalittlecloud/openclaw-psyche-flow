@@ -4,8 +4,11 @@
  */
 import { advance, type AdvanceInput, type AdvanceResult } from './bridge/facade.js';
 
-export const TRACE_FORMAT = 'psyche-flow/3.7/trace-1';
+export const TRACE_FORMAT = 'psyche-flow/4.0/trace-2';
 export const MAX_FRAMES = 64;
+// The recorder stays bounded at 64. Offline experiments can cover a longer
+// time horizon, e.g. 180 pairs of wake/sleep intervals plus a seed frame.
+export const MAX_REPLAY_FRAMES = 512;
 export const MAX_TRACE_BYTES = 8 * 1024 * 1024;
 export type TraceSource = 'prompt' | 'report' | 'output';
 export interface TraceFrame {
@@ -44,11 +47,14 @@ export function discontinuity(previous: AdvanceResult, next: AdvanceInput): stri
 
 /** Recompute forward, starting from the retained head or an explicit checkpoint. */
 export function verifyTrace(archive: TraceArchive): AdvanceResult[] {
+  if (String(archive?.format) === 'psyche-flow/3.7/trace-1') {
+    throw new Error('Use the PsycheFlow 3.7 viewer for this legacy trace. Relationship dynamics changed in 4.0.');
+  }
   if (
     archive?.format !== TRACE_FORMAT ||
     !Array.isArray(archive.frames) ||
     !archive.frames.length ||
-    archive.frames.length > MAX_FRAMES
+    archive.frames.length > MAX_REPLAY_FRAMES
   ) {
     throw new Error('Invalid trace format or frame count');
   }

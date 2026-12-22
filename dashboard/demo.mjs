@@ -17,13 +17,37 @@ export function demo(profile = 'balanced') {
     const affect = (deltas, source = 'self') => ({ kind: 'affectDelta', at: now, deltas, source });
     const events = {
       0: [{ kind: 'relationDefine', partnerId, model: 'communal', anxiety: 0.45, avoidance: 0.15 }],
-      2: [affect({ anticipation: 0.45, joy: 0.22 })],
+      2: [
+        {
+          kind: 'appraisal',
+          appraisal: {
+            relevance: 0.9,
+            goalImpact: 0.8,
+            certainty: 0.35,
+            control: 0.7,
+            agency: 'self',
+            unexpectedness: 0.1,
+          },
+        },
+      ],
       5: [social('disclosure')],
       7: [affect({ surprise: 0.6, joy: 0.45 }, 'cron'), affect({ anticipation: 0.03 }, 'host')],
       9: [{ kind: 'output', runId: '', text: 380, voice: 0, sticker: 1, media: 0 }],
       12: [social('conflict', 0.9)],
       13: [{ kind: 'stressDose', at: now, level: 0.72, source: 'self' }],
-      14: [affect({ anger: 0.54, sadness: 0.36 })],
+      14: [
+        {
+          kind: 'appraisal',
+          appraisal: {
+            relevance: 0.95,
+            goalImpact: -0.85,
+            certainty: 0.91,
+            control: 0.43,
+            agency: 'other',
+            unexpectedness: 0.15,
+          },
+        },
+      ],
       15: [affect({ sadness: 0.3, anger: 0.26 })],
       17: [{ kind: 'regulation', strategy: 'reappraisal', strength: 0.65 }],
       19: [social('support')],
@@ -59,6 +83,77 @@ export function demo(profile = 'balanced') {
           : 'report';
     const expected = advance(input);
     frames.push({ source, input, expected });
+    ({ core, runtime } = expected);
+  }
+  return { format: TRACE_FORMAT, frames };
+}
+
+// A matched 180-day comparison: same partner, breach, apology, silence and
+// final appraisal. Only the evidence of follow-through differs. Equal numbers
+// of contacts prevent inactivity alone from explaining the difference.
+export function relationshipDemo(profile = 'balanced', repair = true) {
+  const start = Date.UTC(2026, 0, 1, 23);
+  const config = coreConfigFor(profile);
+  let core = { ...initialState(config, start), S: 60 };
+  let runtime = emptyBridgeRuntime(start);
+  const frames = [];
+  const partnerId = 'P01';
+  const social = (type) => ({ kind: 'relationEvent', partnerId, type, intensity: 1 });
+  const schedule = {
+    0: { kind: 'relationDefine', partnerId, model: 'communal', anxiety: 0.25 },
+    1: social('disclosure'),
+    2: social('support'),
+    3: social('followThrough'),
+    4: social('disclosure'),
+    5: social('affection'),
+    6: social('followThrough'),
+    7: social('disclosure'),
+    8: social('affection'),
+    9: social('followThrough'),
+    10: {
+      ...social('breach'),
+      appraisal: {
+        relevance: 0.95,
+        goalImpact: -0.85,
+        certainty: 1,
+        control: 0.2,
+        agency: 'other',
+        unexpectedness: 0.7,
+      },
+    },
+    11: social('apology'),
+    17: social('support'),
+    18: social('disclosure'),
+    60: {
+      ...social('conflict'),
+      appraisal: {
+        relevance: 0.7,
+        goalImpact: -0.6,
+        certainty: 0.45,
+        control: 0.3,
+        agency: 'unknown',
+        unexpectedness: 0.2,
+      },
+    },
+  };
+  for (let i = 12; i <= 16; i++) schedule[i] = social(repair ? 'followThrough' : 'presence');
+  // Each plan governs the interval that just elapsed. Observe at 07:00
+  // after eight hours asleep, then at 23:00 after sixteen hours awake.
+  for (let i = 0; i <= 360; i++) {
+    const slept = i % 2 === 1;
+    const now = start + (Math.floor(i / 2) * 24 + (slept ? 8 : 0)) * 3_600_000;
+    const inputs = i % 6 === 0 && schedule[i / 6] ? [schedule[i / 6]] : [];
+    const input = {
+      core,
+      runtime,
+      config,
+      now,
+      localHour: slept ? 7 : 23,
+      inputs,
+      plan: slept ? activityPlan('sleep', 1) : null,
+    };
+    const expected = advance(input);
+    frames.push({ source: inputs.length ? 'report' : 'prompt', input, expected });
     ({ core, runtime } = expected);
   }
   return { format: TRACE_FORMAT, frames };

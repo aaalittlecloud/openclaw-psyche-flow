@@ -14,6 +14,7 @@ import type { Diagnostics } from './diagnostics.js';
 import { verifyTrace, type TraceFrame } from './trace.js';
 import { exportTrace, type TraceStore } from './trace-store.js';
 import type { AgentState } from './types.js';
+import type { RelationalExpression } from './bridge/index.js';
 
 export interface CommandStore {
   get(agentId: string): Promise<AgentState>;
@@ -47,6 +48,7 @@ const HELP = [
 ].join('\n');
 
 interface Snapshot {
+  relationship: RelationalExpression | null;
   cfg: ResolvedConfig;
   load: number;
   intensities: Record<string, number>;
@@ -66,6 +68,7 @@ function snapshot(state: AgentState, config: ResolvedConfig, now: number): Snaps
     cfg: outcome.cfg, intensities: out.intensities, logits: out.state.logits, slow: out.state.slow,
     sleepiness: outcome.output.displaySleepiness, S: out.state.S, friction: out.state.friction,
     act: outcome.activity, load: outcome.state.bridge.load,
+    relationship: outcome.output.relation,
   };
 }
 const whitelistLabel = (c: ResolvedConfig): string =>
@@ -116,6 +119,9 @@ function renderVerbose(state: AgentState, config: ResolvedConfig, now: number): 
     `  displayed: ${s.sleepiness.toFixed(2)}/100 · homeostatic S: ${s.S.toFixed(2)} · circadian included`,
     '',
     `Friction: ${s.friction.toFixed(2)}/100`,
+    ...(s.relationship ? [
+      `Active relationship: closeness ${s.relationship.closeness.toFixed(3)} · learned trust ${s.relationship.trust.toFixed(3)} · strain ${s.relationship.strain.toFixed(3)}`,
+    ] : []),
     '',
     'Activity:',
     `  now: ${s.act.kind === 'item' ? formatItem(s.act.item) : 'no scheduled activity at this time'}`,

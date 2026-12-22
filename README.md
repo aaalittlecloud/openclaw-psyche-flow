@@ -7,7 +7,7 @@ the agent itself through model tools. A zero-dependency scientific core owns the
 bridge is the only input path; rendering consumes a single frozen snapshot. There is no second set of
 mathematics in the host layer.
 
-> **Version 3.7.0 · state schema v4.** Eight independent Plutchik intensities on a Russell
+> **Version 4.0.0 · state schema v4.** Eight independent Plutchik intensities on a Russell
 > valence–arousal plane, biphasic decay, two-process sleep, mood drift and Big Five personality. Every
 > change flows through one `advance()` facade and exactly one core `step()`.
 
@@ -55,7 +55,7 @@ From source, install the **packed artifact** (`--link .` fails at sidecar startu
 
 ```bash
 npm install && npm run build && npm pack
-openclaw plugins install npm-pack:./openclaw-psyche-flow-3.7.0.tgz --force --accept-capabilities
+openclaw plugins install npm-pack:./openclaw-psyche-flow-4.0.0.tgz --force --accept-capabilities
 openclaw plugins enable psyche-flow
 ```
 
@@ -90,10 +90,25 @@ optional — see the [detailed reference](docs/REFERENCE.md#1-configuration).
 
 Diagnostics and traces stay out of model prompts.
 
-## Trace and replay · 3.7.0
+## Appraisal and evolving relationships
+
+Use `psyche_report(kind=appraisal)` for a new event. Report goal impact, relevance, certainty and
+control, optionally agency and unexpectedness. Add both `partnerId` and `event` to evaluate a
+social event against prior experience and update that relationship in one call. **Report each
+episode once.** Skip the separate affect and relationship reports for that episode.
+
+```json
+{"kind":"appraisal","goalImpact":-0.6,"relevance":0.7,"certainty":0.45,"control":0.3,"agency":"unknown","partnerId":"P01","event":"conflict"}
+```
+
+Switch between the matched 180-day examples at the final disagreement. Sliders recompute a single
+frame while keeping history fixed. Existing v4 states migrate on read. Use the 3.7 viewer for
+3.7 archives. See the [model notes](docs/REFERENCE.md#7-appraisal-and-relationships).
+
+## Trace and replay · 4.0.0
 
 Run `npm run build` and open `dist/psyche-flow.html` in a browser. This standalone, Chinese-language
-viewer works offline. Start with the 24-hour demo and switch profiles to compare responses to
+viewer works offline. Start with the matched 180-day histories or the 24-hour demo and switch profiles to compare responses to
 identical events. Select a frame to inspect inputs, effective core events and state changes.
 
 To record new transitions, set `plugins.entries.psyche-flow.config.traceEnabled` to `true` in
@@ -115,7 +130,7 @@ parameters and relational dynamics. Keep them private. See [replay semantics](do
 
 | Tool | Purpose |
 | --- | --- |
-| `psyche_report` | One entry for self-reports: `kind=affect` (≤3 emotion deltas), `stress` (opt-in level 0..1), `regulation` (reappraisal/suppression), `relation` (define/event/select/query/remove). Call only for what actually happened. |
+| `psyche_report` | One entry for self-reports: `kind=appraisal` (event dimensions), `affect` (≤3 emotion deltas), `stress` (opt-in level 0..1), `regulation` (reappraisal/suppression), `relation` (define/event/select/query/remove). Call only for what actually happened. |
 | `psyche_schedule` | `action=query/add/update/remove` — weekly or one-off schedule with an observable activity `kind`. |
 | `psyche_event` | `action=query/add/update/remove` — cron events that fire at most once per matching minute. |
 | `psyche_config` | `action=query/set` — inspect or change safe settings; `scope=global` writes new-agent defaults. |

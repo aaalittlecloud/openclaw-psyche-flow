@@ -176,6 +176,7 @@ linguistic style matching is deliberately absent (Niederhoffer & Pennebaker 2002
 
 | Kind | Payload | Role |
 | --- | --- | --- |
+| `appraisal` | Structured event dimensions | Derive candidate deltas. A social appraisal travels on the `relationEvent` input. |
 | `affectDelta` | discrete deltas + `source` | Lossless path for affect reports and cron. |
 | `zeitgeber` | `light`/`exercise`/`meal`/`social`, intensity | Entraining cues only; phase and masking are separate channels. |
 | `sleepState` | `asleep`/`awake` | Selects Process-S mode. |
@@ -276,7 +277,7 @@ The recorder retains up to 64 frames or 8 MiB per agent, for the 16 most recentl
 Reloading the plugin clears all windows. Resetting the dynamic core or one of its subsystems
 clears that agent's window. Settings and schedule edits appear through the next effective input.
 
-The `psyche-flow/3.7/trace-1` format captures the resolved input after cron sampling, including
+The `psyche-flow/4.0/trace-2` format captures the resolved input after cron sampling, including
 the clock, activity plan, output rates, stress switch and numeric model parameters. Replay runs
 `advance()` from the oldest retained state, feeds each result into the next step and compares
 effective events, state, runtime and read-out with an absolute numeric tolerance of 1e-10.
@@ -293,6 +294,32 @@ The trace contains no message bodies, raw run ids, partner labels, schedule text
 Aliases are scoped to an agent's in-memory window. A first contact may include an explicit definition
 to preserve the relationship model inferred before redaction. Local exports retain numerical traits,
 relationship history, event types, output counts and timestamps. Only export on a trusted machine.
+
+---
+
+## 7. Appraisal and relationships
+
+The model reports goal impact (−1 to 1), relevance, outcome certainty and perceived control
+(0 to 1). Optional responsibility defaults to unknown and unexpectedness to zero. The bridge
+combines these dimensions into simultaneous candidates before the existing discount, support,
+personality, coupling and cap stages. The directions draw on [Smith and Ellsworth](https://pubmed.ncbi.nlm.nih.gov/3886875/)
+and [Yeo and Ong](https://doi.org/10.1037/bul0000452). A reported appraisal replaces a
+relationship event's default affect pulse. Personality acts through existing core parameters.
+
+Per-partner learned trust starts at 0.5, separate from the transient trust emotion. Strain
+starts at zero. A broken commitment (`breach`) reduces reliability. Disagreement alone does
+not. An `apology` eases strain once per rupture. A kept commitment (`followThrough`) gradually
+rebuilds trust. This distinction is an engineering choice informed by [trust repair experiments](https://doi.org/10.1016/j.obhdp.2006.05.005)
+and [apology research](https://doi.org/10.3724/SP.J.1042.2017.01103).
+Support, disclosure and affection grow closeness with diminishing returns, inspired by
+[interpersonal responsiveness research](https://pubmed.ncbi.nlm.nih.gov/9599440/).
+Strain halves in 14 days. After 14 days of inactivity, closeness above 0.25 halves its excess
+every 120 days. Silence leaves learned trust unchanged. [Longitudinal findings](https://www.psy.ox.ac.uk/publication/303578)
+suggest contact matters differently across relationship types. All timescales and weights
+are simulation choices. See [equations and comparisons in Chinese](APPRAISAL.zh-CN.md).
+
+Use the 3.7 viewer for earlier archives. Version 4.0 records appraisal candidates and
+updated relationships, so replaying those archives with the new algorithm would be misleading.
 
 ---
 

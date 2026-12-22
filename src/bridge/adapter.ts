@@ -23,6 +23,7 @@ import {
 } from './relation.js';
 import { outputDosesOf, DEFAULT_OUTPUT_RATES } from '../output-rates.js';
 import type { OutputRateSet } from '../types.js';
+import { evaluate, type Evaluation } from './appraisal.js';
 import type {
   PsycheInput, AffectDeltaInput, ZeitgeberInput,
   SleepStateInput, DoseInput, OutputInput, RegulationInput, ZeitgeberType,
@@ -143,6 +144,7 @@ export interface AdaptContext {
 }
 
 export interface AdaptResult {
+  evaluations: Evaluation[];
   /** The single CoreEvent[] batch to hand to core.step(). */
   events: CoreEvent[];
   /** Bridge runtime AFTER this turn (phase, de-dup records, relational states). */
@@ -195,6 +197,7 @@ export function adapt(
     } else if (raw.kind === 'relationEvent') {
       relOps.push({
         op: 'event', partnerId: raw.partnerId, eventType: raw.type, intensity: raw.intensity,
+        appraisal: raw.appraisal,
       });
     } else if (raw.kind === 'relationSelect') {
       relOps.push({ op: 'select', partnerId: raw.partnerId });
@@ -203,6 +206,7 @@ export function adapt(
     }
   }
   const rel = gateRelations(relOps, base.relations ?? {}, base.activePartnerId ?? null, now);
+  const evaluations = [...rel.evaluations];
 
   // Support availability tops up on a cue and decays; it buffers negative
   // pulses now and later, never lifting mood by itself.
@@ -275,6 +279,10 @@ export function adapt(
   for (const raw of list) {
     if (raw && asAffectDelta(raw)) {
       addAffect(cleanDeltas(raw.deltas), Number.isFinite(raw.at) ? raw.at : now, raw.source);
+    } else if (raw?.kind === 'appraisal') {
+      const evaluation = evaluate(raw.appraisal);
+      evaluations.push(evaluation);
+      addAffect(evaluation.deltas, now, 'self');
     }
   }
   addAffect(rel.deltas, now, 'relation');
@@ -324,6 +332,7 @@ export function adapt(
 
   return {
     events,
+    evaluations,
     runtime: {
       version: 4,
       load, loadAt,

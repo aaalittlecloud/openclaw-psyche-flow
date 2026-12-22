@@ -1,6 +1,7 @@
 import { EMOTION_IDS } from '../src/core/index.ts';
 import { verifyTrace, withoutInputs, MAX_TRACE_BYTES } from '../src/trace.ts';
-import { demo } from './demo.mjs';
+import { advance } from '../src/bridge/index.ts';
+import { demo, relationshipDemo } from './demo.mjs';
 
 const $ = (id) => document.getElementById(id);
 const text = (id, value) => {
@@ -10,6 +11,10 @@ const names = ['喜悦', '信任', '恐惧', '惊讶', '悲伤', '厌恶', '愤�
 const colors = ['#ffcf68', '#65e4c4', '#bd9aff', '#ff9ed5', '#72adff', '#b9cf77', '#ff806e', '#63d4ff'];
 const labels = Object.fromEntries(EMOTION_IDS.map((id, i) => [id, names[i]]));
 const words = {
+  appraisal: '认知评价',
+  breach: '失约',
+  apology: '道歉',
+  followThrough: '履约',
   prompt: '提示构建',
   report: '模型上报',
   output: '输出结算',
@@ -61,6 +66,10 @@ function describe(item) {
       return word(item.source) + ' / ' + deltas(item.deltas);
     case 'affectSet':
       return deltas(item.deltas);
+    case 'appraisal':
+      return (
+        '目标影响 ' + signed(item.appraisal.goalImpact) + ' · 重要性 ' + num(item.appraisal.relevance, 2)
+      );
     case 'relationEvent':
       return word(item.type) + ' × ' + num(item.intensity ?? 1, 2);
     case 'regulation':
@@ -102,7 +111,9 @@ function setupSeries() {
         : [
             ['累积压力', (r) => r.runtime.load],
             ['支持缓冲', (r) => r.runtime.supportBuffer],
-            ['当前对象亲密度', (r) => r.output.relation?.closeness],
+            ['亲密度', (r) => r.output.relation?.closeness],
+            ['关系信任', (r) => r.output.relation?.trust],
+            ['紧张度', (r) => r.output.relation?.strain],
           ];
   limit = mode === 1 ? 100 : frames.every((r) => series.every(([, get]) => (get(r) ?? 0) <= 0.5)) ? 0.5 : 1;
   hidden.clear();
@@ -160,7 +171,9 @@ function draw() {
       '" y="' +
       (h - 5) +
       '">' +
-      clock(archive.frames[i]) +
+      (framesSpan() > 86400000
+        ? 'D' + Math.floor((archive.frames[i].input.now - archive.frames[0].input.now) / 86400000)
+        : clock(archive.frames[i])) +
       '</text>';
   }
   archive.frames.forEach((f, i) => {
@@ -178,7 +191,7 @@ function draw() {
     frames.forEach((r, i) => {
       const v = get(r),
         id = r.output.relation?.partnerId;
-      if (archive.frames[i].checkpoint || ($('mode').selectedIndex === 2 && j === 2 && id !== partner))
+      if (archive.frames[i].checkpoint || ($('mode').selectedIndex === 2 && j >= 2 && id !== partner))
         pen = false;
       partner = id;
       if (!Number.isFinite(v)) {
@@ -255,6 +268,87 @@ function drawPlane() {
     '</b></span>';
 }
 
+function framesSpan() {
+  return archive.frames.at(-1).input.now - archive.frames[0].input.now;
+}
+
+function renderAppraisal(frame, original) {
+  const pos = frame.input.inputs.findIndex((item) => item.appraisal);
+  const item = frame.input.inputs[pos];
+  const dimensions = item?.appraisal;
+  $('assessment').hidden = !dimensions;
+  if (!dimensions) return;
+  const candidate = { ...dimensions };
+  const compare = () => {
+    const inputs = frame.input.inputs.map((entry, i) =>
+      i === pos ? { ...entry, appraisal: candidate } : entry,
+    );
+    const trial = advance({ ...frame.input, inputs });
+    const before = original.output.core.intensities,
+      after = trial.output.core.intensities;
+    const chips = EMOTION_IDS.map((id, i) => [names[i], before[id], after[id]]);
+    if (original.output.relation && trial.output.relation) {
+      for (const [key, label] of [
+        ['trust', '关系信任'],
+        ['strain', '紧张度'],
+        ['closeness', '亲密度'],
+      ]) {
+        chips.push([label, original.output.relation[key], trial.output.relation[key]]);
+      }
+    }
+    $('trial').replaceChildren();
+    for (const [label, actual, altered] of chips) {
+      const box = document.createElement('span');
+      box.textContent = label + ' ' + num(actual) + ' → ' + num(altered);
+      if (Math.abs(actual - altered) >= 0.0005) box.className = altered > actual ? 'pos' : 'neg';
+      $('trial').append(box);
+    }
+  };
+  $('sliders').replaceChildren();
+  for (const [key, title] of [
+    ['goalImpact', '目标影响'],
+    ['relevance', '重要性'],
+    ['certainty', '确定性'],
+    ['control', '可控性'],
+    ['unexpectedness', '意外程度'],
+    ['agency', '责任归属'],
+  ]) {
+    const label = document.createElement('label');
+    label.textContent = title;
+    const choice = key === 'agency';
+    const field = document.createElement(choice ? 'select' : 'input');
+    const value = document.createElement('output');
+    if (choice) {
+      for (const [k, v] of Object.entries({
+        self: '自己',
+        other: '他人',
+        circumstance: '环境',
+        unknown: '不明确',
+      }))
+        field.add(new Option(v, k));
+    } else {
+      field.type = 'range';
+      field.step = '0.01';
+      field.min = key === 'goalImpact' ? '-1' : '0';
+      field.max = '1';
+      value.textContent = num(candidate[key], 2);
+      label.append(value);
+    }
+    field.name = key;
+    field.value = candidate[key];
+    field.oninput = () => {
+      stop();
+      candidate[key] = choice ? field.value : Number(field.value);
+      if (!choice) value.textContent = num(candidate[key], 2);
+      compare();
+    };
+    label.append(field);
+    $('sliders').append(label);
+  }
+  $('restore').onclick = () => renderAppraisal(frame, original);
+  compare();
+}
+
 function render(keepControl = false) {
   const f = archive.frames[index],
     { input } = f,
@@ -274,6 +368,8 @@ function render(keepControl = false) {
   $('prev').disabled = index === 0;
   $('next').disabled = index === frames.length - 1;
   text('count', pad(index + 1) + ' / ' + pad(frames.length));
+  $('jumpEvent').value = String(index);
+  if ($('jumpEvent').selectedIndex === -1) $('jumpEvent').selectedIndex = 0;
   text('index', 'FRAME ' + pad(index + 1) + '   /   ' + word(f.source) + (f.checkpoint ? ' · 重新起算' : ''));
   text(
     'event',
@@ -322,6 +418,8 @@ function render(keepControl = false) {
     b = r.runtime,
     partner = b.activePartnerId ?? a.activePartnerId;
   const metrics = [
+    ['关系信任', a.relations[partner]?.trust, b.relations[partner]?.trust],
+    ['紧张度', a.relations[partner]?.strain, b.relations[partner]?.strain],
     ['睡眠压力 S', input.core.S, r.core.S, 1],
     ['烦躁', input.core.friction, r.core.friction, 1],
     ['心境漂移', input.core.drift, r.core.drift],
@@ -366,6 +464,14 @@ function render(keepControl = false) {
           : ' · 无当前对象'),
     ],
   ];
+  for (const item of r.evaluations) {
+    const title = item.basis === 'reported' ? '显式评价' : '事件默认评价';
+    path.splice(2, 0, [
+      title + ' · 威胁增益 ×' + num(item.threatGain, 2),
+      deltas(item.deltas) || '无情绪候选',
+    ]);
+  }
+  if (!keepControl) renderAppraisal(f, r);
   $('path').replaceChildren();
   for (const [title, value] of path) {
     const div = document.createElement('div');
@@ -425,14 +531,45 @@ function load(data, imported = false) {
       : '24 小时模拟 · 切换人格参数，比较同一组事件下的轨迹',
   );
   text('match', '✓　' + frames.length + ' / ' + frames.length + ' 帧重算一致');
+  const long = !imported && $('scenario').value !== 'day';
+  if (long)
+    text(
+      'description',
+      '每日 8 小时睡眠 · 第 30 天失约，第 33 天道歉，第 54 天后暂停接触，第 180 天再遇分歧。',
+    );
+  $('jumpEvent').replaceChildren(new Option('跳至事件', ''));
+  data.frames.forEach((frame, i) => {
+    if (!frame.input.inputs.length) return;
+    const time =
+      framesSpan() > 86400000
+        ? 'D' + Math.floor((frame.input.now - data.frames[0].input.now) / 86400000)
+        : clock(frame);
+    $('jumpEvent').add(new Option(time + ' · ' + describe(frame.input.inputs[0]).slice(0, 36), String(i)));
+  });
+  $('jumpEvent').disabled = $('jumpEvent').options.length === 1;
+  $('mode').selectedIndex = long ? 2 : 0;
   setupSeries();
-  jump(imported ? frames.length - 1 : 14);
+  jump(imported ? frames.length - 1 : long ? 60 : 14);
 }
 $('omit').onchange = () => {
   stop();
   render(true);
 };
-$('profile').onchange = () => load(demo($('profile').value));
+function switchDemo() {
+  const profile = $('profile').value || 'balanced';
+  const scenario = $('scenario').value || 'repair';
+  $('scenario').value = scenario;
+  $('profile').value = profile;
+  const preserve = frames?.length === 361 && scenario !== 'day';
+  const prev = index;
+  load(scenario === 'day' ? demo(profile) : relationshipDemo(profile, scenario === 'repair'));
+  if (preserve) jump(prev);
+}
+$('profile').onchange = switchDemo;
+$('scenario').onchange = switchDemo;
+$('jumpEvent').onchange = (e) => {
+  if (e.target.value !== '') jump(Number(e.target.value));
+};
 $('mode').onchange = () => {
   setupSeries();
   draw();
@@ -469,6 +606,12 @@ $('file').onchange = async (e) => {
     if (file.size > MAX_TRACE_BYTES) throw new Error('文件超过 8 MiB');
     const data = JSON.parse(await file.text());
     load(data, true);
+    if (!$('scenario').querySelector('[disabled]')) {
+      const option = new Option('本地轨迹', '');
+      option.disabled = true;
+      $('scenario').add(option);
+    }
+    $('scenario').value = '';
     $('profile').value = '';
     if (!$('profile').querySelector('[disabled]')) $('profile').add(new Option('本地记录', '', false, true));
     $('profile').selectedOptions[0].disabled = true;
@@ -487,5 +630,5 @@ $('download').onclick = () => {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
-load(demo());
+switchDemo();
 new ResizeObserver(draw).observe($('plot'));

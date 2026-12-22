@@ -10,6 +10,7 @@ import {
   type CoreState, type CoreConfig, type CoreOutput, type CoreEvent,
 } from '../core/index.js';
 import { adapt, type AdaptContext } from './adapter.js';
+import type { Evaluation } from './appraisal.js';
 import { DEFAULT_STIMULATION_FACTOR, type ActivityPlan } from './activity.js';
 import type { OutputRateSet } from '../types.js';
 import type { BridgeRuntimeState, BridgeOutput, PsycheInput } from './types.js';
@@ -43,6 +44,8 @@ export interface AdvanceInput {
 }
 
 export interface AdvanceResult {
+  /** Pre-gate appraisal candidates, for reproducible attribution. */
+  evaluations: Evaluation[];
   /** Actual post-gate events passed to step, including the local clock. */
   events: CoreEvent[];
   /** New core state to persist. */
@@ -170,5 +173,5 @@ export function advance(input: AdvanceInput): AdvanceResult {
     relation: adapted.relation,
   });
 
-  return { core: coreOut.state, runtime: adapted.runtime, output, events: effective };
+  return { core: coreOut.state, runtime: adapted.runtime, output, events: effective, evaluations: adapted.evaluations };
 }
