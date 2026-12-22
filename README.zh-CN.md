@@ -94,11 +94,11 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 
 ### 真实模型的长期对话实验
 
-在源码仓库运行 `npm run experiment`，打开本地生成的 `reports/trust.html`，可离线对照 DeepSeek Flash 在 180 个模拟日里的 640 次有效生成。实验采用虚构搭档与预设事件，保留模型逐轮回复。读数换算在新情节中总体误差最低，但在失约时明显偏高，因此保留插件默认参数。[查看随包发布的研究摘要](docs/EXPERIMENTS.zh-CN.md)；完整脚本与逐轮观测只在源码仓库中提供。
+在源码仓库运行 `npm run experiment`，打开本地生成的 `reports/trust.html`，可离线对照 DeepSeek Flash 在 180 个模拟日里的 640 次有效生成。实验采用虚构搭档与预设事件，保留模型逐轮回复。读数换算在新情节中总体误差最低，但在失约时明显偏高，因此保留插件默认参数。[查看中文研究摘要](https://github.com/aaalittlecloud/openclaw-psyche-flow/blob/main/docs/EXPERIMENTS.zh-CN.md)；完整脚本与逐轮观测只在源码仓库中提供。
 
 ## 状态追踪与回放 · 4.0.0
 
-运行 `npm run build` 后，用浏览器打开 `dist/psyche-flow.html`，无需启动服务器。先试试两条 180 天关系轨迹或 24 小时演示，切换人格参数，观察同一组事件产生的不同轨迹。点选任意一帧，可以对照原始输入、门控后送入内核的事件和计算结果。
+在源码仓库运行 `npm run build`，会生成两个无需服务器的离线面板：`showcase/psyche-flow.zh-CN.html`（中文）和 `showcase/psyche-flow.en.html`（英文）。打开[中文面板](https://github.com/aaalittlecloud/openclaw-psyche-flow/blob/main/showcase/psyche-flow.zh-CN.html)，先试试两条 180 天关系轨迹或 24 小时演示，切换人格参数，观察同一组事件产生的不同轨迹。点选任意一帧，可以对照原始输入、门控后送入内核的事件和计算结果。
 
 实际追踪默认关闭。要记录新产生的状态变化，在 `openclaw.json` 中将 `plugins.entries.psyche-flow.config.traceEnabled` 设为 `true`，重新加载插件。进行几轮对话后，在已授权会话中使用以下命令。
 
@@ -156,7 +156,7 @@ node scripts/register-smoke.mjs       # 验证注册的钩子与工具
 openclaw plugins inspect psyche-flow --runtime --json
 ```
 
-测试只检查**内部一致性**：转移纯净、取值有界、睡眠压力单调、确定性、清洗器与工具/清单契约。它**不**证明外部有效性。所有系数都是工程标定；文献锚定的是形式与方向，不是 AI 的参数值。请把本插件当作**状态模拟器**，而不是经过验证的人格模型或临床工具。模型行为实验的记录边界见[实验记录与复现](docs/EXPERIMENTS.zh-CN.md)。
+测试只检查**内部一致性**：转移纯净、取值有界、睡眠压力单调、确定性、清洗器与工具/清单契约。它**不**证明外部有效性。所有系数都是工程标定；文献锚定的是形式与方向，不是 AI 的参数值。请把本插件当作**状态模拟器**，而不是经过验证的人格模型或临床工具。模型行为实验的记录边界见[实验记录与复现](https://github.com/aaalittlecloud/openclaw-psyche-flow/blob/main/docs/EXPERIMENTS.zh-CN.md)。
 
 | 现象 | 处理 |
 | --- | --- |

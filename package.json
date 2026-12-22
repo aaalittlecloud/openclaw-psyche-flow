@@ -30,8 +30,12 @@
   },
   "files": [
     "dist",
+    "!dist/psyche-flow.en.html",
+    "!dist/psyche-flow.zh-CN.html",
     "skills",
     "docs",
+    "!docs/EXPERIMENTS.md",
+    "!docs/EXPERIMENTS.zh-CN.md",
     "openclaw.plugin.json",
     "README.md",
     "README.zh-CN.md",

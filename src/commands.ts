@@ -231,7 +231,7 @@ async function traceCommand(deps: CommandDeps, agentId: string, command: string)
   if (!deps.stateDir) return 'Local export unavailable.';
   try {
     const file = await exportTrace(archive, deps.stateDir());
-    return `Saved ${n} verified frames under the OpenClaw state directory in ${file}. Open dist/psyche-flow.html and import the file. Keep it private.`;
+    return `Saved ${n} verified frames under the OpenClaw state directory in ${file}. Open a PsycheFlow viewer and import the file. Keep it private.`;
   } catch {
     return 'Could not export the trace. Check /psyche replay and state directory permissions.';
   }

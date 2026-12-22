@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'">
+<title>PsycheFlow · Transition Explorer</title>
+<style>* {
+  box-sizing: border-box;
+}
+:root {
+  color-scheme: dark;
+  --bg: #0b1019;
+  --card: #121a27;
+  --line: #263243;
+  --muted: #9caec5;
+  --white: #edf4ff;
+  --accent: #6ce5c8;
+}
+body {
+  background: radial-gradient(ellipse at 74% -20%, #17333966, transparent 58%), var(--bg);
+  margin: 0;
+  color: var(--white);
+  font:
+    14px/1.55 'Segoe UI',
+    'Microsoft YaHei',
+    sans-serif;
+}
+.wrap {
+  max-width: 1360px;
+  margin: auto;
+  padding: 0 4%;
+}
+header {
+  background: #0c121b;
+  border-bottom: 1px solid var(--line);
+}
+.head,
+.brand,
+.tools,
+.row,
+.intro,
+.player,
+.bars,
+.metric {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.head,
+.intro,
+.row,
+.metric {
+  justify-content: space-between;
+}
+.head {
+  min-height: 76px;
+}
+.brand {
+  font-size: 21px;
+  font-weight: 650;
+  letter-spacing: -0.6px;
+}
+.brand svg,
+.eyebrow,
+#match,
+.pos {
+  color: var(--accent);
+}
+.brand small {
+  letter-spacing: 0;
+  border: 1px solid var(--line);
+  padding: 1px 7px;
+  border-radius: 6px;
+}
+button,
+select {
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid #344256;
+  border-radius: 8px;
+  background: #182333;
+  color: var(--white);
+  padding: 8px 13px;
+  white-space: nowrap;
+}
+button:hover,
+select:hover {
+  border-color: var(--accent);
+}
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.primary {
+  color: #092821;
+  background: var(--accent);
+  font-weight: 650;
+  border-color: transparent;
+}
+.primary:hover {
+  background: #8ffbe2;
+}
+.intro {
+  padding: 32px 0 23px;
+  align-items: flex-end;
+  gap: 16px;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: 31px;
+  letter-spacing: 1px;
+  line-height: 1.4;
+  margin-top: 4px;
+}
+h2 {
+  font-size: 17px;
+  font-weight: 600;
+}
+p,
+small,
+footer,
+.mono,
+.headings {
+  color: var(--muted);
+}
+p {
+  margin-top: 5px;
+  font-size: 13px;
+}
+small,
+.mono,
+.eyebrow,
+.headings {
+  font-size: 12px;
+}
+.eyebrow,
+.mono,
+.bars,
+.metric b,
+#match,
+pre {
+  font-family: Consolas, 'Microsoft YaHei', monospace;
+  font-variant-numeric: tabular-nums;
+}
+.eyebrow {
+  font-size: 11px;
+  letter-spacing: 1.8px;
+  font-weight: bold;
+}
+#match {
+  font-size: 13px;
+  background: #142f2c;
+  border: 1px solid #24524c;
+  padding: 7px 14px;
+  border-radius: 24px;
+}
+#error {
+  background: #441d2b;
+  color: #ffc5c5;
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 15px;
+}
+.grid {
+  display: grid;
+  gap: 16px;
+}
+.top {
+  grid-template-columns: minmax(0, 2.35fr) minmax(300px, 1fr);
+}
+.bottom {
+  grid-template-columns: 1.16fr 1fr 1fr;
+}
+.panel {
+  min-width: 0;
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 16px;
+  padding: 21px 23px;
+}
+.timeline,
+.plane {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+#legend {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 5px 15px;
+  margin: 12px 0 4px;
+}
+#legend button {
+  padding: 1px 0;
+  border: 0;
+  background: transparent;
+  color: #c8d4e7;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#legend button[aria-pressed='false'] {
+  opacity: 0.44;
+}
+.dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c);
+}
+#plot {
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+#plot svg,
+#plane svg {
+  display: block;
+  width: 100%;
+  height: 238px;
+}
+#plane svg {
+  height: 268px;
+}
+svg text {
+  font:
+    11px Consolas,
+    'Microsoft YaHei',
+    monospace;
+  fill: var(--muted);
+}
+#coords {
+  padding: 10px 5px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+#coords b {
+  color: var(--white);
+}
+.player {
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  gap: 7px;
+}
+.player button,
+.player select {
+  padding: 0;
+  height: 32px;
+  min-width: 32px;
+}
+.player button:not(.primary) {
+  font-size: 22px;
+  line-height: 1;
+}
+.player select {
+  font-size: 12px;
+  padding: 0 6px;
+}
+#seek {
+  accent-color: var(--accent);
+  flex: 1;
+  min-width: 50px;
+  margin: 0 10px;
+  cursor: pointer;
+}
+#count {
+  white-space: nowrap;
+  margin-right: 6px;
+}
+.focus {
+  margin: 27px 0 14px;
+  padding-left: 4px;
+}
+.focus h2 {
+  font-size: 21px;
+  margin-top: 3px;
+}
+.stamp {
+  text-align: right;
+}
+.stamp b,
+.stamp small {
+  display: block;
+}
+.stamp b {
+  font-size: 16px;
+  color: var(--white);
+}
+.bars,
+.metric {
+  font-size: 13px;
+  min-height: 31px;
+}
+.bars {
+  display: grid;
+  grid-template-columns: 55px 1fr 45px 56px;
+  gap: 9px;
+}
+.bars > span:nth-last-child(-n + 2) {
+  text-align: right;
+}
+.bars .dot {
+  margin-right: 7px;
+}
+.headings {
+  margin: 9px 0 2px;
+  font-size: 11px;
+}
+.track {
+  background: #253143;
+  height: 6px;
+  position: relative;
+  border-radius: 3px;
+}
+.track span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+}
+.neg {
+  color: #ffa28c;
+}
+.zero {
+  color: #8193aa;
+}
+#metrics {
+  margin-top: 13px;
+}
+#omit {
+  width: 100%;
+  max-width: 100%;
+  font-size: 12px;
+  margin-top: 10px;
+  padding: 6px 9px;
+  text-overflow: ellipsis;
+}
+#event,
+.stage {
+  overflow-wrap: anywhere;
+}
+.metric {
+  border-top: 1px solid var(--line);
+  min-height: 35px;
+}
+.metric b {
+  font-weight: 400;
+}
+.metric i {
+  font-style: normal;
+  color: var(--muted);
+  margin-right: 10px;
+}
+.evidence {
+  display: flex;
+  flex-direction: column;
+}
+#path {
+  margin-top: 15px;
+  overflow: auto;
+  max-height: 302px;
+}
+.stage {
+  border-left: 1px solid #385056;
+  margin: 0 0 0 5px;
+  padding: 0 0 18px 15px;
+  position: relative;
+}
+.stage:last-child {
+  border: 0;
+  padding-bottom: 0;
+}
+.stage:before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  top: 7px;
+  background: var(--accent);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.stage b {
+  font-size: 13px;
+}
+.stage p {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+details {
+  margin-top: 16px;
+}
+summary {
+  cursor: pointer;
+  color: #c1d1e9;
+}
+pre {
+  font-size: 12px;
+  max-height: 40vh;
+  overflow: auto;
+  background: var(--bg);
+  padding: 15px;
+}
+footer {
+  padding: 22px 0 38px;
+  font-size: 12px;
+  text-align: center;
+}
+@media (max-width: 1040px) {
+  .top {
+    grid-template-columns: minmax(0, 1.8fr) minmax(258px, 1fr);
+  }
+  .bottom {
+    grid-template-columns: 1fr 1fr;
+  }
+  .evidence {
+    grid-column: 1/-1;
+  }
+  .panel {
+    padding: 16px;
+  }
+}
+#jumpEvent {
+  margin-left: auto;
+  max-width: 200px;
+  text-overflow: ellipsis;
+}
+#assessment {
+  margin-bottom: 16px;
+}
+#sliders {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 24px;
+  margin: 18px 0;
+}
+#sliders label {
+  color: var(--muted);
+  font-size: 13px;
+}
+#sliders output {
+  float: right;
+  font:
+    14px Consolas,
+    monospace;
+  color: var(--white);
+}
+#sliders input,
+#sliders select {
+  width: 100%;
+  margin: 9px 0 0;
+  display: block;
+  accent-color: var(--accent);
+}
+#sliders select,
+#restore {
+  font-size: 12px;
+  padding: 5px 10px;
+}
+#trial {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 20px;
+  font:
+    13px/1.6 Consolas,
+    'Microsoft YaHei',
+    monospace;
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+@media (max-width: 1040px) {
+  #sliders {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+@media (max-width: 920px) {
+  #sliders {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .head,
+  .intro {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .head {
+    padding-top: 12px;
+    padding-bottom: 14px;
+  }
+  .tools {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .tools > * {
+    font-size: 12px;
+    padding: 8px;
+  }
+  .intro {
+    padding: 22px 0 16px;
+  }
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #plane svg {
+    height: 220px;
+  }
+  #plot svg {
+    height: 200px;
+  }
+  .player {
+    gap: 4px;
+  }
+  .player select {
+    padding: 0;
+  }
+  #seek {
+    margin: 0 3px;
+  }
+  .focus h2 {
+    font-size: 17px;
+  }
+  .stamp b {
+    font-size: 13px;
+  }
+  .row {
+    flex-wrap: wrap;
+  }
+  .focus {
+    margin-top: 19px;
+  }
+  .bars {
+    gap: 6px;
+  }
+  .eyebrow {
+    letter-spacing: 1px;
+  }
+}
+</style>
+</head>
+<body>
+<header><div class="wrap head">
+  <div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 19q4-20 11 0t11 0t8-1"/><path d="M3 23Q8 38 15 18T27 18T33 21" opacity=".48"/></g></svg>PsycheFlow <small>4.0.0</small></div>
+  <div class="tools">
+    <select id="scenario" aria-label="Demo scenario"><option value="repair">180 days · follow-through after apology</option><option value="presence">180 days · ordinary contact after apology</option><option value="day">24 hours · daily events</option></select>
+    <select id="profile" aria-label="Demo profile"><option value="balanced">Balanced</option><option value="reactive">Reactive</option><option value="resilient">Resilient</option></select>
+    <button id="download">Export JSON</button><button id="open" class="primary">↑　Import trace</button>
+    <input hidden type="file" accept=".json,application/json" id="file">
+  </div>
+</div></header>
+<main class="wrap">
+  <section class="intro">
+    <div><div class="eyebrow">TRANSITION EXPLORER</div><h1>Transition Explorer</h1><p id="description"></p></div>
+    <div id="match" role="status"></div>
+  </section>
+  <div role="alert" id="error" hidden></div>
+  <div class="top grid">
+    <section class="panel timeline">
+      <div class="row"><h2>State trajectory</h2><select id="jumpEvent" aria-label="Jump to event"></select><select id="mode" aria-label="Trajectory metric"><option>Eight emotions</option><option>Sleepiness and friction</option><option>Stress and relationship</option></select></div>
+      <div id="legend" class="row"></div>
+      <div id="plot"></div>
+      <div class="player">
+        <button id="play" class="primary" aria-label="Play">▶</button>
+        <button id="prev" aria-label="Previous frame">‹</button><button id="next" aria-label="Next frame">›</button>
+        <input type="range" min="0" id="seek" aria-label="Select frame">
+        <span id="count" class="mono"></span>
+        <select id="speed" aria-label="Playback speed"><option>0.5×</option><option selected>1×</option><option>2×</option><option>4×</option></select>
+      </div>
+    </section>
+    <section class="panel plane">
+      <div class="row"><h2>Valence and arousal</h2><small>Relative to resting baseline</small></div>
+      <div id="plane"></div>
+      <div id="coords" class="row mono"></div>
+    </section>
+  </div>
+  <section class="focus row"><div><small class="eyebrow" id="index"></small><h2 id="event"></h2></div>
+    <div class="stamp"><b id="time" class="mono"></b><small id="clock"></small></div>
+  </section>
+  <section id="assessment" class="panel" hidden>
+    <div class="row"><h2>Appraisal comparison</h2><button id="restore">Restore this frame</button></div>
+    <p>Change appraisal dimensions with the same relationship history and profile. The comparison recomputes only this frame; the original trajectory stays fixed.</p>
+    <div id="sliders"></div>
+    <div id="trial"></div>
+  </section>
+  <div class="bottom grid">
+    <section class="panel">
+      <h2>Immediate input effect</h2>
+      <p>Current intensity minus the control. Same start, clock and schedule.</p>
+      <select id="omit" aria-label="Input removed in the control"></select>
+      <div class="bars headings"><span>Emotion</span><span>Intensity 0 – 1</span><span>Current</span><span>Delta</span></div>
+      <div id="emotions"></div>
+    </section>
+    <section class="panel">
+      <h2>State changes</h2><p>Values before and after the same step</p>
+      <div id="metrics"></div>
+    </section>
+    <section class="panel evidence">
+      <div class="row"><h2>Computation path</h2><small id="accepted"></small></div>
+      <div id="path"></div>
+    </section>
+  </div>
+  <details class="panel"><summary>Show inputs, config and full result for this frame</summary><pre id="raw"></pre></details>
+  <footer>Computed locally offline · nothing is uploaded. Frames are evenly spaced; dots mark explicit inputs and dashed lines mark restart boundaries. Control deltas describe this model's computation, not a psychological measurement.</footer>
+</main>
+<script>"use strict";(()=>{function b(e,t,n){let o=Number(e);if(!Number.isFinite(o))return t;let r=Math.min(t,n),i=Math.max(t,n);return Math.min(i,Math.max(r,o))}function d(e,t,n,o){let r=Number(e);return b(Number.isFinite(r)?r:t,n,o)}function H(e){return e&&typeof e=="object"&&!Array.isArray(e)?e:{}}function qe(e){if(!Number.isFinite(e))return .5;if(e>=0)return 1/(1+Math.exp(-e));let t=Math.exp(e);return t/(1+t)}function J(e){let t=b(e,1e-4,.9999);return Math.log(t/(1-t))}function X(e,t,n,o){let r=Number.isFinite(e)?e:t,i=Math.max(0,Number.isFinite(n)?n:0),a=Math.max(0,Number.isFinite(o)?o:0);return i===0||a===0?r:t+(r-t)*Math.exp(-i*a)}function Ce(e,t,n,o){let r=Number.isFinite(e)?e:0,i=Math.max(0,Number.isFinite(t)?t:0);return i===0||!Number.isFinite(o)||o<=0?r:n-(n-r)*Math.exp(-i/o)}function Me(e,t){let n=Number.isFinite(e)?b(e,-1,1):0,o=Math.max(.01,Number.isFinite(t)?t:2.5);return Math.tanh(o*n)/Math.tanh(o)}function $e(e,t,n,o=-1,r=0){let i=Number.isFinite(e)?b(e,o,r):0,a=Math.max(0,Number.isFinite(t)?t:0),c=Math.max(0,Number.isFinite(n)?n:0);return b(i-a*c,o,r)}function Je(e,t){let n=Number.isFinite(e)?e:0,o=Number.isFinite(t)?t:0;return Math.cos(2*Math.PI*(n-o)/24)}var A=Object.freeze(["joy","trust","fear","surprise","sadness","disgust","anger","anticipation"]),mo=Object.freeze({joy:"Joy",trust:"Trust",fear:"Fear",surprise:"Surprise",sadness:"Sadness",disgust:"Disgust",anger:"Anger",anticipation:"Anticipation"}),w=Object.freeze({joy:{valence:.8,arousal:.55},trust:{valence:.65,arousal:.05},fear:{valence:-.65,arousal:.85},surprise:{valence:.05,arousal:.9},sadness:{valence:-.8,arousal:-.55},disgust:{valence:-.7,arousal:.05},anger:{valence:-.7,arousal:.75},anticipation:{valence:.45,arousal:.35}}),Qe=e=>e*Math.PI/4;function et(e){let t=d(e,.6,0,1),n=A.length,o=[];for(let r=0;r<n;r+=1){let i=[];for(let a=0;a<n;a+=1)i.push(r===a?1:t*Math.cos(Qe(r)-Qe(a)));o.push(i)}return o}function tt(e){return typeof e=="string"?A.indexOf(e):-1}var Pt=.138/(7.3/60),Dt=["moderate","balanced","resilient","reactive","steady","sensitive"],jt=Object.freeze({openness:0,conscientiousness:0,extraversion:0,agreeableness:0,neuroticism:0}),nt=Object.freeze({moderate:{openness:.2,conscientiousness:.3,extraversion:.15,agreeableness:.25,neuroticism:-.15},balanced:jt,resilient:{openness:.3,conscientiousness:.7,extraversion:.5,agreeableness:.4,neuroticism:-.8},reactive:{openness:.2,conscientiousness:-.4,extraversion:.3,agreeableness:-.3,neuroticism:.9},steady:{openness:-.2,conscientiousness:.8,extraversion:.1,agreeableness:.6,neuroticism:-.4},sensitive:{openness:.8,conscientiousness:-.2,extraversion:-.3,agreeableness:.7,neuroticism:.6}}),Fe=Object.freeze({coupling:.6,fastWeight:.72,fastRatio:.18,slowRatio:3.5,gain:1.2,dampK:2.5,driftPerHour:Pt,driftFloor:-.35,sleepRecoveryHalfLifeHours:2.5,moodRecovery:.18,driftGain:1.2}),rt=Object.freeze({ceiling:100,floor:0,tauWake:18.2,tauSleep:4.2,circadianAmplitude:8,alertPeakHour:17}),Te=Object.freeze({halfLifeHours:4.5,saturationScale:100}),Lt=Object.freeze({surprise:.2,fear:.5,disgust:.6,anger:1.2,joy:1.5,anticipation:3,trust:6,sadness:8}),Ht=Object.freeze({joy:.14,trust:.16,fear:.1,surprise:.12,sadness:.1,disgust:.09,anger:.09,anticipation:.13});function zt(e){if(e==null||e==="")return{...nt.moderate};if(typeof e=="string"&&Dt.includes(e))return{...nt[e]};let t=Bt(e);return{openness:d(t.openness,0,-1,1),conscientiousness:d(t.conscientiousness,0,-1,1),extraversion:d(t.extraversion,0,-1,1),agreeableness:d(t.agreeableness,0,-1,1),neuroticism:d(t.neuroticism,0,-1,1)}}function Ut(e){let t=b(1+.45*e.neuroticism-.2*e.conscientiousness,.5,1.8),n={};for(let a of A){let c=w[a].valence,l=Math.max(0,c),s=Math.max(0,-c),u=a==="trust"?.05*e.agreeableness:a==="anger"?-.05*e.agreeableness:0,p=Ht[a]+.055*l*e.extraversion+.055*s*e.neuroticism+u;n[a]=ue({baseline:p,halfLifeHours:Lt[a]*t})}let o=pe({...Fe,gain:1+.3*e.neuroticism+.1*e.extraversion,driftPerHour:Fe.driftPerHour*b(1-.25*e.conscientiousness,.6,1.4)}),r=Gt(rt),i=Kt({...Te,halfLifeHours:Te.halfLifeHours*b(1+.3*e.neuroticism,.6,1.4)});return{dynamics:n,affect:o,sleep:r,friction:i}}var ot=Object.freeze({O:"openness",C:"conscientiousness",E:"extraversion",A:"agreeableness",N:"neuroticism"});function Bt(e){let t=H(e),n={};for(let[o,r]of Object.entries(t)){let i=ot[o]??o;Object.values(ot).includes(i)&&(n[i]=r)}return n}function Wt(e,t){let n={};for(let i of A){let a=Math.max(0,-w[i].valence),c=e.dynamics[i].baseline,l=e.dynamics[i].halfLifeHours;if(t.age!==null){let s=(t.age-25)/10,u=b(s/5,-1,1);c*=1-.12*a*u,l*=1-.08*a*u}n[i]=ue({...e.dynamics[i],baseline:c,halfLifeHours:l})}let o=e.affect.gain;if(t.age!==null){let i=b((t.age-25)/50,-1,1);o*=1-.1*i}let r=pe({...e.affect,gain:o});return{dynamics:n,affect:r,sleep:e.sleep,friction:e.friction}}function le(e,t){let n=zt(e),o=Ut(n),r=t?Wt(o,t):o;return{personality:n,...r}}function ue(e){let t=H(e);return{baseline:d(t.baseline,.1,.001,.999),halfLifeHours:d(t.halfLifeHours,1,.02,720)}}function pe(e){let t=H(e),n=Fe;return{coupling:d(t.coupling,n.coupling,0,1),fastWeight:d(t.fastWeight,n.fastWeight,0,1),fastRatio:d(t.fastRatio,n.fastRatio,.01,1),slowRatio:d(t.slowRatio,n.slowRatio,1,20),gain:d(t.gain,n.gain,.1,4),dampK:d(t.dampK,n.dampK,.5,6),driftPerHour:d(t.driftPerHour,n.driftPerHour,0,10),driftFloor:d(t.driftFloor,n.driftFloor,-1,0),sleepRecoveryHalfLifeHours:d(t.sleepRecoveryHalfLifeHours,n.sleepRecoveryHalfLifeHours,.02,720),moodRecovery:d(t.moodRecovery,n.moodRecovery,0,2),driftGain:d(t.driftGain,n.driftGain,0,4)}}function Gt(e){let t=H(e),n=rt,o=d(t.ceiling,n.ceiling,1,1e3),r=Math.min(d(t.floor,n.floor,0,1e3),o-1);return{ceiling:o,floor:r,tauWake:d(t.tauWake,n.tauWake,.1,720),tauSleep:d(t.tauSleep,n.tauSleep,.1,720),circadianAmplitude:d(t.circadianAmplitude,n.circadianAmplitude,0,50),alertPeakHour:b(d(t.alertPeakHour,n.alertPeakHour,0,23.999),0,23.999)}}function Kt(e){let t=H(e),n=Te;return{halfLifeHours:d(t.halfLifeHours,n.halfLifeHours,.02,720),saturationScale:d(t.saturationScale,n.saturationScale,1,1e3)}}function me(e,t=Date.now()){let n={},o={};for(let i of A)n[i]=J(e.dynamics[i].baseline),o[i]=0;let r=Number.isFinite(t)?t:Date.now();return{logits:n,slow:o,S:e.sleep.floor,friction:0,drift:0,affectAt:r,sleepAt:r,frictionAt:r,driftAt:r}}function at(e,t,n=Date.now()){let o=H(e),r=Number.isFinite(n)?n:Date.now(),i=H(o.logits),a=H(o.slow),c={},l={};for(let s of A)c[s]=d(i[s],J(t.dynamics[s].baseline),-30,30),l[s]=d(a[s],0,-30,30);return{logits:c,slow:l,S:b(d(o.S,t.sleep.floor,-1e6,1e6),t.sleep.floor,t.sleep.ceiling),friction:b(d(o.friction,0,-1e6,1e6),0,100),drift:b(d(o.drift,0,-1e6,1e6),-1,0),affectAt:d(o.affectAt,r,0,1e15),sleepAt:d(o.sleepAt??o.sleepinessAt,r,0,1e15),frictionAt:d(o.frictionAt??o.irritationAt,r,0,1e15),driftAt:d(o.driftAt,r,0,1e15)}}var fe=(e,t)=>e>t?e:t,de=(e,t)=>Math.max(0,(e-t)/36e5);function Xt(e){let t=1;for(let n of e)n&&n.kind==="reappraisal"&&(t*=1-b(d(n.strength,0,0,1),0,1));return b(t,0,1)}function Vt(e){let t=1;for(let n of e)n&&n.kind==="affectRecovery"&&(t*=1-b(d(n.strength,0,0,1),0,1));return b(t,0,1)}function Zt(e,t,n){if(t>=1)return e;let o={...e.logits},r={...e.slow},i=0;for(let a of A){if(w[a].valence>=0)continue;let c=J(n.dynamics[a].baseline),l=o[a]-c;if(l<=0)continue;o[a]=c+l*t,r[a]*=t;let s=Me(l*(1-t)/n.affect.gain,n.affect.dampK);i+=s*-w[a].valence}return{...e,logits:o,slow:r,drive:e.drive+i}}function qt(e,t,n){let o=[],r=(i,a)=>{let c=Me(d(a,0,-1,1)*n,t);c!==0&&o.push({id:A[i],index:i,g:c})};for(let i of e)if(!(!i||typeof i!="object")){if(i.kind==="affect"){let a=tt(i.emotion);a>=0&&r(a,i.magnitude)}else if(i.kind==="affectSet"&&i.deltas){let a=H(i.deltas);for(let c=0;c<A.length;c+=1){let l=A[c];a[l]!==void 0&&r(c,a[l])}}}return o}function $t(e,t,n){let o=[...t].sort((u,p)=>Math.abs(p.g)-Math.abs(u.g)||u.index-p.index),r=o.slice(0,3),i=o.length-r.length;if(r.length===0)return{...e,ignored:e.ignored+i};let a=et(n.affect.coupling),c={...e.logits},l={...e.slow},s=0;for(let u of r){s+=u.g*w[u.id].valence;let p=n.affect.gain*u.g,y=u.index;for(let f=0;f<A.length;f+=1){let h=A[f],g=p*a[y][f];c[h]=b(c[h]+g,-30,30),l[h]=b(l[h]+(1-n.affect.fastWeight)*g,-30,30)}}return{...e,logits:c,slow:l,drive:e.drive+s,applied:e.applied+r.length,ignored:e.ignored+i}}function it(e,t,n){return b(Ce(e,t,n.sleep.ceiling,n.sleep.ceiling-n.sleep.floor),n.sleep.floor,n.sleep.ceiling)}function Jt(e,t,n){let o=n.sleep.ceiling-n.sleep.floor,r=n.sleep.floor+(e-n.sleep.floor)*Math.exp(-Math.max(0,t)/o);return b(r,n.sleep.floor,n.sleep.ceiling)}function Qt(e,t,n){return b(Ce(e,t,100,n.friction.saturationScale),0,100)}function en(e,t,n){if(!t||typeof t!="object")return e;switch(t.kind){case"sleepDose":return{...e,S:it(e.S,Math.max(0,d(t.points,0,-1e6,1e6)),n)};case"sleepRelief":return{...e,S:Jt(e.S,d(t.points,0,-1e6,1e6),n)};case"outputDose":{let o=Math.max(0,d(t.sleep,0,0,1e6)),r=Math.max(0,d(t.friction,0,0,1e6));return{...e,S:o>0?it(e.S,o,n):e.S,friction:r>0?Qt(e.friction,r,n):e.friction}}default:return e}}function tn(e){let t=0,n=0,o=0;for(let r of A){let i=e.dynamics[r].baseline;t+=w[r].valence*i,n+=w[r].arousal*i,o+=i}return o>0?Object.freeze({valence:t/o,arousal:n/o}):Object.freeze({valence:0,arousal:0})}function st(e,t,n,o=[]){let r=Number.isFinite(t)?t:Date.now(),i=at(e,n,r),a=Array.isArray(o)?o:[],c="awake",l=12;for(let R of a)!R||typeof R!="object"||(R.kind==="sleepTarget"?c=R.mode==="asleep"||R.mode==="hold"?R.mode:"awake":R.kind==="localHour"&&(l=d(R.hour,12,0,23.999)));let s={...i,localHour:l,applied:0,ignored:0,drive:0},u=n.affect,p=de(r,i.affectAt),y={},f={};for(let R of A){let j=n.dynamics[R],K=J(j.baseline),U=Math.LN2/Math.max(.02,j.halfLifeHours*u.fastRatio),Se=Math.LN2/Math.max(.02,j.halfLifeHours*u.slowRatio),Ee=i.logits[R]-K-i.slow[R],se=X(i.slow[R],0,Se,p),ke=X(Ee,0,U,p);f[R]=se,y[R]=b(K+ke+se,-30,30)}if(s={...s,logits:y,slow:f},c!=="hold"){let R=de(r,i.sleepAt),j=c==="asleep"?n.sleep.tauSleep:n.sleep.tauWake,K=c==="asleep"?n.sleep.floor:n.sleep.ceiling;s={...s,S:X(s.S,K,1/j,R)}}let h=de(r,i.frictionAt);s={...s,friction:X(s.friction,0,Math.LN2/n.friction.halfLifeHours,h)};let g=de(r,i.driftAt);s={...s,drift:c==="asleep"?X(s.drift,0,Math.LN2/u.sleepRecoveryHalfLifeHours,g):$e(s.drift,u.driftPerHour,g,u.driftFloor,0)},s=Zt(s,Vt(a),n),s=$t(s,qt(a,u.dampK,Xt(a)),n);for(let R of a)!R||typeof R!="object"||(R.kind==="sleepDose"||R.kind==="sleepRelief"||R.kind==="outputDose")&&(s=en(s,R,n));s.drive!==0&&(s={...s,drift:b(s.drift+s.drive*u.moodRecovery,u.driftFloor,0)});let v={},S=0,C=0,I=0;for(let R of A){let j=w[R],K=s.logits[R]+u.driftGain*s.drift*j.valence,U=qe(K);v[R]=U,I+=U,S+=j.valence*U,C+=j.arousal*U}let D=tn(n),G=I>0?b(S/I-D.valence,-1,1):0,F=I>0?b(C/I-D.arousal,-1,1):0,T=Je(s.localHour,n.sleep.alertPeakHour),Z=b(s.S-n.sleep.circadianAmplitude*T,n.sleep.floor,n.sleep.ceiling);return{state:{logits:s.logits,slow:s.slow,S:s.S,friction:s.friction,drift:s.drift,affectAt:fe(r,i.affectAt),sleepAt:fe(r,i.sleepAt),frictionAt:fe(r,i.frictionAt),driftAt:fe(r,i.driftAt)},intensities:v,sleepiness:Z,coreAffect:{valence:G,arousal:F},applied:s.applied,ignored:s.ignored}}function be(e,t=1,n=1,o="reported"){let{relevance:r,goalImpact:i,certainty:a,control:c,agency:l,unexpectedness:s}=e,u=r*t,p=u*Math.max(0,i),y=u*Math.max(0,-i)*n,f=l==="other",h={},g=(v,S)=>{Number.isFinite(S)&&S>0&&(h[v]=b(S,0,1))};return g("joy",p*a*.65),g("anticipation",p*(1-a)*.6),f&&g("trust",p*a*.24),g("fear",y*(1-a)*(.75-.4*c)),g("sadness",y*a*(.65-.5*c)),f&&g("anger",y*a*(.23+.42*c)),g("surprise",u*s*.45),{basis:o,dimensions:e,intensity:t,threatGain:n,deltas:h}}var nn=.6,lt=6,ut=.4,pt=.25,on=.06,rn=.3,an=.45,sn=.8,cn=.12,ln=.15,un=.1,pn=.75,fn=.6,dn=.35,mn=.7,bn=64,yn=40,ct=Object.freeze({romantic:"communal",love:"communal",partner:"communal",family:"communal",kin:"communal",friend:"equality",buddy:"equality",colleague:"equality",coworker:"equality",acquaintance:"market",stranger:"market",client:"market",customer:"market",boss:"authority",teacher:"authority",mentor:"authority"}),gn=["communal","authority","equality","market"],hn=["support","presence","conflict","rejection","disclosure","affection","breach","apology","followThrough"];function xn(e){return typeof e=="string"&&gn.includes(e)}function vn(e){return typeof e=="string"&&hn.includes(e)}function Rn(e){let t=typeof e=="string"?e.trim().toLowerCase():"";return Object.hasOwn(ct,t)?ct[t]:"equality"}function An(e){if(typeof e!="string")return"";let t=e.trim().slice(0,80);return!t||Object.hasOwn(Object.prototype,t)||t==="prototype"?"":t}function ye(e){return An(e)}function we(e,t,n=Date.now()){let o=ye(t.partnerId);if(!o)return{...e};let r=e[o],i=r?{...r,orientation:{...r.orientation}}:{partnerId:o,label:"",model:"equality",orientation:{anxiety:0,avoidance:0},closeness:pt,trust:.5,strain:0,apologyUsed:!1,evolvedAt:n,interactions:0,createdAt:n,lastContactAt:n},a=t.label!==void 0&&typeof t.label=="string"&&t.label.trim().slice(0,yn)||i.label,c=t.model!==void 0&&xn(t.model)?t.model:r?i.model:Rn(a),l={...i,label:a,model:c,trust:d(t.trust??i.trust,.5,0,1),strain:d(t.strain??i.strain,0,0,1),apologyUsed:t.apologyUsed??i.apologyUsed??!1,evolvedAt:t.evolvedAt??i.evolvedAt??i.lastContactAt,orientation:{anxiety:t.orientation?.anxiety!==void 0?b(d(t.orientation.anxiety,i.orientation.anxiety,0,1),0,1):i.orientation.anxiety,avoidance:t.orientation?.avoidance!==void 0?b(d(t.orientation.avoidance,i.orientation.avoidance,0,1),0,1):i.orientation.avoidance},closeness:t.closeness!==void 0?b(d(t.closeness,i.closeness,0,1),0,1):i.closeness,interactions:t.interactions!==void 0?Math.floor(b(d(t.interactions,i.interactions,0,1e6),0,1e6)):i.interactions,createdAt:i.createdAt,lastContactAt:t.lastContactAt!==void 0?b(d(t.lastContactAt,n,0,1e15),0,1e15):i.lastContactAt},s={...e};return s[o]=l,s}var In=Object.freeze({communal:"warm",authority:"deferential",equality:"reciprocal",market:"transactional"});function Sn(e){let t=Math.min(1,.5+(e.trust??.5))*(1-.55*(e.strain??0));return b(e.closeness*t*(1-pn*e.orientation.avoidance),0,1)}function En(e){if(!e)return null;let t=Sn(e),n=t>=mn?"intimate":t>=dn?"personal":"surface";return Object.freeze({partnerId:e.partnerId,label:e.label,model:e.model,closeness:e.closeness,trust:e.trust??.5,strain:e.strain??0,disclosure:n,suppression:b(e.orientation.avoidance,0,1),inclusive:e.model==="communal"&&t>=fn,style:In[e.model]})}var Q=(e,t,n)=>{if(!Number.isFinite(n)||n===0)return;let o=b(d(e[t],0,-1,1)+n,-1,1);o!==0&&(e[t]=o)};function kn(e){return w[e].valence<0}var Ne=864e5,On=14,Cn=120,Mn=14,Fn=Object.freeze({breach:.55,followThrough:.15});function _e(e,t,n,o=Fn){return t==="breach"?e*(1-o.breach*n):t==="followThrough"?e+(1-e)*o.followThrough*n:t==="support"?e+(1-e)*.06*n:e}function Tn(e,t){let n=Math.max(e.lastContactAt,e.evolvedAt??e.lastContactAt),o=Math.max(n,t),r=Math.max(0,o-Math.max(n,e.lastContactAt+On*Ne)),i=Math.min(e.closeness,pt);return{...e,evolvedAt:o,trust:e.trust??.5,apologyUsed:e.apologyUsed??!1,strain:(e.strain??0)*2**(-(o-n)/(Mn*Ne)),closeness:i+(e.closeness-i)*2**(-r/(Cn*Ne))}}var wn={conflict:{relevance:1,goalImpact:-rn,certainty:.55,control:.4,agency:"unknown",unexpectedness:0},rejection:{relevance:1,goalImpact:-an,certainty:.75,control:.15,agency:"unknown",unexpectedness:0},breach:{relevance:1,goalImpact:-.65,certainty:.9,control:.35,agency:"other",unexpectedness:.3}};function ft(e,t,n,o=Date.now()){let r={};for(let[s,u]of Object.entries(t))r[s]=Tn(u,o);let i=[],a=ye(n)||null,c=1,l={};for(let s of e){let u=ye(s.partnerId);if(!u||!r[u]&&Object.keys(r).length>=bn)continue;if(s.op==="define"){r=we(r,{partnerId:u,label:s.label,model:s.model,orientation:{anxiety:s.anxiety,avoidance:s.avoidance}},o),a=u;continue}if(s.op==="select"){r[u]&&(a=u);continue}if(s.op==="remove"){if(Object.prototype.hasOwnProperty.call(r,u)){let T={...r};delete T[u],r=T,a===u&&(a=null)}continue}let p=s.eventType,y=d(s.intensity,1,0,1);if(!vn(p)||y===0)continue;r[u]||(r=we(r,{partnerId:u,label:u},o));let f=r[u],{closeness:h,trust:g,strain:v,apologyUsed:S}=f,C=s.appraisal??wn[p];if(C){let Z=(1+.3*v+.3*Math.max(0,.5-g))*(1+sn*f.orientation.anxiety),$=be(C,y,Z,s.appraisal?"reported":"eventPrior");i.push($);for(let R of A)Q(l,R,$.deltas[R]??0)}let I=s.appraisal?y*s.appraisal.relevance*(.35+.65*s.appraisal.certainty):y,D=s.appraisal?.agency,G=D==="self"||D==="circumstance"?.25:1,F=(1-v)*Math.min(1,.5+g);switch(p){case"support":c*=1-nn*h*F*I,g=_e(g,p,I),h+=(1-h)*.04*F*I;break;case"presence":C||Q(l,"trust",on*y);break;case"conflict":case"rejection":case"breach":{let T=I*G;T>0&&(S=!1),v+=(1-v)*T*(p==="breach"?.65:p==="rejection"?.45:.25),h*=1-un*T*(p==="breach"?2:1),g=_e(g,p,T);break}case"disclosure":case"affection":{let T=p==="disclosure";C||(Q(l,"trust",(T?.04:.08)*y*F),T||Q(l,"joy",.05*y*F));let Z=T?cn:ln;h+=(1-h)*Z*I*F;break}case"apology":!S&&v>0&&I>0&&(v*=1-.35*I,S=!0);break;case"followThrough":g=_e(g,p,I),v*=1-.3*I,C||Q(l,"trust",.08*I);break}r=we(r,{partnerId:u,closeness:h,trust:g,strain:v,apologyUsed:S,interactions:f.interactions+1,lastContactAt:f.evolvedAt},o),a=u}c=b(c,0,1);for(let s of A)l[s]!==void 0&&(l[s]=b(d(l[s],0,-1,1),-1,1));return Object.freeze({deltas:l,evaluations:i,negativeKeep:c,supportGain:1-c,relations:r,activePartnerId:a,expression:En(a?r[a]:void 0)})}function dt(e,t){if(t>=1||Object.keys(e).length===0)return e;let n={};for(let o of Object.keys(e)){let r=d(e[o],0,-1,1);n[o]=kn(o)&&r>0?r*t:r}return n}var ge=1;function te(e=Date.now()){return{version:4,load:0,loadAt:e,phaseOffset:0,phaseAt:e,habituation:{},relations:{},activePartnerId:null,cueAt:{},supportBuffer:0,supportAt:e}}var mt=Object.freeze({sleep:Object.freeze({textPerChar:.02,voicePerChar:.035,stickerPerItem:.01,mediaPerItem:.5}),friction:Object.freeze({textPerChar:.05,voicePerChar:.08,stickerPerItem:.02,mediaPerItem:1})});function bt(e,t){let n=Math.max(0,Number(e.textLength)||0),o=Math.max(0,Number(e.voiceChars)||0),r=Math.max(0,Number(e.stickerCount)||0),i=Math.max(0,Number(e.mediaCount)||0),a=t.sleep,c=t.friction;return{sleep:n*a.textPerChar+o*a.voicePerChar+r*a.stickerPerItem+i*a.mediaPerItem,friction:n*c.textPerChar+o*c.voicePerChar+r*c.stickerPerItem+i*c.mediaPerItem}}var Nn=.6,_n=7200*1e3,Pn=5,Dn=.5,jn=72,yt=8,gt=Object.freeze({light:1,exercise:.6,meal:.3,social:.2}),Ln=3,Hn=.7,zn=72,Un=.25;function Bn(e){let t=Number.isFinite(e)?Math.max(1,Math.floor(e)):1;return Math.pow(Nn,t-1)}function Wn(e,t){let n=((e-t)%24+24)%24;return n>12?n-24:n}function Gn(e,t,n,o=0){let r=gt[e]??0;if(r<=0)return 0;let i=b(t,0,1),a=Number.isFinite(o)?o:0,c=Wn(n,Pn+a);return Math.abs(c)<1e-9?0:(c<0?1:-1)*Dn*r*i}function Kn(e,t){if(e!=="light"&&e!=="exercise"&&e!=="meal")return 0;let n=b(t,0,1),o=gt[e]??0;return-yt*o*n}function Yn(e){if(!e||typeof e!="object"||Array.isArray(e))return{};let t=[];for(let[o,r]of Object.entries(e)){if(!A.includes(o))continue;let i=Number(r);if(!Number.isFinite(i))continue;let a=b(i,-1,1);a!==0&&t.push({id:o,value:a})}t.sort((o,r)=>Math.abs(r.value)-Math.abs(o.value));let n={};for(let o of t.slice(0,Ln))n[o.id]=o.value;return n}function Xn(e){return e.kind==="affectDelta"}function Vn(e){return e.kind==="zeitgeber"}function Zn(e){return e.kind==="sleepState"}function qn(e){return e.kind==="dose"}function $n(e){return e.kind==="output"}function Jn(e){return e.kind==="regulation"}function ht(e,t,n){let o=Array.isArray(e)?e:[],r=Number.isFinite(n.now)?n.now:Date.now(),i=b(n.localHour,0,24),a=t&&typeof t=="object"?t:te(),c=b(Number(a.phaseOffset),-4,4);Number.isFinite(c)||(c=0);let l=d(a.phaseAt,r,0,1e15),s=Math.max(0,(r-l)/36e5);c=X(c,0,Math.LN2/jn,s);let u=0,p=null,y={...a.habituation},f=[],h=[],g=[];for(let x of o)!x||typeof x!="object"||(x.kind==="relationDefine"?g.push({op:"define",partnerId:x.partnerId,label:x.label,model:x.model,anxiety:x.anxiety,avoidance:x.avoidance}):x.kind==="relationEvent"?g.push({op:"event",partnerId:x.partnerId,eventType:x.type,intensity:x.intensity,appraisal:x.appraisal}):x.kind==="relationSelect"?g.push({op:"select",partnerId:x.partnerId}):x.kind==="relationRemove"&&g.push({op:"remove",partnerId:x.partnerId}));let v=ft(g,a.relations??{},a.activePartnerId??null,r),S=[...v.evaluations],C=b(d(a.supportBuffer,0,0,1),0,1),I=d(a.supportAt,r,0,1e15),D=Math.max(0,(r-I)/36e5),G=C*Math.exp(-Math.LN2*D/lt),F=b(d(v.supportGain,0,0,1),0,1),T=b(G+(1-G)*F,0,1),Z=r,$=b(d(a.load,0,0,ge),0,ge),R=d(a.loadAt,r,0,1e15),j=Math.max(0,(r-R)/36e5),K=$*Math.exp(-Math.LN2*j/zn),U=0;for(let x of o)!x||typeof x!="object"||x.kind!=="stressDose"||(U+=b(d(x.level,0,0,1),0,1));let Se=b(U,0,1)*Un,Ee=b(K+Se,0,ge),se=r,ke=1-T;F>0&&h.push({kind:"affectRecovery",strength:F*ut});let Ue=!1;function Oe(x,O,Y){let ce=Object.keys(x);if(!ce.length)return;Ue=!0;let Be=L=>Y==="self"?L:`${Y}:${L}`,We=L=>{let B=y[Be(L)];return B&&O>=B.at&&O-B.at<=_n?B:void 0},_t=ce.length>1&&ce.some(L=>!We(L)),Ge={};for(let L of ce){let B=We(L),Ye=x[L]??0,Xe=Ye<0?-1:1,Ve=B&&!_t&&(B.direction===void 0||B.direction===Xe)?B.count+1:1,Ze=Ye*Bn(Ve);Ze!==0&&(Ge[L]=Ze),y[Be(L)]={at:O,count:Ve,direction:Xe}}let Ke=dt(Ge,ke);Object.keys(Ke).length>0&&f.push({kind:"affectSet",deltas:Ke})}for(let x of o)if(x&&Xn(x))Oe(Yn(x.deltas),Number.isFinite(x.at)?x.at:r,x.source);else if(x?.kind==="appraisal"){let O=be(x.appraisal);S.push(O),Oe(O.deltas,r,"self")}Oe(v.deltas,r,"relation");for(let x of o)if(!(!x||typeof x!="object")){if(Vn(x)){let O=x.type,Y=x.intensity;c=b(c+Gn(O,Y,i,c),-4,4),u+=Kn(O,Y)}else if(Zn(x))h.push({kind:"sleepTarget",mode:x.mode==="asleep"?"asleep":"awake"});else if(qn(x)){let O=Number(x.sleep);Number.isFinite(O)&&O>0&&h.push({kind:"sleepDose",points:O}),Number.isFinite(O)&&O<0&&h.push({kind:"sleepRelief",points:-O})}else if($n(x)){let O={textLength:Math.max(0,Number(x.text)||0),voiceChars:Math.max(0,Number(x.voice)||0),stickerCount:Math.max(0,Number(x.sticker)||0),mediaCount:Math.max(0,Number(x.media)||0)},Y=bt(O,n.outputRates??mt);h.push({kind:"outputDose",sleep:Y.sleep,friction:Y.friction})}else if(Jn(x))if(x.strategy==="suppression")p="suppression";else{p="reappraisal";let O=b(d(x.strength,.5,0,1),0,1);h.push(Ue?{kind:"reappraisal",strength:O}:{kind:"affectRecovery",strength:O*Hn})}}return{events:[...h,...f],evaluations:S,runtime:{version:4,load:Ee,loadAt:se,phaseOffset:c,phaseAt:r,habituation:y,relations:v.relations,activePartnerId:v.activePartnerId,cueAt:{...a.cueAt??{}},supportBuffer:T,supportAt:Z},masking:b(u,-yt,0),regulation:p,relation:v.expression}}var Qn=Object.freeze(["sleep","rest","work","exercise","meal","social","light","screen"]),xt=.6,Rt=.25,vt=Object.freeze({sleep:{sleepMode:"asleep",tauWakeFactor:1,stimulationFactor:0,zeitgeber:null},rest:{sleepMode:null,tauWakeFactor:1.5,stimulationFactor:1,zeitgeber:null},work:{sleepMode:null,tauWakeFactor:.85,stimulationFactor:.5,zeitgeber:null},exercise:{sleepMode:null,tauWakeFactor:.7,stimulationFactor:.4,zeitgeber:"exercise"},meal:{sleepMode:null,tauWakeFactor:1,stimulationFactor:.6,zeitgeber:"meal"},social:{sleepMode:null,tauWakeFactor:.95,stimulationFactor:.5,zeitgeber:"social"},light:{sleepMode:null,tauWakeFactor:1,stimulationFactor:.7,zeitgeber:"light"},screen:{sleepMode:null,tauWakeFactor:.9,stimulationFactor:.8,zeitgeber:null}});function eo(e){return typeof e=="string"&&Qn.includes(e)}function Pe(e,t){let n=eo(e)?vt[e]:vt.rest,o=Number(t),r=Number.isFinite(o)?Math.max(0,Math.min(1,o)):1;if(n.sleepMode!==null)return{sleepMode:"asleep",tauWakeFactor:1,stimulationFactor:0,zeitgeber:null};let i=Math.max(-xt,Math.min(xt,n.tauWakeFactor-1));return{sleepMode:null,tauWakeFactor:Math.max(.25,1+i*r),stimulationFactor:1-(1-n.stimulationFactor)*r,zeitgeber:n.zeitgeber}}var to=864e5,no=.2,oo=.15;function ro(e,t){let n=b(t,0,1),o={...e.dynamics};for(let r of A){let i=Math.max(0,-w[r].valence);if(i<=0)continue;let a=o[r];o[r]=ue({...a,baseline:a.baseline*(1+no*i*n)})}return{...e,dynamics:o,affect:pe({...e.affect,gain:e.affect.gain*(1+oo*n)})}}function io(e){return((Number.isFinite(e)?e:0)%24+24)%24}function z(e){let t=Number.isFinite(e.now)?e.now:Date.now(),n=e.plan??null,o=e.loadEnabled!==!1,r=o?[...e.inputs??[]]:(e.inputs??[]).filter(F=>F?.kind!=="stressDose");n?.sleepMode==="asleep"&&r.push({kind:"sleepState",at:t,mode:"asleep"});let i=!1,a=typeof e.cueKey=="string"&&e.cueKey!==""?e.cueKey:null,c=a?Number(e.runtime?.cueAt?.[a]):NaN,l=a&&e.cueOnset===!0&&(!Number.isFinite(c)||t-c>=to);n?.zeitgeber&&l&&(r.push({kind:"zeitgeber",at:t,type:n.zeitgeber,intensity:1}),i=!0);let s={now:t,localHour:e.localHour,outputRates:e.outputRates},u=ht(r,e.runtime,s);i&&a&&(u.runtime.cueAt[a]=t);let p=n?n.tauWakeFactor:1,y=n?n.stimulationFactor:Rt,f=o?d(u.runtime.load,0,0,1):0,g=u.runtime.phaseOffset!==0||p!==1||y!==1||f>0?{...e.config,affect:{...e.config.affect,driftPerHour:e.config.affect.driftPerHour*y},sleep:{...e.config.sleep,alertPeakHour:u.runtime.phaseOffset===0?e.config.sleep.alertPeakHour:io(e.config.sleep.alertPeakHour+u.runtime.phaseOffset),tauWake:e.config.sleep.tauWake*p}}:e.config;f>0&&(g=ro(g,f));let v=[...u.events,{kind:"localHour",hour:e.localHour}],C=v.some(F=>F.kind==="sleepTarget"&&F.mode==="asleep")?v.filter(F=>F.kind!=="sleepRelief"):v,I=st(e.core,t,g,C),D=b(I.sleepiness+u.masking,e.config.sleep.floor,e.config.sleep.ceiling),G=Object.freeze({core:I,displaySleepiness:D,regulation:u.regulation,relation:u.relation});return{core:I.state,runtime:u.runtime,output:G,events:C,evaluations:u.evaluations}}var xe="psyche-flow/4.0/trace-2";var ao=512,At=8*1024*1024;function he(e,t,n="result"){if(e===t||typeof e=="number"&&typeof t=="number"&&Math.abs(e-t)<=1e-10)return;if(!e||!t||typeof e!="object"||typeof t!="object"||Array.isArray(e)!==Array.isArray(t))return n;let o=e,r=t;if(Object.keys(o).length!==Object.keys(r).length)return n;for(let i of Object.keys(o)){if(!Object.hasOwn(r,i))return n;let a=he(o[i],r[i],n+"."+i);if(a)return a}}function so(e,t){return he(e.core,t.core,"core")??he(e.runtime,t.runtime,"runtime")}function It(e){if(String(e?.format)==="psyche-flow/3.7/trace-1")throw new Error("Use the PsycheFlow 3.7 viewer for this legacy trace. Relationship dynamics changed in 4.0.");if(e?.format!==xe||!Array.isArray(e.frames)||!e.frames.length||e.frames.length>ao)throw new Error("Invalid trace format or frame count");let t;return e.frames.map((n,o)=>{let r=n?.input,i="Frame "+(o+1);if(!r?.core||!r.runtime||!r.config||!Number.isFinite(r.now)||Math.abs(r.now)>864e13||!Number.isFinite(r.localHour)||!Array.isArray(r.inputs)||r.inputs.length>1024||r.inputs.some(l=>!l||typeof l.kind!="string"||l.kind==="affectDelta"&&(!l.deltas||typeof l.deltas!="object"))||!["prompt","report","output"].includes(n.source))throw new Error(i+": invalid replay input");if(t&&n.checkpoint!==!0){let l=so(t,r);if(l)throw new Error(i+": discontinuity at "+l)}let a=t&&n.checkpoint!==!0?z({...r,core:t.core,runtime:t.runtime}):z(r),c=he(a,n.expected);if(c)throw new Error(i+": mismatch at "+c);return t=a,a})}function St(e,t){let n=t===void 0?[]:e.input.inputs.filter((o,r)=>r!==t);return z({...e.input,inputs:n})}function Et(e="balanced"){let t=Date.UTC(2026,0,1,7),n=le(e),o={...me(n,t),S:14},r=te(t),i=[],a="P01",c=(l,s=1)=>({kind:"relationEvent",partnerId:a,type:l,intensity:s});for(let l=0;l<=48;l++){let s=t+l*18e5,u=(7+l/2)%24,p=(I,D="self")=>({kind:"affectDelta",at:s,deltas:I,source:D}),f={0:[{kind:"relationDefine",partnerId:a,model:"communal",anxiety:.45,avoidance:.15}],2:[{kind:"appraisal",appraisal:{relevance:.9,goalImpact:.8,certainty:.35,control:.7,agency:"self",unexpectedness:.1}}],5:[c("disclosure")],7:[p({surprise:.6,joy:.45},"cron"),p({anticipation:.03},"host")],9:[{kind:"output",runId:"",text:380,voice:0,sticker:1,media:0}],12:[c("conflict",.9)],13:[{kind:"stressDose",at:s,level:.72,source:"self"}],14:[{kind:"appraisal",appraisal:{relevance:.95,goalImpact:-.85,certainty:.91,control:.43,agency:"other",unexpectedness:.15}}],15:[p({sadness:.3,anger:.26})],17:[{kind:"regulation",strategy:"reappraisal",strength:.65}],19:[c("support")],20:[p({sadness:-.42,fear:-.25})],22:[p({anticipation:.24},"host")],23:[{kind:"output",runId:"",text:280,voice:144,sticker:0,media:0}],25:[c("disclosure")],26:[c("affection")],27:[p({trust:.48,joy:.52})],30:[p({joy:-.12,anticipation:-.12})],47:[p({anticipation:.25},"cron")]}[l]??[],h=l===0||l===48?"light":l>=32?"sleep":l>=28?"rest":"work",g={core:o,runtime:r,config:n,now:s,localHour:u,inputs:f,plan:Pe(h,1),cueOnset:h==="light",cueKey:h==="light"?"C01":null,loadEnabled:!0},v=f[0],S=v?.kind==="output"?"output":!v||["host","cron"].includes(v.source)?"prompt":"report",C=z(g);i.push({source:S,input:g,expected:C}),{core:o,runtime:r}=C}return{format:xe,frames:i}}function kt(e="balanced",t=!0){let n=Date.UTC(2026,0,1,23),o=le(e),r={...me(o,n),S:60},i=te(n),a=[],c="P01",l=u=>({kind:"relationEvent",partnerId:c,type:u,intensity:1}),s={0:{kind:"relationDefine",partnerId:c,model:"communal",anxiety:.25},1:l("disclosure"),2:l("support"),3:l("followThrough"),4:l("disclosure"),5:l("affection"),6:l("followThrough"),7:l("disclosure"),8:l("affection"),9:l("followThrough"),10:{...l("breach"),appraisal:{relevance:.95,goalImpact:-.85,certainty:1,control:.2,agency:"other",unexpectedness:.7}},11:l("apology"),17:l("support"),18:l("disclosure"),60:{...l("conflict"),appraisal:{relevance:.7,goalImpact:-.6,certainty:.45,control:.3,agency:"unknown",unexpectedness:.2}}};for(let u=12;u<=16;u++)s[u]=l(t?"followThrough":"presence");for(let u=0;u<=360;u++){let p=u%2===1,y=n+(Math.floor(u/2)*24+(p?8:0))*36e5,f=u%6===0&&s[u/6]?[s[u/6]]:[],h={core:r,runtime:i,config:o,now:y,localHour:p?7:23,inputs:f,plan:p?Pe("sleep",1):null},g=z(h);a.push({source:f.length?"report":"prompt",input:h,expected:g}),{core:r,runtime:i}=g}return{format:xe,frames:a}}var m=e=>document.getElementById(e),N=(e,t)=>{m(e).textContent=t},Ae=["\u559C\u60A6","\u4FE1\u4EFB","\u6050\u60E7","\u60CA\u8BB6","\u60B2\u4F24","\u538C\u6076","\u6124\u6012","\u671F\u5F85"],re=["#ffcf68","#65e4c4","#bd9aff","#ff9ed5","#72adff","#b9cf77","#ff806e","#63d4ff"],Ct=Object.fromEntries(A.map((e,t)=>[e,Ae[t]])),Ot={appraisal:"\u8BA4\u77E5\u8BC4\u4EF7",breach:"\u5931\u7EA6",apology:"\u9053\u6B49",followThrough:"\u5C65\u7EA6",prompt:"\u63D0\u793A\u6784\u5EFA",report:"\u6A21\u578B\u4E0A\u62A5",output:"\u8F93\u51FA\u7ED3\u7B97",self:"\u81EA\u62A5",cron:"\u5B9A\u65F6\u4E8B\u4EF6",host:"\u5BBF\u4E3B\u4FE1\u53F7",stressDose:"\u538B\u529B\u4E0A\u62A5",regulation:"\u60C5\u7EEA\u8C03\u8282",reappraisal:"\u8BA4\u77E5\u91CD\u8BC4",suppression:"\u8868\u8FBE\u6291\u5236",relationDefine:"\u5EFA\u7ACB\u6216\u66F4\u65B0\u5173\u7CFB",relationSelect:"\u5207\u6362\u5BF9\u8C61",relationRemove:"\u79FB\u9664\u5173\u7CFB",support:"\u83B7\u5F97\u652F\u6301",disclosure:"\u76F8\u4E92\u503E\u8BC9",presence:"\u966A\u4F34",conflict:"\u51B2\u7A81",rejection:"\u62D2\u7EDD",affection:"\u8868\u8FBE\u597D\u611F",sleepState:"\u7761\u7720\u6A21\u5F0F",sleepDose:"\u7761\u7720\u538B\u529B\u589E\u52A0",sleepRelief:"\u7761\u7720\u538B\u529B\u7F13\u89E3",dose:"\u65E5\u7A0B\u8109\u51B2",sleepTarget:"\u7761\u7720\u76EE\u6807",asleep:"\u7761\u7720",awake:"\u6E05\u9192",affectRecovery:"\u8D1F\u6027\u60C5\u7EEA\u6062\u590D",zeitgeber:"\u6388\u65F6\u7EBF\u7D22",light:"\u5149\u7167",meal:"\u8FDB\u9910",exercise:"\u8FD0\u52A8",social:"\u793E\u4EA4"},_=e=>Object.hasOwn(Ot,e)?Ot[e]:String(e),M=(e,t=3)=>Number.isFinite(e)?e.toFixed(t):"\u2014",ie=e=>(e>=5e-4?"+":"")+(Math.abs(e)<5e-4?"0.000":M(e)),oe=e=>String(e).padStart(2,"0"),Le=e=>{let t=Math.floor(e.input.localHour*60+1e-6);return oe(Math.floor(t/60))+":"+oe(t%60)},De=e=>Object.entries(e).map(([t,n])=>(Ct[t]??t)+" "+ie(n)).join(" \xB7 ");function ve(e){switch(e.kind){case"affectDelta":return _(e.source)+" / "+De(e.deltas);case"affectSet":return De(e.deltas);case"appraisal":return"\u76EE\u6807\u5F71\u54CD "+ie(e.appraisal.goalImpact)+" \xB7 \u91CD\u8981\u6027 "+M(e.appraisal.relevance,2);case"relationEvent":return _(e.type)+" \xD7 "+M(e.intensity??1,2);case"regulation":return _(e.strategy);case"stressDose":return"\u538B\u529B "+M(e.level,2);case"output":return"\u6587\u5B57 "+e.text+" \xB7 \u8BED\u97F3 "+e.voice+" \xB7 \u8868\u60C5 "+e.sticker+" \xB7 \u5A92\u4F53 "+e.media;case"outputDose":return"\u7761\u7720\u538B\u529B\u5242\u91CF "+M(e.sleep,2)+" \xB7 \u70E6\u8E81\u5242\u91CF "+M(e.friction,2);case"sleepTarget":case"sleepState":return _(e.mode);case"zeitgeber":return _(e.type);default:return _(e.kind)+(e.points!=null?" "+M(e.points):e.strength!=null?" "+M(e.strength):"")}}var P,k,E,ae,ne,je,Re,q=new Set;function Mt(){let e=m("mode").selectedIndex;ne=e===0?A.map((t,n)=>[Ae[n],o=>o.output.core.intensities[t]]):e===1?[["\u7761\u7720\u538B\u529B",t=>t.core.S],["\u663E\u793A\u56F0\u5026",t=>t.output.displaySleepiness],["\u70E6\u8E81",t=>t.core.friction]]:[["\u7D2F\u79EF\u538B\u529B",t=>t.runtime.load],["\u652F\u6301\u7F13\u51B2",t=>t.runtime.supportBuffer],["\u4EB2\u5BC6\u5EA6",t=>t.output.relation?.closeness],["\u5173\u7CFB\u4FE1\u4EFB",t=>t.output.relation?.trust],["\u7D27\u5F20\u5EA6",t=>t.output.relation?.strain]],je=e===1?100:k.every(t=>ne.every(([,n])=>(n(t)??0)<=.5))?.5:1,q.clear(),m("legend").replaceChildren(),ne.forEach(([t],n)=>{let o=document.createElement("button");o.innerHTML='<i class="dot" style="--c:'+re[n]+'"></i>'+t,o.setAttribute("aria-pressed","true"),o.onclick=()=>{q.has(n)?q.delete(n):q.size<ne.length-1&&q.add(n),o.setAttribute("aria-pressed",String(!q.has(n))),Ie()},m("legend").append(o)})}function Ie(){let e=m("plot"),t=Math.max(240,e.clientWidth),n=e.clientHeight||238,o=31,r=t-19,i=16,a=n-30;Re={left:o,right:r};let c=p=>k.length===1?(o+r)/2:o+p/(k.length-1)*(r-o),l=p=>a-p/je*(a-i),s='<svg viewBox="0 0 '+t+" "+n+'" role="img" aria-label="\u6309\u5E27\u6392\u5217\u7684\u72B6\u6001\u66F2\u7EBF">';for(let p=0;p<=5;p++){let y=je*p/5,f=l(y);s+='<path d="M'+o+" "+f+"H"+r+'" stroke="#2a3646" stroke-dasharray="3 4"/><text x="0" y="'+(f+4)+'">'+y+"</text>"}let u=Math.min(k.length,Math.max(2,Math.floor(t/88)));for(let p=0;p<u;p++){let y=u===1?0:Math.round(p*(k.length-1)/(u-1));s+='<text text-anchor="middle" x="'+c(y)+'" y="'+(n-5)+'">'+(Ft()>864e5?"D"+Math.floor((P.frames[y].input.now-P.frames[0].input.now)/864e5):Le(P.frames[y]))+"</text>"}P.frames.forEach((p,y)=>{p.checkpoint&&(s+='<path d="M'+c(y)+" 4V"+a+'" stroke="#ffcf68" stroke-dasharray="4 5"/>'),p.input.inputs.length&&(s+='<circle cx="'+c(y)+'" cy="'+(a+7)+'" r="2" fill="#8294ad"/>')}),s+='<path d="M'+c(E)+" 5V"+(a+8)+'" stroke="#ccf7ef" opacity=".72"/>',ne.forEach(([,p],y)=>{if(q.has(y))return;let f="",h=!1,g;k.forEach((v,S)=>{let C=p(v),I=v.output.relation?.partnerId;if((P.frames[S].checkpoint||m("mode").selectedIndex===2&&y>=2&&I!==g)&&(h=!1),g=I,!Number.isFinite(C)){h=!1;return}f+=(h?"L":"M")+c(S)+" "+l(C),h=!0,S===E&&(s+='<circle cx="'+c(S)+'" cy="'+l(C)+'" r="4.5" fill="'+re[y]+'" stroke="#101722" stroke-width="2"/>')}),s+='<path d="'+f+'" fill="none" stroke="'+re[y]+'" stroke-width="2.1" stroke-linejoin="round"/>'}),e.innerHTML=s+"</svg>"}function co(){let e=k.map(s=>s.output.core.coreAffect),t=Math.max(.1,Math.ceil(Math.max(...e.flatMap(s=>[Math.abs(s.valence),Math.abs(s.arousal)]))*10)/10),n=s=>[150+92*s.valence/t,119-92*s.arousal/t],o=e[E],[r,i]=n(o),a='<svg viewBox="0 0 300 239" role="img" aria-label="\u6548\u4EF7\u5524\u9192\u8F68\u8FF9"><g fill="none" stroke="#344355">';for(let s of[23,46,69,92])a+='<circle cx="150" cy="119" r="'+s+'" stroke-dasharray="2 4"/>';a+='<path d="M150 22V216 M52 119H248"/></g><g text-anchor="middle"><text x="150" y="13">\u9AD8\u5524\u9192</text><text x="150" y="235">\u4F4E\u5524\u9192</text><text x="26" y="123">\u4E0D\u6109\u5FEB</text><text x="274" y="123">\u6109\u5FEB</text><text x="265" y="227">\xB1'+M(t,1)+"</text></g>";let c=Math.max(0,P.frames.slice(0,E+1).findLastIndex(s=>s.checkpoint)),l=e.slice(c,E+1).map(s=>n(s).join(",")).join(" ");a+='<polyline points="'+l+'" stroke="#6ce5c8" stroke-width="1.6" opacity=".65" fill="none"/>',e.slice(c,E).forEach(s=>{let[u,p]=n(s);a+='<circle cx="'+u+'" cy="'+p+'" r="2.4" fill="#6ce5c8" opacity=".55"/>'}),m("plane").innerHTML=a+'<circle cx="'+r+'" cy="'+i+'" r="13" fill="#6ce5c8" opacity=".16"/><circle cx="'+r+'" cy="'+i+'" r="5" stroke="#d7fff4" fill="#6ce5c8"/></svg>',m("coords").innerHTML="<span>\u6548\u4EF7 <b>"+ie(o.valence)+"</b></span><span>\u5524\u9192 <b>"+ie(o.arousal)+"</b></span>"}function Ft(){return P.frames.at(-1).input.now-P.frames[0].input.now}function Tt(e,t){let n=e.input.inputs.findIndex(c=>c.appraisal),r=e.input.inputs[n]?.appraisal;if(m("assessment").hidden=!r,!r)return;let i={...r},a=()=>{let c=e.input.inputs.map((y,f)=>f===n?{...y,appraisal:i}:y),l=z({...e.input,inputs:c}),s=t.output.core.intensities,u=l.output.core.intensities,p=A.map((y,f)=>[Ae[f],s[y],u[y]]);if(t.output.relation&&l.output.relation)for(let[y,f]of[["trust","\u5173\u7CFB\u4FE1\u4EFB"],["strain","\u7D27\u5F20\u5EA6"],["closeness","\u4EB2\u5BC6\u5EA6"]])p.push([f,t.output.relation[y],l.output.relation[y]]);m("trial").replaceChildren();for(let[y,f,h]of p){let g=document.createElement("span");g.textContent=y+" "+M(f)+" \u2192 "+M(h),Math.abs(f-h)>=5e-4&&(g.className=h>f?"pos":"neg"),m("trial").append(g)}};m("sliders").replaceChildren();for(let[c,l]of[["goalImpact","\u76EE\u6807\u5F71\u54CD"],["relevance","\u91CD\u8981\u6027"],["certainty","\u786E\u5B9A\u6027"],["control","\u53EF\u63A7\u6027"],["unexpectedness","\u610F\u5916\u7A0B\u5EA6"],["agency","\u8D23\u4EFB\u5F52\u5C5E"]]){let s=document.createElement("label");s.textContent=l;let u=c==="agency",p=document.createElement(u?"select":"input"),y=document.createElement("output");if(u)for(let[f,h]of Object.entries({self:"\u81EA\u5DF1",other:"\u4ED6\u4EBA",circumstance:"\u73AF\u5883",unknown:"\u4E0D\u660E\u786E"}))p.add(new Option(h,f));else p.type="range",p.step="0.01",p.min=c==="goalImpact"?"-1":"0",p.max="1",y.textContent=M(i[c],2),s.append(y);p.name=c,p.value=i[c],p.oninput=()=>{V(),i[c]=u?p.value:Number(p.value),u||(y.textContent=M(i[c],2)),a()},s.append(p),m("sliders").append(s)}m("restore").onclick=()=>Tt(e,t),a()}function He(e=!1){let t=P.frames[E],{input:n}=t,o=k[E],r=o.output.core;if(!e){let f=[new Option(n.inputs.length?"\u5BF9\u7167 \xB7 \u79FB\u9664\u5168\u90E8\u663E\u5F0F\u8F93\u5165":"\u672C\u5E27\u6CA1\u6709\u663E\u5F0F\u8F93\u5165","")];n.inputs.length>1&&n.inputs.forEach((h,g)=>f.push(new Option("\u4EC5\u79FB\u9664 "+(g+1)+" \xB7 "+ve(h),String(g)))),m("omit").replaceChildren(...f),m("omit").disabled=f.length===1}let i=St(t,m("omit").value===""?void 0:Number(m("omit").value));m("seek").value=E,m("prev").disabled=E===0,m("next").disabled=E===k.length-1,N("count",oe(E+1)+" / "+oe(k.length)),m("jumpEvent").value=String(E),m("jumpEvent").selectedIndex===-1&&(m("jumpEvent").selectedIndex=0),N("index","FRAME "+oe(E+1)+"   /   "+_(t.source)+(t.checkpoint?" \xB7 \u91CD\u65B0\u8D77\u7B97":"")),N("event",n.inputs.map(f=>f.kind==="affectDelta"?_(f.source)+" \xB7 "+Object.keys(f.deltas).map(h=>Ct[h]).join("\u3001"):f.kind==="relationEvent"?_(f.type):f.kind==="regulation"?_(f.strategy):_(f.kind)).join("  +  ")||(n.plan?.sleepMode?"\u7761\u7720\u6062\u590D":"\u65F6\u95F4\u4E0E\u65E5\u7A0B\u63A8\u8FDB")),N("time",Le(t)+" \xB7 \u5F53\u5730\u65F6\u95F4"),N("clock",new Date(n.now).toISOString().slice(0,19).replace("T"," ")+" UTC"),Ie(),co(),m("emotions").innerHTML=A.map((f,h)=>{let g=r.intensities[f],v=g-i.output.core.intensities[f];return'<div class="bars"><span><i class="dot" style="--c:'+re[h]+'"></i>'+Ae[h]+'</span><div class="track"><span style="width:'+g*100+"%;background:"+re[h]+'"></span></div><span>'+M(g)+'</span><span class="'+(Math.abs(v)<5e-4?"zero":v>0?"pos":"neg")+'">'+ie(v)+"</span></div>"}).join("");let a=n.runtime,c=o.runtime,l=c.activePartnerId??a.activePartnerId,s=[["\u5173\u7CFB\u4FE1\u4EFB",a.relations[l]?.trust,c.relations[l]?.trust],["\u7D27\u5F20\u5EA6",a.relations[l]?.strain,c.relations[l]?.strain],["\u7761\u7720\u538B\u529B S",n.core.S,o.core.S,1],["\u70E6\u8E81",n.core.friction,o.core.friction,1],["\u5FC3\u5883\u6F02\u79FB",n.core.drift,o.core.drift],["\u76F8\u4F4D\u504F\u79FB / h",a.phaseOffset,c.phaseOffset],["\u7D2F\u79EF\u538B\u529B"+(n.loadEnabled===!1?" \xB7 \u505C\u7528":""),a.load,c.load],["\u652F\u6301\u7F13\u51B2",a.supportBuffer,c.supportBuffer],["\u5BF9\u8C61\u4EB2\u5BC6\u5EA6",a.relations[l]?.closeness,c.relations[l]?.closeness],["\u4E92\u52A8\u6B21\u6570",a.relations[l]?.interactions,c.relations[l]?.interactions,0]];m("metrics").innerHTML=s.map(([f,h,g,v])=>'<div class="metric"><span>'+f+"</span><b><i>"+M(h,v)+" \u2192</i>"+M(g,v)+"</b></div>").join(""),N("accepted","\u8109\u51B2 "+r.applied+" \u4E2A \xB7 \u5FFD\u7565 "+r.ignored+" \u4E2A");let u=o.events.filter(f=>f.kind!=="localHour"),p=(n.now-n.core.affectAt)/6e4,y=[["01\u3000\u663E\u5F0F\u8F93\u5165",n.inputs.map(ve).join(" \uFF5C ")||"\u65E0\u663E\u5F0F\u8F93\u5165"],["02\u3000\u65F6\u949F\u4E0E\u65E5\u7A0B","\u60C5\u7EEA\u65F6\u949F\u95F4\u9694 "+M(Math.max(0,p),1)+" \u5206\u949F \xB7 "+(n.plan?.sleepMode?"\u7761\u7720":"\u6E05\u9192")+(n.plan?.zeitgeber?" \xB7 "+_(n.plan.zeitgeber):"")],["03\u3000\u95E8\u63A7\u540E\u9001\u5165\u5185\u6838",u.map(ve).join(" \uFF5C ")||"\u4EC5\u672C\u5730\u65F6\u949F\uFF0C\u6309\u7ECF\u8FC7\u7684\u65F6\u95F4\u6F14\u5316"],["04\u3000\u663E\u793A\u4E0E\u8868\u8FBE","\u663E\u793A\u56F0\u5026 "+M(o.output.displaySleepiness,1)+(o.output.relation?" \xB7 \u5BF9\u8C61 "+o.output.relation.partnerId.slice(0,7)+" \xB7 "+o.output.relation.style:" \xB7 \u65E0\u5F53\u524D\u5BF9\u8C61")]];for(let f of o.evaluations){let h=f.basis==="reported"?"\u663E\u5F0F\u8BC4\u4EF7":"\u4E8B\u4EF6\u9ED8\u8BA4\u8BC4\u4EF7";y.splice(2,0,[h+" \xB7 \u5A01\u80C1\u589E\u76CA \xD7"+M(f.threatGain,2),De(f.deltas)||"\u65E0\u60C5\u7EEA\u5019\u9009"])}e||Tt(t,o),m("path").replaceChildren();for(let[f,h]of y){let g=document.createElement("div");g.className="stage";let v=document.createElement("b"),S=document.createElement("p");v.textContent=f,S.textContent=h,g.append(v,S),m("path").append(g)}m("raw").parentNode.open&&N("raw",JSON.stringify(t,null,2))}function V(){clearInterval(ae),ae=null,N("play","\u25B6"),m("play").setAttribute("aria-label","\u64AD\u653E")}function W(e){V(),E=Math.min(k.length-1,Math.max(0,e)),He()}function wt(){if(ae){V();return}E===k.length-1&&W(0),N("play","\u2161"),m("play").setAttribute("aria-label","\u6682\u505C"),ae=setInterval(()=>{E<k.length-1&&(E++,He()),E===k.length-1&&V()},850/parseFloat(m("speed").value))}function Nt(e,t=!1){let n=It(e);V(),P=e,k=n,m("error").hidden=!0,m("seek").max=k.length-1,m("play").disabled=k.length===1,N("description",t?"\u5DF2\u5BFC\u5165\u672C\u5730\u8BB0\u5F55 \xB7 \u70B9\u9009\u66F2\u7EBF\u6216\u4F7F\u7528\u5DE6\u53F3\u65B9\u5411\u952E\u9010\u5E27\u67E5\u770B":"24 \u5C0F\u65F6\u6A21\u62DF \xB7 \u5207\u6362\u4EBA\u683C\u53C2\u6570\uFF0C\u6BD4\u8F83\u540C\u4E00\u7EC4\u4E8B\u4EF6\u4E0B\u7684\u8F68\u8FF9"),N("match","\u2713\u3000"+k.length+" / "+k.length+" \u5E27\u91CD\u7B97\u4E00\u81F4");let o=!t&&m("scenario").value!=="day";o&&N("description","\u6BCF\u65E5 8 \u5C0F\u65F6\u7761\u7720 \xB7 \u7B2C 30 \u5929\u5931\u7EA6\uFF0C\u7B2C 33 \u5929\u9053\u6B49\uFF0C\u7B2C 54 \u5929\u540E\u6682\u505C\u63A5\u89E6\uFF0C\u7B2C 180 \u5929\u518D\u9047\u5206\u6B67\u3002"),m("jumpEvent").replaceChildren(new Option("\u8DF3\u81F3\u4E8B\u4EF6","")),e.frames.forEach((r,i)=>{if(!r.input.inputs.length)return;let a=Ft()>864e5?"D"+Math.floor((r.input.now-e.frames[0].input.now)/864e5):Le(r);m("jumpEvent").add(new Option(a+" \xB7 "+ve(r.input.inputs[0]).slice(0,36),String(i)))}),m("jumpEvent").disabled=m("jumpEvent").options.length===1,m("mode").selectedIndex=o?2:0,Mt(),W(t?k.length-1:o?60:14)}m("omit").onchange=()=>{V(),He(!0)};function ze(){let e=m("profile").value||"balanced",t=m("scenario").value||"repair";m("scenario").value=t,m("profile").value=e;let n=k?.length===361&&t!=="day",o=E;Nt(t==="day"?Et(e):kt(e,t==="repair")),n&&W(o)}m("profile").onchange=ze;m("scenario").onchange=ze;m("jumpEvent").onchange=e=>{e.target.value!==""&&W(Number(e.target.value))};m("mode").onchange=()=>{Mt(),Ie()};m("seek").oninput=e=>W(Number(e.target.value));m("prev").onclick=()=>W(E-1);m("next").onclick=()=>W(E+1);m("play").onclick=wt;m("speed").onchange=()=>{ae&&(V(),wt())};m("raw").parentNode.ontoggle=()=>N("raw",m("raw").parentNode.open?JSON.stringify(P.frames[E],null,2):"");m("plot").onclick=e=>{let t=e.clientX-m("plot").getBoundingClientRect().left;W(Math.round((t-Re.left)/(Re.right-Re.left)*(k.length-1)))};window.addEventListener("keydown",e=>{e.target.matches("input,select")||(e.key==="ArrowLeft"||e.key==="ArrowRight")&&(e.preventDefault(),W(E+(e.key==="ArrowLeft"?-1:1)))});m("open").onclick=()=>m("file").click();m("file").onchange=async e=>{let t=e.target.files[0];if(t){V();try{if(t.size>At)throw new Error("\u6587\u4EF6\u8D85\u8FC7 8 MiB");let n=JSON.parse(await t.text());if(Nt(n,!0),!m("scenario").querySelector("[disabled]")){let o=new Option("\u672C\u5730\u8F68\u8FF9","");o.disabled=!0,m("scenario").add(o)}m("scenario").value="",m("profile").value="",m("profile").querySelector("[disabled]")||m("profile").add(new Option("\u672C\u5730\u8BB0\u5F55","",!1,!0)),m("profile").selectedOptions[0].disabled=!0}catch(n){m("error").hidden=!1,N("error","\u5BFC\u5165\u5931\u8D25\uFF0C\u4FDD\u7559\u539F\u8F68\u8FF9\u3002"+n.message.slice(0,160))}finally{e.target.value=""}}};m("download").onclick=()=>{let e=URL.createObjectURL(new Blob([JSON.stringify(P)],{type:"application/json"})),t=document.createElement("a");t.href=e,t.download="psyche-flow-trace.json",t.click(),setTimeout(()=>URL.revokeObjectURL(e),1e3)};ze();new ResizeObserver(Ie).observe(m("plot"));})();
+</script>
+</body></html>

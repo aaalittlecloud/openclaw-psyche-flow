@@ -107,15 +107,16 @@ Existing v4 states migrate on read; 3.7 archives still need the 3.7 viewer. See 
 ### Longitudinal dialogue study
 
 From a source checkout, `npm run experiment` generates a local `reports/trust.html` comparing 640
-DeepSeek Flash responses across 180 simulated days. The [shipped study summary](docs/EXPERIMENTS.zh-CN.md)
+DeepSeek Flash responses across 180 simulated days. The [experiment summary](https://github.com/aaalittlecloud/openclaw-psyche-flow/blob/main/docs/EXPERIMENTS.md)
 reports held-out projects, new event sequences and failures after repeated breaches. Full scripts
 and raw observations stay in the source tree; plugin defaults remain unchanged.
 
 ## Trace and replay · 4.0.0
 
-Run `npm run build` and open `dist/psyche-flow.html` in a browser. This standalone, Chinese-language
-viewer works offline. Start with the matched 180-day histories or the 24-hour demo and switch profiles to compare responses to
-identical events. Select a frame to inspect inputs, effective core events and state changes.
+In a source checkout, `npm run build` writes two standalone offline viewers: `showcase/psyche-flow.en.html`
+(English) and `showcase/psyche-flow.zh-CN.html` (Chinese). Open the [English viewer](https://github.com/aaalittlecloud/openclaw-psyche-flow/blob/main/showcase/psyche-flow.en.html)
+to start with the matched 180-day histories or the 24-hour demo, then switch profiles to compare
+responses to identical events. Select a frame to inspect inputs, effective core events and state changes.
 
 To record new transitions, set `plugins.entries.psyche-flow.config.traceEnabled` to `true` in
 `openclaw.json` and reload the plugin. Recording defaults to off. After some activity, use
@@ -125,7 +126,7 @@ the following commands in an authorized session.
 | --- | --- |
 | `/psyche trace` | Show up to eight recent transitions for this agent. |
 | `/psyche replay` | Recompute the retained window and report the first mismatch without writing live state. |
-| `/psyche trace export` | Write a verified JSON file under `psyche-flow/` in the OpenClaw state directory. Select **导入轨迹** in the viewer to load it. |
+| `/psyche trace export` | Write a verified JSON file under `psyche-flow/` in the OpenClaw state directory. Select **Import trace** in the viewer to load it. |
 | `/psyche trace clear` | Clear this agent's in-memory window. Existing files remain on disk. |
 
 The window holds up to 64 transitions per agent. Traces omit conversation text and replace
