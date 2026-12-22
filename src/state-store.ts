@@ -65,7 +65,7 @@ export class AgentStateStore {
     this.log = log;
   }
 
-  /** Read agent state: cache or store; no record → default state (not persisted). */
+  /** Only a confirmed missing record can start from defaults. */
   async get(agentId: string): Promise<AgentState> {
     const key = agentKeyOf(agentId);
     const cached = this.cache.get(key);
@@ -75,8 +75,9 @@ export class AgentStateStore {
       const raw = await this.backend.lookup(key);
       state = raw ? sanitizeAgentState(raw) : defaultAgentState(agentId, this.getTemplate?.());
     } catch (error) {
-      this.log.warn(`state lookup failed; using defaults: ${error instanceof Error ? error.message : String(error)}`);
-      state = defaultAgentState(agentId, this.getTemplate?.());
+      // A transient read failure must not turn the next prompt into a reset.
+      this.log.warn(`state lookup failed: ${error instanceof Error ? error.message : String(error)}`);
+      throw new Error('Agent state is temporarily unavailable. Please retry.', { cause: error });
     }
     // An unlocked query can race a tool write during lookup.
     const newer = this.cache.get(key);

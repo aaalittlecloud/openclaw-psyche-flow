@@ -257,6 +257,9 @@ computed by the host from output counts; the core never sees text/voice/sticker/
 
 ## 5. Persistence
 
+A missing record starts at the template defaults. If a lookup fails, the plugin skips that
+operation and retries on the next access, leaving the stored record untouched.
+
 `AgentState` v4 lives at `agent:<agentId>` in the host's keyed store. Writes are cached, coalesced and
 serialized per agent. `agent_end` waits up to 1.5 seconds. If the backend takes longer, the newest
 pending snapshot waits behind that write while other agents continue independently. A run id and

@@ -41,6 +41,21 @@ test('get uses template defaults supplied by the callback', async () => {
   assert.equal(s.version, 4);
 });
 
+test('lookup failure cannot replace an existing record with defaults or consume a run', async () => {
+  const stored = defaultAgentState('main');
+  stored.core.S = 37;
+  const backend = memoryBackend(new Map([['agent:main', stored]]));
+  const store = new AgentStateStore(backend);
+  const lookup = backend.lookup;
+  backend.lookup = async () => { throw new Error('offline'); };
+  const add = (s) => { s.core.S += 1; return s; };
+  await assert.rejects(store.commitWithRun('main', 'run', add), /unavailable/i);
+  assert.equal(backend.writes.length, 0);
+  backend.lookup = lookup;
+  assert.equal(await store.commitWithRun('main', 'run', add), true);
+  assert.equal(backend.data.get('agent:main').core.S, 38);
+});
+
 function resolveConfigWithSleepiness(v) {
   return {
     allSessions: false, whitelist: [],

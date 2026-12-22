@@ -186,36 +186,41 @@ export function createPsycheCommand(deps: CommandDeps) {
     acceptsArgs: true,
     requireAuth: true,
     async handler(ctx: CommandContextLike): Promise<CommandResult> {
-      const decision = authorizeTool({ agentId: ctx.agentId, sessionKey: ctx.sessionKey }, deps.getConfig());
+      const cfg = deps.getConfig();
+      const decision = authorizeTool({ agentId: ctx.agentId, sessionKey: ctx.sessionKey }, cfg);
       if (!decision.allowed || !decision.agentId) return { text: NOT_WHITELISTED };
       const agentId = decision.agentId;
-      const cfg = deps.getConfig();
       const parts = (ctx.args ?? '').trim().toLowerCase().split(/\s+/).filter(Boolean);
       const sub = parts[0] ?? '';
-      const now = Date.now();
+      if (sub === 'diagnostics') return { text: renderDiagnostics(agentId, cfg, deps.diagnostics) };
+      if (sub === 'help') return { text: HELP };
+      if (!['', 'status', 'mood', 'schedule', 'verbose'].includes(sub)) {
+        return { text: `Unknown argument: ${sub}\n\n${HELP}` };
+      }
 
-      if (sub === 'mood') {
-        if (parts[1] === 'reset') {
+      let state: AgentState;
+      try {
+        if (sub === 'mood' && parts[1] === 'reset') {
           await deps.store.withAgentLock(agentId, async () => {
             const st = await deps.store.get(agentId);
             await deps.store.set(agentId, resetCore(st, cfg, false));
           });
           return { text: 'Inner state reset to template defaults.' };
         }
-        return { text: renderMood(await deps.store.get(agentId), cfg, now) };
+        state = await deps.store.get(agentId);
+      } catch {
+        return { text: 'Agent state is temporarily unavailable. Please retry.' };
       }
+      const now = Date.now();
+      if (sub === 'mood') return { text: renderMood(state, cfg, now) };
       if (sub === 'schedule') {
-        const state = await deps.store.get(agentId);
         return { text: formatScheduleText(
           [...cfg.scheduleItems, ...state.scheduleItems], 'today', now,
           turnContext(state, cfg, now).cfg.timezone,
         ) };
       }
-      if (sub === 'verbose') return { text: renderVerbose(await deps.store.get(agentId), cfg, now) };
-      if (sub === 'diagnostics') return { text: renderDiagnostics(agentId, cfg, deps.diagnostics) };
-      if (sub === 'help') return { text: HELP };
-      if (sub !== '' && sub !== 'status') return { text: `Unknown argument: ${sub}\n\n${HELP}` };
-      return { text: renderStatus(await deps.store.get(agentId), cfg, now) };
+      if (sub === 'verbose') return { text: renderVerbose(state, cfg, now) };
+      return { text: renderStatus(state, cfg, now) };
     },
   };
 }

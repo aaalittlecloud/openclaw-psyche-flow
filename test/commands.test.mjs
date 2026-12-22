@@ -52,6 +52,18 @@ test('/psyche mood shows decayed load without writing the preview back', async (
   assert.equal((await f.store.get('main')).bridge.load, 1);
 });
 
+test('a failed lookup leaves mood and reset retryable without exposing backend errors', async () => {
+  const f = fixture();
+  f.backend.lookup = async () => { throw new Error('backend details'); };
+  for (const command of ['mood', 'mood reset', 'status', 'schedule', 'verbose']) {
+    const { text } = await invoke(f, command);
+    assert.match(text, /unavailable/i);
+    assert.doesNotMatch(text, /backend details/);
+  }
+  assert.equal(f.backend.data.size, 0);
+  assert.match((await invoke(f, 'help')).text, /inspect your inner state/);
+});
+
 test('/psyche status shows the 1.0 three-axis state', async () => {
   const f = fixture();
   const text = (await invoke(f)).text;
