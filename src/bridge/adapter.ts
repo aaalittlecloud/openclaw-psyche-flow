@@ -17,7 +17,7 @@ import {
 } from './state-map.js';
 import { cleanDeltas, discountReport } from './reports.js';
 export {
-  MAX_DIRECT_DELTAS, ATTENTIONAL_FOCUS_CAPACITY, REPEAT_DISCOUNT_RHO, REPEAT_WINDOW_MS,
+  MAX_DIRECT_DELTAS, REPEAT_DISCOUNT_RHO, REPEAT_WINDOW_MS,
   cleanDeltas, repeatDiscountFactor,
 } from './reports.js';
 
