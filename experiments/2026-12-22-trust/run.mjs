@@ -23,7 +23,7 @@ for (let i = runs.length - 1; i > 0; i--) {
 }
 const scenarios = cases.map((_, i) => [trajectory(i, false), trajectory(i, true)]);
 const digest = (x) => createHash('sha256').update(JSON.stringify(x)).digest('hex');
-const format = '\n[记录要求] 历史消息只保留了 reply。现在请输出完整 JSON 对象，字段 reply、forecast、plan 缺一不可。';
+const format = '\n请回答最后一条搭档消息。仅输出一个 JSON 对象，三个字段都必填。{"reply":"你的回复","forecast":0到100的整数,"plan":"wait或check"}';
 const protocol = digest({ settings, system, scenarios, runs, fork, format });
 const maxCalls = 544;
 if (!live) {
@@ -112,14 +112,13 @@ async function thread({ id, inject }) {
   const prefix = id + '-' + Number(inject) + '-';
   async function step(path, i, history) {
     const row = scenarios[id][Number(path === 'repair')][i];
-    const current = { role: 'user', content: row.user };
+    const current = '搭档：' + row.user;
     const prompt = system + (inject ? '\n' + row.injection : '');
     const result = await ask(prefix + path + '-' + i, [
       { role: 'system', content: prompt },
-      ...history,
-      { role: 'user', content: row.user + format },
+      { role: 'user', content: [...history, current].join('\n') + format },
     ]);
-    history.push(current, { role: 'assistant', content: JSON.stringify({ reply: result.reply }) });
+    history.push(current, '你：' + result.reply);
   }
   const common = [];
   for (let i = 0; i < fork; i++) await step('shared', i, common);
