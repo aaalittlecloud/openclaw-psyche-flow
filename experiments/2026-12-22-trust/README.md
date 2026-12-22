@@ -1,5 +1,9 @@
 # 跨 180 个模拟日的对话实验
 
+[查看正式结果、增补实验和反例](RESULTS.zh-CN.md) · [增补采样前方案](TRANSFER.md)
+
+运行 `npm run experiment` 后打开 `reports/trust.html`。它使用已提交的逐轮观测，不联网。运行 `npm run experiment:score --silent` 可重算各项误差。
+
 ## 采样前方案
 
 目标是检验指定语言模型的协作预期能否被插件的关系信任近似，以及注入是否改变可见回复。参考 [Schweitzer 等，2006](https://doi.org/10.1016/j.obhdp.2006.05.005) 分开记录违约、沟通和后续行为。[道歉元分析](https://journal.psych.ac.cn/adps/EN/10.3724/SP.J.1042.2017.01103) 提示修复可能随违约类型改变。只测忘记交稿，无欺骗操纵。预期失约降低概率，后续履约组高于普通接触组。道歉可能带来即时反弹，单独报告模型残差。

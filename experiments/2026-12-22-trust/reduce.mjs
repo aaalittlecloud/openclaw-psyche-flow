@@ -2,6 +2,7 @@
 // Recreate the input transcript at every step, including the fork boundary.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { join, dirname } from 'node:path';
 import { parseOutput } from './design.mjs';
 import { design, messagesFor, remember } from './protocol.mjs';
 const transfer = process.argv.includes('--transfer');
@@ -81,10 +82,10 @@ const meta = {
 };
 console.log(meta);
 writeFileSync(
-  new URL(transfer ? 'transfer.csv' : 'observations.csv', import.meta.url),
+  join(dirname(process.argv[2]), transfer ? 'transfer.csv' : 'observations.csv'),
   rows.join('\n') + '\n',
 );
 writeFileSync(
-  new URL(transfer ? 'transfer.json' : 'run.json', import.meta.url),
+  join(dirname(process.argv[2]), transfer ? 'transfer.json' : 'run.json'),
   JSON.stringify(meta, null, 2) + '\n',
 );

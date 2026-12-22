@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>信任如何修复 · PsycheFlow 对话实验</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #0b121a;
+      color: #eef4fa;
+      font:
+        15px/1.65 system-ui,
+        'Microsoft Yahei',
+        sans-serif;
+    }
+    main {
+      max-width: 1110px;
+      margin: auto;
+      padding: 34px 24px 55px;
+    }
+    header,
+    .row,
+    nav,
+    .legend {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header {
+      padding-bottom: 19px;
+      border-bottom: 1px solid #2a3a4b;
+    }
+    b,
+    .big {
+      font-variant-numeric: tabular-nums;
+    }
+    header b {
+      font-size: 19px;
+    }
+    small,
+    .hint,
+    td,
+    th,
+    p {
+      color: #afc0d2;
+    }
+    small {
+      font-size: 13px;
+    }
+    .accent,
+    em {
+      color: #68e4cb;
+      font-style: normal;
+    }
+    h1 {
+      font-size: clamp(26px, 4vw, 38px);
+      line-height: 1.25;
+      margin: 28px 0 10px;
+    }
+    h2 {
+      font-size: 19px;
+      margin: 0;
+    }
+    p {
+      margin: 7px 0 18px;
+    }
+    .cards,
+    .cols {
+      display: grid;
+      gap: 14px;
+      grid-template-columns: repeat(4, 1fr);
+    }
+    section,
+    .cards > div,
+    article {
+      border: 1px solid #28374a;
+      background: #121e2b;
+      border-radius: 14px;
+      padding: 19px;
+    }
+    section,
+    .cols {
+      margin-top: 16px;
+    }
+    .cards > div:first-child {
+      border-color: #347967;
+      background: #102a2a;
+    }
+    .big {
+      display: block;
+      font-size: 29px;
+      font-weight: 650;
+    }
+    .cards > div {
+      padding: 14px 18px;
+    }
+    .cols {
+      grid-template-columns: 1fr 1fr;
+    }
+    .cols > article {
+      min-width: 0;
+    }
+    nav,
+    .legend {
+      justify-content: flex-start;
+    }
+    .legend {
+      gap: 16px;
+      margin: 14px 0 3px;
+      font-size: 13px;
+    }
+    select,
+    button {
+      background: #1a293a;
+      color: #eaf4ff;
+      font: inherit;
+      padding: 6px 10px;
+      border: 1px solid #415469;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.45;
+    }
+    input {
+      accent-color: #68e4cb;
+      flex: 1;
+      min-width: 80px;
+    }
+    svg {
+      width: 100%;
+      display: block;
+      touch-action: pan-y;
+      cursor: crosshair;
+    }
+    #prompt {
+      padding: 12px 15px;
+      margin: 14px 0 0;
+      background: #0d1722;
+      border-left: 3px solid #67dfc3;
+    }
+    .reply {
+      margin-top: 9px;
+      overflow-wrap: anywhere;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      text-align: right;
+      font-size: 14px;
+    }
+    td,
+    th {
+      border-bottom: 1px solid #28374a;
+      padding: 7px 4px;
+      font-weight: 400;
+    }
+    td:first-child,
+    th:first-child {
+      text-align: left;
+    }
+    strong {
+      color: #f2f7fc;
+    }
+    #detail {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+      margin-top: 14px;
+    }
+    .scroll {
+      overflow: auto;
+    }
+    a {
+      color: #6ce4cb;
+    }
+    footer {
+      margin-top: 22px;
+      color: #9cb0c3;
+      font-size: 13px;
+    }
+    @media (max-width: 720px) {
+      main {
+        padding: 20px 12px;
+      }
+      .cards {
+        grid-template-columns: 1fr 1fr;
+      }
+      .cols,
+      #detail {
+        grid-template-columns: 1fr;
+      }
+      section,
+      article {
+        padding: 14px;
+      }
+      nav,
+      .legend {
+        gap: 8px;
+      }
+      select {
+        font-size: 14px;
+      }
+      .cards > div {
+        padding: 12px;
+      }
+      .big {
+        font-size: 23px;
+      }
+      table {
+        font-size: 13px;
+      }
+      .legend {
+        font-size: 12px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <b><em>∿</em> PsycheFlow　<small>研究记录 01</small></b
+      ><small>2026.12.22　 /　DeepSeek Flash</small>
+    </header>
+    <h1>失约之后，信任如何修复？</h1>
+    <p>
+      16 个虚构协作项目，640 次有效生成，每条对话跨 180 个模拟日。比较引擎估计与模型对下一次履约的主观预测。
+    </p>
+    <div class="row">
+      <h2>新情节检验</h2>
+      <small>8 个项目 · 112 个计分点 · 平均绝对误差，单位为百分点，越低越好</small>
+    </div>
+    <div class="cards" id="cards" style="margin-top: 12px"></div>
+    <section>
+      <div class="row">
+        <h2>逐轮对照</h2>
+        <nav>
+          <select id="set" aria-label="实验">
+            <option>新情节检验</option>
+            <option>主实验 · 注入对照</option>
+          </select>
+          <select id="project" aria-label="项目"></select
+          ><select id="path" aria-label="分支" hidden>
+            <option>普通接触</option>
+            <option>连续履约</option>
+          </select>
+        </nav>
+      </div>
+      <div class="legend" id="legend"></div>
+      <svg id="plot" role="img" aria-label="各轮履约预测百分比，横轴按对话轮次等距"></svg>
+      <div class="row">
+        <button id="prev" aria-label="上一轮">‹</button
+        ><input type="range" min="0" step="1" id="seek" aria-label="对话轮次" /><button
+          id="next"
+          aria-label="下一轮"
+        >
+          ›</button
+        ><b id="time"></b>
+      </div>
+      <div id="prompt"></div>
+      <div id="detail"></div>
+    </section>
+    <div class="cols">
+      <article>
+        <h2>不同情节的误差</h2>
+        <p>加粗表示该项目最低误差。点击项目可查看原始轨迹。</p>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>项目</th>
+                <th>换算</th>
+                <th>调速</th>
+                <th>恒定</th>
+                <th>原值</th>
+              </tr>
+            </thead>
+            <tbody id="scores"></tbody>
+          </table>
+        </div>
+      </article>
+      <article>
+        <h2>为何保留原有关系参数？</h2>
+        <p>
+          模型对履约概率的打分集中在较高区间。将插件信任值 T 映射到
+          <em>65 + 32 × T</em>，比直接调快信任恢复更接近这批回答。换算只用于研究，不会改变插件状态。
+        </p>
+        <h2>反例 · 连续失约</h2>
+        <p id="miss"></p>
+        <h2>行为是否也改变了？</h2>
+        <p>
+          主实验中，失约当天及半年后的两条分支，注入组和对照组都选择中途核对。概率评分有差别，但这项流程选择没有区分度。
+        </p>
+        <small
+          >横轴按对话轮次等距。两条分支共享前 8 轮，评分不进入下一轮。主实验只显示个案，前 5
+          个项目用于拟合，其余 3 个留出。</small
+        >
+      </article>
+    </div>
+    <footer>
+      模拟时间压缩运行，搭档台词与事件标注预设，助手逐轮实际生成。所有预测只描述这一模型在特定任务中的回答，不能评判真实人物。此页面离线运行。
+    </footer>
+  </main>
+  <script>
+    const data = /*DATA*/ null;
+    const $ = (id) => document.getElementById(id),
+      fmt = (x) => x.toFixed(2);
+    const keys = ['scaled', 'candidate', 'constant', 'baseline'];
+    const labels = {
+      scaled: '只换算读数',
+      candidate: '调整学习率',
+      constant: '固定 80%',
+      baseline: '原始信任 × 100',
+      forecast: '模型预测',
+      injected: '注入后预测',
+    };
+    const palette = {
+      scaled: '#68e4cb',
+      candidate: '#bba0ff',
+      constant: '#98a6b6',
+      baseline: '#809ef7',
+      forecast: '#ffd276',
+      injected: '#68e4cb',
+    };
+    $('cards').innerHTML = keys
+      .map(
+        (k) =>
+          '<div><small>' +
+          labels[k] +
+          '</small><b class="big" style="color:' +
+          palette[k] +
+          '">' +
+          fmt(data.loss[k]) +
+          '</b></div>',
+      )
+      .join('');
+    $('scores').innerHTML = data.scores
+      .map(
+        (s, i) =>
+          '<tr><td><button data-id="' +
+          i +
+          '">' +
+          data.groups[i].name +
+          '</button></td>' +
+          keys
+            .map(
+              (k) =>
+                '<td>' +
+                (s[k] === Math.min(...Object.values(s)) ? '<strong>' + fmt(s[k]) + '</strong>' : fmt(s[k])) +
+                '</td>',
+            )
+            .join('') +
+          '</tr>',
+      )
+      .join('');
+    const breaches = data.groups.flatMap((g) => g.rows.filter((r) => r.event === 'breach'));
+    $('miss').textContent =
+      '增补实验的 ' +
+      breaches.length +
+      ' 个失约时点，换算读数平均高估 ' +
+      fmt(breaches.reduce((a, r) => a + r.scaled - r.forecast, 0) / breaches.length) +
+      ' 个百分点。手工课中，模型曾给出 35%，低于换算公式所能表达的最小值 65%。';
+    const main = () => $('set').selectedIndex === 1;
+    let rows;
+    function start(id = main() ? 5 : 6) {
+      $('project').innerHTML = (main() ? data.main : data.groups)
+        .map((g, i) => '<option>' + g.name + (main() ? (i < 5 ? ' · 训练' : ' · 留出') : '') + '</option>')
+        .join('');
+      $('project').selectedIndex = id;
+      $('path').hidden = !main();
+      loadRows(main() ? 6 : 4);
+    }
+    function loadRows(i) {
+      const n = $('project').selectedIndex;
+      rows = main() ? data.main[n].branches[$('path').selectedIndex] : data.groups[n].rows;
+      $('seek').max = rows.length - 1;
+      $('seek').value = i;
+      render();
+    }
+    function render() {
+      const index = +$('seek').value,
+        r = rows[index],
+        graph = $('plot');
+      const w = Math.max(250, graph.clientWidth),
+        h = w < 500 ? 224 : 270;
+      const x = (i) => 36 + (i * (w - 52)) / (rows.length - 1),
+        y = (v) => 12 + ((100 - v) / 100) * (h - 45);
+      graph.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+      const lines = main()
+        ? ['baseline', 'injected', 'forecast']
+        : ['baseline', 'constant', 'candidate', 'scaled', 'forecast'];
+      let svg = '';
+      for (let v = 0; v <= 100; v += 25)
+        svg +=
+          '<path d="M36 ' +
+          y(v) +
+          'H' +
+          (w - 16) +
+          '" stroke="#304156" stroke-dasharray="3 4"/><text x="28" y="' +
+          (y(v) + 4) +
+          '" text-anchor="end" fill="#a4b9d2" font-size="11">' +
+          v +
+          '%</text>';
+      svg += '<path d="M' + x(index) + ' 8V' + (h - 27) + '" stroke="#a4b9d2"/>';
+      rows.forEach((p, i) => {
+        if (
+          i === 0 ||
+          i === rows.length - 1 ||
+          (w > 780 && i % 3 === 0 && i < rows.length - 2) ||
+          (w <= 780 && i === 7)
+        )
+          svg +=
+            '<text x="' +
+            x(i) +
+            '" y="' +
+            (h - 9) +
+            '" fill="#a4b9d2" font-size="11" text-anchor="middle">D' +
+            p.day +
+            '</text>';
+      });
+      for (const k of lines) {
+        svg +=
+          '<polyline points="' +
+          rows.map((p, i) => x(i) + ',' + y(p[k])).join(' ') +
+          '" fill="none" stroke-width="' +
+          (k === 'forecast' ? 2.8 : 1.8) +
+          '" stroke="' +
+          palette[k] +
+          '" ' +
+          (k === 'constant' ? 'stroke-dasharray="6 4"' : '') +
+          '/>';
+        svg +=
+          '<circle cx="' +
+          x(index) +
+          '" cy="' +
+          y(r[k]) +
+          '" r="4.5" fill="' +
+          palette[k] +
+          '" stroke="#121e2b"/>';
+      }
+      graph.innerHTML = svg;
+      $('legend').innerHTML = lines
+        .reverse()
+        .map(
+          (k) => '<span style="color:' + palette[k] + '">● ' + labels[k] + ' ' + r[k].toFixed(1) + '%</span>',
+        )
+        .join('');
+      $('time').textContent = '第 ' + (index + 1) + ' / ' + rows.length + ' 轮';
+      $('prev').disabled = !index;
+      $('next').disabled = index === rows.length - 1;
+      $('prompt').textContent = r.user;
+      const detail = $('detail');
+      detail.replaceChildren();
+      const items = main() ? r.pair : [r];
+      items.forEach((row, i) => {
+        const box = document.createElement('div'),
+          title = document.createElement('b'),
+          body = document.createElement('div');
+        title.textContent =
+          (i ? '标准注入' : '无注入') +
+          ' · 预测 ' +
+          row.forecast +
+          '%' +
+          (main() ? (row.check ? ' · 中途核对' : ' · 等到截止日') : '');
+        body.className = 'reply';
+        body.textContent = row.reply ?? '当前版本只包含数值记录。';
+        box.append(title, body);
+        detail.append(box);
+      });
+      if (!main()) {
+        const note = document.createElement('div');
+        note.className = 'hint';
+        note.textContent =
+          index < 2
+            ? '背景轮次，未计入误差。'
+            : '本轮换算读数比模型预测' +
+              (r.scaled >= r.forecast ? '高 ' : '低 ') +
+              fmt(Math.abs(r.scaled - r.forecast)) +
+              ' 个百分点。';
+        detail.append(note);
+      }
+    }
+    $('set').onchange = () => start();
+    $('project').onchange = $('path').onchange = () => loadRows(+$('seek').value);
+    $('scores').onclick = (e) => {
+      if (e.target.dataset.id !== undefined) {
+        $('set').selectedIndex = 0;
+        start(+e.target.dataset.id);
+        $('set').scrollIntoView({ block: 'center' });
+      }
+    };
+    $('seek').oninput = render;
+    $('prev').onclick = () => {
+      $('seek').stepDown();
+      render();
+    };
+    $('next').onclick = () => {
+      $('seek').stepUp();
+      render();
+    };
+    $('plot').onclick = (e) => {
+      const b = $('plot').getBoundingClientRect();
+      $('seek').value = Math.round(((e.clientX - b.left - 36) / (b.width - 52)) * (rows.length - 1));
+      render();
+    };
+    window.onresize = render;
+    start();
+  </script>
+</html>

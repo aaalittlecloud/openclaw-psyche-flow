@@ -92,6 +92,10 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 
 在面板上切换“道歉后履约”和“道歉后普通接触”，跳到第 180 天观察同一场分歧。拖动评价滑杆只重算当前帧。原有 v4 存档自动补齐新字段，3.7 的回放文件仍需使用 3.7 面板。[查看研究来源、工程参数和复现实验](docs/APPRAISAL.zh-CN.md)。
 
+### 真实模型的长期对话实验
+
+在源码仓库运行 `npm run experiment`，打开 `reports/trust.html`，可离线对照 DeepSeek Flash 在 180 个模拟日里的 640 次有效生成。实验采用虚构搭档与预设事件，保留模型逐轮回复。读数换算在新情节中总体误差最低，但在失约时明显偏高，因此保留插件默认参数。[查看校准、留出结果与反例](experiments/2026-12-22-trust/RESULTS.zh-CN.md)。
+
 ## 状态追踪与回放 · 4.0.0
 
 运行 `npm run build` 后，用浏览器打开 `dist/psyche-flow.html`，无需启动服务器。先试试两条 180 天关系轨迹或 24 小时演示，切换人格参数，观察同一组事件产生的不同轨迹。点选任意一帧，可以对照原始输入、门控后送入内核的事件和计算结果。

@@ -1,0 +1,24 @@
+{
+  "protocol": "edd399444b08c40b004d7eda32e6fbb90a6ffcd5b073b311865ca48515e384ff",
+  "commits": [
+    "7b18b07011a9445b5b92901289cedb27bc6db986"
+  ],
+  "node": [
+    "v24.22.2"
+  ],
+  "model": [
+    "deepseek-flash"
+  ],
+  "fingerprints": [
+    "73542ed2c8053d571c85d712aa4ac397"
+  ],
+  "start": "2026-12-22T06:05:12.771Z",
+  "end": "2026-12-22T06:05:23.837Z",
+  "attempts": 128,
+  "valid": 128,
+  "errors": [],
+  "input": 75449,
+  "output": 4713,
+  "cacheHit": 50304,
+  "sha256": "c00cc70c1450c163836e38b149ce44e56dfeddc2d3f426b7c0d033d5d8c3ff59"
+}

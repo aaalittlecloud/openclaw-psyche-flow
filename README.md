@@ -105,6 +105,14 @@ Switch between the matched 180-day examples at the final disagreement. Sliders r
 frame while keeping history fixed. Existing v4 states migrate on read. Use the 3.7 viewer for
 3.7 archives. See the [model notes](docs/REFERENCE.md#7-appraisal-and-relationships).
 
+### Longitudinal dialogue study
+
+Run `npm run experiment` from a source checkout and open `reports/trust.html` for an offline
+comparison of 640 real DeepSeek Flash responses to scripted interactions across 180 simulated days.
+The [study and calibration results](experiments/2026-12-22-trust/RESULTS.zh-CN.md) include held-out
+projects, new event sequences and failures after repeated breaches. The fitted scale estimates this
+model's stated expectations only. Plugin defaults remain unchanged.
+
 ## Trace and replay · 4.0.0
 
 Run `npm run build` and open `dist/psyche-flow.html` in a browser. This standalone, Chinese-language
