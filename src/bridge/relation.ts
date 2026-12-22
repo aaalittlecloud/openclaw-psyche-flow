@@ -371,6 +371,26 @@ export const CONTACT_GRACE_DAYS = 14;
 export const CLOSENESS_HALF_LIFE_DAYS = 120;
 export const STRAIN_HALF_LIFE_DAYS = 14;
 
+/** Fraction of current trust lost on a breach and of the remaining gap
+ * learned on fulfillment. The offline lab uses this exact update too. */
+export interface TrustRates {
+  breach: number;
+  followThrough: number;
+}
+export const DEFAULT_TRUST_RATES: Readonly<TrustRates> = Object.freeze({
+  breach: 0.55, followThrough: 0.15,
+});
+
+export function learnTrust(
+  prior: number, event: RelationalEventType, evidence: number,
+  rates: Readonly<TrustRates> = DEFAULT_TRUST_RATES,
+): number {
+  if (event === 'breach') return prior * (1 - rates.breach * evidence);
+  if (event === 'followThrough') return prior + (1 - prior) * rates.followThrough * evidence;
+  if (event === 'support') return prior + (1 - prior) * 0.06 * evidence;
+  return prior;
+}
+
 export function evolveRelation(r: RelationalState, now: number): RelationalState {
   const start = Math.max(r.lastContactAt, r.evolvedAt ?? r.lastContactAt);
   const end = Math.max(start, now);
@@ -464,7 +484,7 @@ export function gateRelations(
     switch (event) {
       case 'support':
         keep *= 1 - SUPPORT_BUFFER_MAX * closeness * openness * evidence;
-        trust += (1 - trust) * 0.06 * evidence;
+        trust = learnTrust(trust, event, evidence);
         closeness += (1 - closeness) * 0.04 * openness * evidence;
         break;
       case 'presence':
@@ -478,7 +498,7 @@ export function gateRelations(
         strain += (1 - strain) * harm * (event === 'breach' ? 0.65 : event === 'rejection' ? 0.45 : 0.25);
         closeness *= 1 - CONFLICT_CLOSENESS_COST * harm * (event === 'breach' ? 2 : 1);
         // Declining a request or disagreeing is not a broken promise.
-        if (event === 'breach') trust *= 1 - 0.55 * harm;
+        trust = learnTrust(trust, event, harm);
         break;
       }
       case 'disclosure':
@@ -499,7 +519,7 @@ export function gateRelations(
         }
         break;
       case 'followThrough':
-        trust += (1 - trust) * 0.15 * evidence;
+        trust = learnTrust(trust, event, evidence);
         strain *= 1 - 0.3 * evidence;
         if (!appraisal) add(deltas, 'trust', 0.08 * evidence);
         break;

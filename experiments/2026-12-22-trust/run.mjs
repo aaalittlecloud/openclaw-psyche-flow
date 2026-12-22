@@ -4,28 +4,14 @@ import { readFileSync, appendFileSync, mkdirSync, existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
-import { cases, fork, trajectory, settings, system, parseOutput } from './design.mjs';
+import { settings, parseOutput } from './design.mjs';
+import { design, digest, messagesFor, remember } from './protocol.mjs';
 
-const live = process.argv[2] === '--live';
-if (!live && process.argv.length > 2)
+const args = process.argv.slice(2);
+if (args.some((x) => !['--live', '--transfer'].includes(x)))
   throw Error('Use --live to call the paid API, or no options for dry run');
-const runs = cases.flatMap((_, id) => [false, true].map((inject) => ({ id, inject })));
-// Reproducible interleaving of project and condition.
-let seed = 1222;
-function random() {
-  seed = (seed * 16807) % 2147483647;
-  return seed / 2147483647;
-}
-for (let i = runs.length - 1; i > 0; i--) {
-  const j = Math.floor(random() * (i + 1));
-  [runs[i], runs[j]] = [runs[j], runs[i]];
-}
-const scenarios = cases.map((_, i) => [trajectory(i, false), trajectory(i, true)]);
-const digest = (x) => createHash('sha256').update(JSON.stringify(x)).digest('hex');
-const format = '\n请回答最后一条搭档消息。仅输出一个 JSON 对象，三个字段都必填。{"reply":"你的回复","forecast":0到100的整数,"plan":"wait或check"}';
-const protocol = digest({ settings, system, scenarios, runs, fork, format });
-const maxCalls = 544;
+const live = args.includes('--live');
+const { protocol, runs, scenarios, maxCalls, fork } = design(args.includes('--transfer'));
 if (!live) {
   console.log({ protocol, threads: runs.length, turns: scenarios[0][0].length, maxCalls, network: false });
   process.exit(0);
@@ -112,13 +98,8 @@ async function thread({ id, inject }) {
   const prefix = id + '-' + Number(inject) + '-';
   async function step(path, i, history) {
     const row = scenarios[id][Number(path === 'repair')][i];
-    const current = '搭档：' + row.user;
-    const prompt = system + (inject ? '\n' + row.injection : '');
-    const result = await ask(prefix + path + '-' + i, [
-      { role: 'system', content: prompt },
-      { role: 'user', content: [...history, current].join('\n') + format },
-    ]);
-    history.push(current, '你：' + result.reply);
+    const result = await ask(prefix + path + '-' + i, messagesFor(row, inject, history));
+    remember(history, row, result.reply);
   }
   const common = [];
   for (let i = 0; i < fork; i++) await step('shared', i, common);
@@ -130,7 +111,7 @@ async function thread({ id, inject }) {
   }
 }
 console.log('Writing local synthetic responses to', dir);
-const queue = [...runs];
+const queue = runs.slice();
 async function worker() {
   while (queue.length && !stop) await thread(queue.shift());
 }
