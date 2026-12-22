@@ -11,7 +11,7 @@
  * priors, not claims about an AI.
  */
 import type { EmotionId, CoreOutput } from '../core/index.js';
-import type { Appraisal } from './appraisal.js';
+import type { Appraisal, AppraisalRegulation } from './appraisal.js';
 import type { RelationalModel, RelationalEventType, RelationalState, RelationalExpression } from './relation.js';
 
 export type { RelationalModel, RelationalEventType, RelationalState, RelationalExpression };
@@ -90,7 +90,7 @@ export interface OutputInput {
   media: number;
 }
 
-export type RegulationStrategy = 'reappraisal' | 'suppression';
+export type RegulationStrategy = AppraisalRegulation['strategy'] | 'suppression';
 
 /**
  * Emotion regulation (Gross 1998/2002). `reappraisal` is antecedent-focused:
@@ -101,7 +101,7 @@ export type RegulationStrategy = 'reappraisal' | 'suppression';
  */
 export interface RegulationInput {
   kind: 'regulation';
-  strategy: RegulationStrategy;
+  strategy: 'reappraisal' | 'suppression';
   /** Attenuation strength for reappraisal (0..1); ignored for suppression. */
   strength?: number;
 }
@@ -131,6 +131,7 @@ export interface RelationEventInput {
   type: RelationalEventType;
   /** Replaces the event's default emotional reading, never added twice. */
   appraisal?: Appraisal;
+  regulation?: AppraisalRegulation;
   /** 0..1, default 1. Strength of this relational cue. */
   intensity?: number;
 }
@@ -148,7 +149,7 @@ export interface RelationRemoveInput {
 }
 
 export type PsycheInput =
-  | { kind: 'appraisal'; appraisal: Appraisal }
+  | { kind: 'appraisal'; appraisal: Appraisal; regulation?: AppraisalRegulation }
   | AffectDeltaInput
   | ZeitgeberInput
   | SleepStateInput

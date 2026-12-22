@@ -10,7 +10,7 @@
  */
 import {
   clamp, num, relax,
-  type CoreEvent,
+  type BigFive, type CoreEvent,
 } from '../core/index.js';
 import {
   emptyBridgeRuntime, MAX_LOAD,
@@ -107,6 +107,8 @@ function decayAnchor(now: number, previous: number, value: number): number {
 }
 
 export interface AdaptContext {
+  personality?: BigFive;
+  legacy40?: boolean;
   now: number;
   /** Local clock hour (0..24) at `now`, provided by the host (timezone knowledge stays outside). */
   localHour: number;
@@ -169,7 +171,7 @@ export function adapt(
     } else if (raw.kind === 'relationEvent') {
       relOps.push({
         op: 'event', partnerId: raw.partnerId, eventType: raw.type, intensity: raw.intensity,
-        appraisal: raw.appraisal,
+        appraisal: raw.appraisal, regulation: raw.regulation,
       });
     } else if (raw.kind === 'relationSelect') {
       relOps.push({ op: 'select', partnerId: raw.partnerId });
@@ -177,7 +179,7 @@ export function adapt(
       relOps.push({ op: 'remove', partnerId: raw.partnerId });
     }
   }
-  const rel = gateRelations(relOps, base.relations ?? {}, base.activePartnerId ?? null, now);
+  const rel = gateRelations(relOps, base.relations ?? {}, base.activePartnerId ?? null, now, ctx);
   const evaluations = [...rel.evaluations];
 
   // Support availability tops up on a cue and decays; it buffers negative
@@ -233,12 +235,17 @@ export function adapt(
     if (raw && raw.kind === 'affectDelta') {
       addAffect(cleanDeltas(raw.deltas), Number.isFinite(raw.at) ? raw.at : now, raw.source);
     } else if (raw?.kind === 'appraisal') {
-      const evaluation = evaluate(raw.appraisal);
+      const evaluation = evaluate(raw.appraisal, 1, 1, 'reported', {
+        personality: ctx.personality, regulation: raw.regulation,
+      });
       evaluations.push(evaluation);
       addAffect(evaluation.deltas, now, 'self');
     }
   }
   addAffect(rel.deltas, now, 'relation');
+  for (const evaluation of evaluations) {
+    if (evaluation.regulation?.attenuation) regulation = evaluation.regulation.strategy;
+  }
 
   for (const raw of list) {
     if (!raw || typeof raw !== 'object') continue;
@@ -269,7 +276,7 @@ export function adapt(
       if (raw.strategy === 'suppression') {
         // Response-focused: changes expression only, never a core event.
         regulation = 'suppression';
-      } else {
+      } else if (raw.strategy === 'reappraisal') {
         regulation = 'reappraisal';
         const strength = clamp(num(raw.strength, 0.5, 0, 1), 0, 1);
         // With a same-turn impulse: antecedent gate. Alone: later recovery.

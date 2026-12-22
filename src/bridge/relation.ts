@@ -23,8 +23,8 @@
  * ALL NUMERIC COEFFICIENTS BELOW ARE 🔴 ENGINEERING CALIBRATIONS.
  */
 import { clamp, num, AFFECT_POSITIONS, EMOTION_IDS } from '../core/index.js';
-import type { EmotionId } from '../core/index.js';
-import { evaluate, type Appraisal, type Evaluation } from './appraisal.js';
+import type { BigFive, EmotionId } from '../core/index.js';
+import { evaluate, type Appraisal, type AppraisalRegulation, type Evaluation } from './appraisal.js';
 
 /** Fiske's four elementary forms — the structural type, not a folk label. */
 export type RelationalModel = 'communal' | 'authority' | 'equality' | 'market';
@@ -39,7 +39,15 @@ export type RelationalEventType =
   | 'affection'
   | 'breach'        // a concrete broken commitment
   | 'apology'       // acknowledgment of a rupture
+  | 'restitution'   // completed corrective action addressing the harm
   | 'followThrough'; // observable fulfillment of a commitment
+
+/** Only the most recent rupture is addressable. No event text or history log. */
+export interface RepairState {
+  remaining: number; // share of current strain attributable to this rupture
+  relief: number;    // strongest response already credited
+  restitutionUsed: boolean;
+}
 
 /** The two ECR dimensions, normalized to 0..1 (not raw questionnaire scores). */
 export interface AttachmentOrientation {
@@ -65,6 +73,7 @@ export interface RelationalState {
   trust: number;
   strain: number;
   apologyUsed: boolean;
+  repair?: RepairState;
   /** Anchor for passive change. Only actual contact advances lastContactAt. */
   evolvedAt: number;
   interactions: number;
@@ -153,7 +162,7 @@ const LABEL_MODEL: Readonly<Record<string, RelationalModel>> = Object.freeze({
 const MODELS: readonly RelationalModel[] = ['communal', 'authority', 'equality', 'market'];
 export const RELATION_EVENTS: readonly RelationalEventType[] = [
   'support', 'presence', 'conflict', 'rejection', 'disclosure', 'affection',
-  'breach', 'apology', 'followThrough',
+  'breach', 'apology', 'restitution', 'followThrough',
 ];
 
 export function isRelationalModel(v: unknown): v is RelationalModel {
@@ -179,6 +188,19 @@ function cleanKey(raw: unknown): string {
   return key;
 }
 
+const APOLOGY_RELIEF = 0.35;
+const RESTITUTION_RELIEF = 0.55;
+
+function readRepair(raw: unknown, strain: number): RepairState | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return;
+  const r = raw as Record<string, unknown>;
+  return {
+    remaining: num(r.remaining, 0, 0, strain),
+    relief: num(r.relief, 0, 0, RESTITUTION_RELIEF),
+    restitutionUsed: r.restitutionUsed === true,
+  };
+}
+
 /** Total sanitizer: never throws, never trusts a stored record. */
 export function sanitizeRelationalState(raw: unknown, now = Date.now()): RelationalState | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
@@ -191,6 +213,8 @@ export function sanitizeRelationalState(raw: unknown, now = Date.now()): Relatio
     ? r.orientation as Record<string, unknown> : {};
   const createdAt = clamp(num(r.createdAt, now, 0, 1e15), 0, 1e15);
   const lastContactAt = num(r.lastContactAt, createdAt, 0, 1e15);
+  const strain = num(r.strain, 0, 0, 1);
+  const repair = readRepair(r.repair, strain);
   return {
     partnerId,
     label: label || partnerId,
@@ -201,7 +225,8 @@ export function sanitizeRelationalState(raw: unknown, now = Date.now()): Relatio
     },
     closeness: clamp(num(r.closeness, 0, 0, 1), 0, 1),
     trust: num(r.trust ?? 0.5, 0.5, 0, 1),
-    strain: num(r.strain, 0, 0, 1),
+    strain,
+    ...(repair ? { repair } : {}),
     apologyUsed: r.apologyUsed === true,
     evolvedAt: Math.max(lastContactAt, num(r.evolvedAt, lastContactAt, 0, 1e15)),
     interactions: Math.floor(clamp(num(r.interactions, 0, 0, 1e6), 0, 1e6)),
@@ -258,12 +283,15 @@ export function upsertRelation(
     : base.label;
   const model = patch.model !== undefined && isRelationalModel(patch.model) ? patch.model
     : (prev ? base.model : modelForLabel(label));
+  const strain = num(patch.strain ?? base.strain, 0, 0, 1);
+  const repair = readRepair(patch.repair ?? base.repair, strain);
   const next: RelationalState = {
     ...base,
     label,
     model,
     trust: num(patch.trust ?? base.trust, 0.5, 0, 1),
-    strain: num(patch.strain ?? base.strain, 0, 0, 1),
+    strain,
+    ...(repair ? { repair } : {}),
     apologyUsed: patch.apologyUsed ?? base.apologyUsed ?? false,
     evolvedAt: patch.evolvedAt ?? base.evolvedAt ?? base.lastContactAt,
     orientation: {
@@ -339,6 +367,7 @@ export interface RelationalOp {
   eventType?: RelationalEventType;
   intensity?: number;
   appraisal?: Appraisal;
+  regulation?: AppraisalRegulation;
 }
 
 export interface RelationalGateResult {
@@ -400,9 +429,11 @@ export function evolveRelation(r: RelationalState, now: number): RelationalState
   const end = Math.max(start, now);
   const idle = Math.max(0, end - Math.max(start, r.lastContactAt + CONTACT_GRACE_DAYS * DAY));
   const floor = Math.min(r.closeness, INITIAL_CLOSENESS);
+  const decay = 2 ** (-(end - start) / (STRAIN_HALF_LIFE_DAYS * DAY));
   return {
     ...r, evolvedAt: end, trust: r.trust ?? 0.5, apologyUsed: r.apologyUsed ?? false,
-    strain: (r.strain ?? 0) * 2 ** (-(end - start) / (STRAIN_HALF_LIFE_DAYS * DAY)),
+    strain: (r.strain ?? 0) * decay,
+    ...(r.repair ? { repair: { ...r.repair, remaining: r.repair.remaining * decay } } : {}),
     closeness: floor + (r.closeness - floor) * 2 ** (-idle / (CLOSENESS_HALF_LIFE_DAYS * DAY)),
   };
 }
@@ -421,6 +452,7 @@ export function gateRelations(
   relations: Readonly<Record<string, RelationalState>>,
   activePartnerId: string | null,
   now = Date.now(),
+  context: { personality?: BigFive; legacy40?: boolean } = {},
 ): RelationalGateResult {
   let next: Record<string, RelationalState> = {};
   for (const [id, state] of Object.entries(relations)) next[id] = evolveRelation(state, now);
@@ -467,12 +499,14 @@ export function gateRelations(
       next = upsertRelation(next, { partnerId, label: partnerId }, now);
     }
     const cur = next[partnerId];
-    let { closeness, trust, strain, apologyUsed } = cur;
+    let { closeness, trust, strain, apologyUsed, repair } = cur;
     const appraisal = op.appraisal ?? THREAT_PRIORS[event];
     if (appraisal) {
       const history = 1 + 0.3 * strain + 0.3 * Math.max(0, 0.5 - trust);
       const gain = history * (1 + ANXIETY_THREAT_GAIN * cur.orientation.anxiety);
-      const evaluation = evaluate(appraisal, intensity, gain, op.appraisal ? 'reported' : 'eventPrior');
+      const evaluation = evaluate(appraisal, intensity, gain, op.appraisal ? 'reported' : 'eventPrior', {
+        personality: context.personality, regulation: op.regulation,
+      });
       evaluations.push(evaluation);
       for (const id of EMOTION_IDS) add(deltas, id, evaluation.deltas[id] ?? 0);
     }
@@ -498,8 +532,12 @@ export function gateRelations(
       case 'rejection':
       case 'breach': {
         const harm = evidence * blame;
-        if (harm > 0) apologyUsed = false;
-        strain += (1 - strain) * harm * (event === 'breach' ? 0.65 : event === 'rejection' ? 0.45 : 0.25);
+        const added = (1 - strain) * harm * (event === 'breach' ? 0.65 : event === 'rejection' ? 0.45 : 0.25);
+        if (harm > 0) {
+          apologyUsed = false;
+          if (!context.legacy40) repair = { remaining: added, relief: 0, restitutionUsed: false };
+        }
+        strain += added;
         closeness *= 1 - CONFLICT_CLOSENESS_COST * harm * (event === 'breach' ? 2 : 1);
         // Declining a request or disagreeing is not a broken promise.
         trust = learnTrust(trust, event, harm);
@@ -517,20 +555,36 @@ export function gateRelations(
         break;
       }
       case 'apology':
-        if (!apologyUsed && strain > 0 && evidence > 0) {
-          strain *= 1 - 0.35 * evidence;
-          apologyUsed = true;
+      case 'restitution': {
+        const words = event === 'apology';
+        if (!strain || !evidence || (words ? apologyUsed : repair?.restitutionUsed)) break;
+        if (!repair) {
+          // Pre-4.1 snapshots lack an attributable amount. Keep the old apology rule.
+          if (words) {
+            strain *= 1 - APOLOGY_RELIEF * evidence;
+            apologyUsed = true;
+          }
+          break;
         }
+        // Overlap rather than stack (Witvliet et al., 2020). Scale by what
+        // survived time and follow-through. Neither response buys reliability.
+        const relief = Math.max(repair.relief, (words ? APOLOGY_RELIEF : RESTITUTION_RELIEF) * evidence);
+        const released = repair.remaining * (relief - repair.relief) / (1 - repair.relief);
+        strain -= released;
+        apologyUsed ||= words;
+        repair = { remaining: repair.remaining - released, relief, restitutionUsed: repair.restitutionUsed || !words };
         break;
+      }
       case 'followThrough':
         trust = learnTrust(trust, event, evidence);
         strain *= 1 - 0.3 * evidence;
+        if (repair) repair = { ...repair, remaining: repair.remaining * (1 - 0.3 * evidence) };
         if (!appraisal) add(deltas, 'trust', 0.08 * evidence);
         break;
     }
 
     next = upsertRelation(next, {
-      partnerId, closeness, trust, strain, apologyUsed,
+      partnerId, closeness, trust, strain, apologyUsed, repair,
       interactions: cur.interactions + 1,
       lastContactAt: cur.evolvedAt,
     }, now);

@@ -18,7 +18,7 @@ import {
   cleanDeltas, emptyBridgeRuntime, sanitizePartnerId, isRelationalModel, isRelationalEvent,
   MAX_DIRECT_DELTAS, AGENCIES, RELATION_EVENTS, readAppraisal, evolveRelation, MAX_PARTNERS,
 } from './bridge/index.js';
-import type { PsycheInput } from './bridge/index.js';
+import type { AppraisalRegulation, PsycheInput } from './bridge/index.js';
 import { applyTurn, type TurnResult } from './turn.js';
 import { ACTIVITY_KINDS } from './bridge/activity.js';
 import { TOOL_DESCRIPTIONS } from './messages.js';
@@ -523,7 +523,10 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
       const now = Date.now();
       for (const stored of Object.values(rels)) {
         const r = evolveRelation(stored, now);
-        lines.push(`- ${r.partnerId} [${r.label}] model=${r.model} anxiety=${r.orientation.anxiety.toFixed(2)} avoidance=${r.orientation.avoidance.toFixed(2)} closeness=${r.closeness.toFixed(2)} trust=${r.trust.toFixed(2)} strain=${r.strain.toFixed(2)} interactions=${r.interactions}`);
+        const repair = r.repair
+          ? ` latestRuptureStrain=${r.repair.remaining.toFixed(2)} apologyUsed=${r.apologyUsed} restitutionUsed=${r.repair.restitutionUsed}`
+          : '';
+        lines.push(`- ${r.partnerId} [${r.label}] model=${r.model} anxiety=${r.orientation.anxiety.toFixed(2)} avoidance=${r.orientation.avoidance.toFixed(2)} closeness=${r.closeness.toFixed(2)} trust=${r.trust.toFixed(2)} strain=${r.strain.toFixed(2)} interactions=${r.interactions}${repair}`);
       }
       if (Object.keys(rels).length === 0) lines.push('(No partners declared yet.)');
       return ok(lines.join('\n'));
@@ -581,9 +584,18 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
   async function reportAppraisal(agentId: string, params: Record<string, unknown>): Promise<ToolResult> {
     const appraisal = readAppraisal(params);
     if (!appraisal) return fail('Supply goalImpact (-1..1), relevance, certainty and control (0..1). Optional agency and unexpectedness must be valid.');
-    const unrelated = ['deltas', 'action', 'label', 'model', 'anxiety', 'avoidance', 'level', 'strategy', 'strength'];
+    const unrelated = ['deltas', 'action', 'label', 'model', 'anxiety', 'avoidance', 'level'];
     if (unrelated.some(key => params[key] !== undefined)) {
-      return fail('An appraisal accepts only appraisal dimensions and optionally partnerId, event and intensity.');
+      return fail('Use appraisal dimensions, optional regulation and optional social event fields only.');
+    }
+    let regulation: AppraisalRegulation | undefined;
+    if (params.strategy !== undefined || params.strength !== undefined) {
+      const { strategy, strength = 0.5 } = params;
+      if ((strategy !== 'distraction' && strategy !== 'reappraisal') || !unitInterval(strength)
+          || appraisal.goalImpact >= 0 || appraisal.relevance === 0) {
+        return fail('Pair distraction or reappraisal with a relevant, negative goalImpact. Optional strength must be in 0..1.');
+      }
+      regulation = { strategy, strength };
     }
     let input: PsycheInput = { kind: 'appraisal', appraisal };
     if (params.event !== undefined || params.partnerId !== undefined || params.intensity !== undefined) {
@@ -594,9 +606,11 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
       }
       input = { kind: 'relationEvent', partnerId, type: params.event, intensity, appraisal };
     }
+    if (regulation) input.regulation = regulation;
     const social = input.kind === 'relationEvent' ? ' Relationship event included.' : '';
+    const regulated = regulation ? ` Included ${regulation.strategy} for this event.` : '';
     return commitReport(agentId, () => input, ({ output }) =>
-      `Appraisal recorded. ${output.core.applied} affect impulse(s) applied.${social} Do not report this event again.`,
+      `Appraisal recorded. ${output.core.applied} affect impulse(s) applied.${social}${regulated} Do not report this event again.`,
     );
   }
 
@@ -604,9 +618,10 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
   async function reportRegulation(agentId: string, params: Record<string, unknown>): Promise<ToolResult> {
     const strategy = String(params.strategy ?? '');
     if (strategy !== 'reappraisal' && strategy !== 'suppression') {
-      return fail('strategy must be "reappraisal" or "suppression". Report it only if you actually used the strategy this turn; otherwise do not call this tool.');
+      return fail('Use reappraisal or suppression here. Distraction belongs on the original kind=appraisal report only.');
     }
-    const strength = strategy === 'reappraisal' ? (params.strength ?? 0.5) : undefined;
+    if (strategy === 'suppression' && params.strength !== undefined) return fail('Suppression has no strength parameter.');
+    const strength = strategy === 'reappraisal' ? (params.strength === undefined ? 0.5 : params.strength) : undefined;
     if (strength !== undefined && !unitInterval(strength)) return fail('strength must be a number in 0..1.');
     const input: PsycheInput = strength === undefined
       ? { kind: 'regulation', strategy }
@@ -633,7 +648,8 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
         unexpectedness: { type: 'number', minimum: 0, maximum: 1 },
         deltas: { type: 'object', additionalProperties: false, maxProperties: 3, properties: emotionSchema },
         level: { type: 'number', minimum: 0, maximum: 1 },
-        strategy: { type: 'string', enum: ['reappraisal', 'suppression'] },
+        strategy: { type: 'string', enum: ['reappraisal', 'distraction', 'suppression'],
+          description: 'Negative appraisal: distraction or reappraisal. Separate regulation: later reappraisal or expression suppression.' },
         strength: { type: 'number', minimum: 0, maximum: 1 },
         action: { type: 'string', enum: ['define', 'event', 'select', 'query', 'remove'] },
         partnerId: { type: 'string' },
@@ -653,6 +669,9 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
         if (!agentId) return fail(NOT_WHITELISTED);
         const kind = String(params.kind ?? '');
         if (kind === 'appraisal') return await reportAppraisal(agentId, params);
+        if (kind !== 'regulation' && (params.strategy !== undefined || params.strength !== undefined)) {
+          return fail('Strategy and strength require kind=appraisal or kind=regulation.');
+        }
         if (['goalImpact', 'relevance', 'certainty', 'control', 'agency', 'unexpectedness'].some(key => params[key] !== undefined)) {
           return fail('Use kind="appraisal" for event dimensions. For a social appraisal include partnerId and event without action.');
         }

@@ -1,5 +1,5 @@
 import { EMOTION_IDS, sleepModeFor } from '../src/core/index.ts';
-import { verifyTrace, withoutInputs, MAX_TRACE_BYTES } from '../src/trace.ts';
+import { verifyTrace, withoutInputs, MAX_TRACE_BYTES, LEGACY_TRACE_FORMAT } from '../src/trace.ts';
 import { advance } from '../src/bridge/index.ts';
 import { demo, relationshipDemo } from './demo.mjs';
 
@@ -280,15 +280,30 @@ function renderAppraisal(frame, original) {
   const dimensions = item?.appraisal;
   $('assessment').hidden = !dimensions;
   if (!dimensions) return;
-  const candidate = { ...dimensions };
+  const legacy = archive.format === LEGACY_TRACE_FORMAT;
+  const trialFields = { ...dimensions, strategy: item.regulation?.strategy ?? '', strength: item.regulation?.strength ?? 0.5 };
   const compare = () => {
+    const { strategy, strength, ...appraisal } = trialFields;
+    const eligible = appraisal.goalImpact < 0 && appraisal.relevance > 0;
+    const regulation = strategy && eligible ? { strategy, strength } : undefined;
+    if (!legacy) {
+      $('sliders').querySelector('[name=strategy]').disabled = !eligible;
+      $('sliders').querySelector('[name=strength]').disabled = !regulation;
+    }
     const inputs = frame.input.inputs.map((entry, i) =>
-      i === pos ? { ...entry, appraisal: candidate } : entry,
+      i === pos ? { ...entry, appraisal, regulation } : entry,
     );
-    const trial = advance({ ...frame.input, inputs });
+    const trial = advance({ ...frame.input, inputs }, legacy);
     const before = original.output.core.intensities,
       after = trial.output.core.intensities;
     const chips = EMOTION_IDS.map((id, i) => [names[i], before[id], after[id]]);
+    // verifyTrace recomputes using the original input objects, even for imported JSON.
+    const find = (result, target) => result.evaluations.find((e) => e.dimensions === target);
+    const a = find(original, dimensions), b = find(trial, appraisal);
+    if (!legacy && a && b) {
+      chips.unshift([ui.effectiveControl, a.effectiveControl, b.effectiveControl],
+        [ui.attenuation, a.regulation?.attenuation ?? 0, b.regulation?.attenuation ?? 0]);
+    }
     if (original.output.relation && trial.output.relation) {
       for (const [key, label] of [
         ['trust', ui.learnedTrust],
@@ -314,14 +329,16 @@ function renderAppraisal(frame, original) {
     ['control', ui.control],
     ['unexpectedness', ui.unexpectedness],
     ['agency', ui.agency],
+    ...(legacy ? [] : [['strategy', ui.regulation], ['strength', ui.strength]]),
   ]) {
     const label = document.createElement('label');
     label.textContent = title;
-    const choice = key === 'agency';
+    const choice = key === 'agency' || key === 'strategy';
     const field = document.createElement(choice ? 'select' : 'input');
     const value = document.createElement('output');
     if (choice) {
-      for (const [k, v] of Object.entries({
+      for (const [k, v] of Object.entries(key === 'strategy'
+        ? { '': ui.noStrategy, distraction: ui.distraction, reappraisal: ui.reappraisal } : {
         self: ui.agencySelf,
         other: ui.agencyOther,
         circumstance: ui.circumstance,
@@ -333,15 +350,15 @@ function renderAppraisal(frame, original) {
       field.step = '0.01';
       field.min = key === 'goalImpact' ? '-1' : '0';
       field.max = '1';
-      value.textContent = num(candidate[key], 2);
+      value.textContent = num(trialFields[key], 2);
       label.append(value);
     }
     field.name = key;
-    field.value = candidate[key];
+    field.value = trialFields[key];
     field.oninput = () => {
       stop();
-      candidate[key] = choice ? field.value : Number(field.value);
-      if (!choice) value.textContent = num(candidate[key], 2);
+      trialFields[key] = choice ? field.value : Number(field.value);
+      if (!choice) value.textContent = num(trialFields[key], 2);
       compare();
     };
     label.append(field);
@@ -365,7 +382,7 @@ function render(keepControl = false) {
     $('omit').replaceChildren(...options);
     $('omit').disabled = options.length === 1;
   }
-  const control = withoutInputs(f, $('omit').value === '' ? undefined : Number($('omit').value));
+  const control = withoutInputs(f, $('omit').value === '' ? undefined : Number($('omit').value), archive.format);
   $('seek').value = index;
   $('prev').disabled = index === 0;
   $('next').disabled = index === frames.length - 1;
@@ -480,10 +497,19 @@ function render(keepControl = false) {
   ];
   for (const [i, item] of r.evaluations.entries()) {
     const title = item.basis === 'reported' ? ui.reported : ui.eventPrior;
+    const details = [deltas(item.deltas) || ui.noCandidates];
+    if (item.effectiveControl !== undefined) {
+      details.push(ui.effectiveControl + ' ' + num(item.dimensions.control) + ' → ' + num(item.effectiveControl));
+    }
+    if (item.regulation) details.push(word(item.regulation.strategy) + ' · ' + ui.attenuation + ' ' + num(item.regulation.attenuation));
     path.splice(2 + i, 0, [
       title + ' · ' + ui.threatGain + num(item.threatGain, 2),
-      deltas(item.deltas) || ui.noCandidates,
+      details.join(' · '),
     ]);
+  }
+  if (r.runtime.activePartnerId) {
+    const repair = r.runtime.relations[r.runtime.activePartnerId]?.repair;
+    if (repair) path.push([ui.eligibleStrain, num(repair.remaining)]);
   }
   if (!keepControl) renderAppraisal(f, r);
   $('path').replaceChildren();

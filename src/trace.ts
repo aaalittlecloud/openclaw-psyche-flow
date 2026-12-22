@@ -4,7 +4,8 @@
  */
 import { advance, type AdvanceInput, type AdvanceResult } from './bridge/facade.js';
 
-export const TRACE_FORMAT = 'psyche-flow/4.0/trace-2';
+export const TRACE_FORMAT = 'psyche-flow/4.1/trace-3';
+export const LEGACY_TRACE_FORMAT = 'psyche-flow/4.0/trace-2';
 export const MAX_FRAMES = 64;
 // The recorder stays bounded at 64. Offline experiments can cover a longer
 // time horizon, e.g. 180 pairs of wake/sleep intervals plus a seed frame.
@@ -19,7 +20,7 @@ export interface TraceFrame {
   expected: AdvanceResult;
 }
 export interface TraceArchive {
-  format: typeof TRACE_FORMAT;
+  format: typeof TRACE_FORMAT | typeof LEGACY_TRACE_FORMAT;
   frames: TraceFrame[];
 }
 
@@ -51,7 +52,7 @@ export function verifyTrace(archive: TraceArchive): AdvanceResult[] {
     throw new Error('Use the PsycheFlow 3.7 viewer for this legacy trace. Relationship dynamics changed in 4.0.');
   }
   if (
-    archive?.format !== TRACE_FORMAT ||
+    (archive?.format !== TRACE_FORMAT && archive?.format !== LEGACY_TRACE_FORMAT) ||
     !Array.isArray(archive.frames) ||
     !archive.frames.length ||
     archive.frames.length > MAX_REPLAY_FRAMES
@@ -75,6 +76,9 @@ export function verifyTrace(archive: TraceArchive): AdvanceResult[] {
         (item) =>
           !item ||
           typeof item.kind !== 'string' ||
+          (archive.format === LEGACY_TRACE_FORMAT &&
+            (('regulation' in item && item.regulation !== undefined) ||
+             (item.kind === 'relationEvent' && item.type === 'restitution'))) ||
           (item.kind === 'affectDelta' && (!item.deltas || typeof item.deltas !== 'object')),
       ) ||
       !['prompt', 'report', 'output'].includes(frame.source)
@@ -85,10 +89,10 @@ export function verifyTrace(archive: TraceArchive): AdvanceResult[] {
       const gap = discontinuity(previous, input);
       if (gap) throw new Error(at + ': discontinuity at ' + gap);
     }
-    const result =
-      previous && frame.checkpoint !== true
-        ? advance({ ...input, core: previous.core, runtime: previous.runtime })
-        : advance(input);
+    const start = previous && frame.checkpoint !== true
+      ? { ...input, core: previous.core, runtime: previous.runtime }
+      : input;
+    const result = advance(start, archive.format === LEGACY_TRACE_FORMAT);
     const mismatch = difference(result, frame.expected);
     if (mismatch) throw new Error(at + ': mismatch at ' + mismatch);
     previous = result;
@@ -104,7 +108,7 @@ export function parseTrace(text: string): TraceArchive {
 }
 
 /** Control run: keep the same state, time and schedule, omit one or all inputs. */
-export function withoutInputs(frame: TraceFrame, omit?: number): AdvanceResult {
+export function withoutInputs(frame: TraceFrame, omit?: number, format: TraceArchive['format'] = TRACE_FORMAT): AdvanceResult {
   const inputs = omit === undefined ? [] : frame.input.inputs.filter((_, i) => i !== omit);
-  return advance({ ...frame.input, inputs });
+  return advance({ ...frame.input, inputs }, format === LEGACY_TRACE_FORMAT);
 }

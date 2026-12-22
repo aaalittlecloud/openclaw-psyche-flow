@@ -7,7 +7,7 @@ the agent itself through model tools. A zero-dependency scientific core owns the
 bridge is the only input path; rendering consumes a single frozen snapshot. There is no second set of
 mathematics in the host layer.
 
-> **Version 4.0.1 · state schema v4.** Eight independent Plutchik intensities on a Russell
+> **Version 4.1.0 · state schema v4.** Eight independent Plutchik intensities on a Russell
 > valence–arousal plane, biphasic decay, two-process sleep, mood drift and Big Five personality. Every
 > change flows through one `advance()` facade and exactly one core `step()`.
 
@@ -55,7 +55,7 @@ From source, install the **packed artifact** (`--link .` fails at sidecar startu
 
 ```bash
 npm install && npm run build && npm pack
-openclaw plugins install npm-pack:./openclaw-psyche-flow-4.0.1.tgz --force --accept-capabilities
+openclaw plugins install npm-pack:./openclaw-psyche-flow-4.1.0.tgz --force --accept-capabilities
 openclaw plugins enable psyche-flow
 ```
 
@@ -98,10 +98,16 @@ social event against prior experience and update that relationship in one call. 
 episode once.** Skip the separate affect and relationship reports for that episode.
 
 ```json
-{"kind":"appraisal","goalImpact":-0.6,"relevance":0.7,"certainty":0.45,"control":0.3,"agency":"unknown","partnerId":"P01","event":"conflict"}
+{"kind":"appraisal","strategy":"distraction","strength":0.7,"goalImpact":-0.6,"relevance":0.7,"certainty":0.45,"control":0.3,"agency":"unknown","partnerId":"P01","event":"conflict"}
 ```
 
-Existing v4 states migrate on read; 3.7 archives still need the 3.7 viewer. See the
+In 4.1, uncertain obstacles leave room for the agent's traits to shift perceived control.
+Include `distraction` or `reappraisal` only when used during this negative event. Omit both
+strategy and strength otherwise. Try both strategies in the 24-hour demo at 14:00.
+In the 180-day demos, compare an apology, completed restitution and subsequent reliability.
+Only the latest rupture is eligible for targeted relief.
+
+The viewer replays both 4.0 and 4.1 traces. Use the 3.7 viewer for 3.7. See the
 [model notes](docs/REFERENCE.md#7-appraisal-and-relationships).
 
 ### Longitudinal dialogue study
@@ -111,7 +117,7 @@ DeepSeek Flash responses across 180 simulated days. The [experiment summary](htt
 reports held-out projects, new event sequences and failures after repeated breaches. Full scripts
 and raw observations stay in the source tree; plugin defaults remain unchanged.
 
-## Trace and replay · 4.0.0
+## Trace and replay · 4.1.0
 
 In a source checkout, `npm run build` writes two standalone offline viewers: `showcase/psyche-flow.en.html`
 (English) and `showcase/psyche-flow.zh-CN.html` (Chinese). Open the [English viewer](https://github.com/aaalittlecloud/openclaw-psyche-flow/blob/main/showcase/psyche-flow.en.html)
@@ -137,7 +143,7 @@ parameters and relational dynamics. Keep them private. See [replay semantics](do
 
 | Tool | Purpose |
 | --- | --- |
-| `psyche_report` | One entry for self-reports: `kind=appraisal` (event dimensions), `affect` (≤3 emotion deltas), `stress` (opt-in level 0..1), `regulation` (reappraisal/suppression), `relation` (define/event/select/query/remove). Call only for what actually happened. |
+| `psyche_report` | One entry for self-reports: `kind=appraisal` (event dimensions and optional strategy), `affect` (≤3 emotion deltas), `stress` (opt-in level 0..1), `regulation` (reappraisal/suppression), `relation` (define/event/select/query/remove). Call only for what actually happened. |
 | `psyche_schedule` | `action=query/add/update/remove` — weekly or one-off schedule with an observable activity `kind`. |
 | `psyche_event` | `action=query/add/update/remove` — cron events that fire at most once per matching minute. |
 | `psyche_config` | `action=query/set` — inspect or change safe settings; `scope=global` writes new-agent defaults. |

@@ -172,6 +172,7 @@ function regulatedBehavior(config: ResolvedConfig, regulation: BridgeOutput['reg
   const temperament = temperamentLine(config.core.personality, config.injectionMode);
   if (temperament) base = `${base} ${temperament}`;
   if (regulation === 'suppression') return `${base} Keep emotional expression restrained and brief.`;
+  if (regulation === 'distraction') return `${base} Keep attention on the current task without dismissing the concern.`;
   if (regulation === 'reappraisal') return `${base}${REAPPRAISAL_LINES[config.injectionMode] ?? REAPPRAISAL_LINES.standard}`;
   return base;
 }

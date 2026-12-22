@@ -111,7 +111,8 @@ test('appraised impulses travel through repeat discount, personality, support, a
   near(sadness(run('balanced', { ...emptyBridgeRuntime(0), supportBuffer: 0.4 })), sadness(first) * 0.6);
   const high = run('reactive'),
     low = run('resilient');
-  assert.deepEqual(high.events, low.events);
+  assert.ok(high.evaluations[0].effectiveControl < low.evaluations[0].effectiveControl);
+  assert.ok(sadness(high) > sadness(low));
   assert.ok(high.output.core.intensities.sadness > low.output.core.intensities.sadness);
 });
 

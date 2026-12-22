@@ -177,14 +177,14 @@ linguistic style matching is deliberately absent (Niederhoffer & Pennebaker 2002
 
 | Kind | Payload | Role |
 | --- | --- | --- |
-| `appraisal` | Structured event dimensions | Derive candidate deltas. A social appraisal travels on the `relationEvent` input. |
+| `appraisal` | Event dimensions and optional `regulation` | Derive candidate deltas. A social appraisal travels on the `relationEvent` input. |
 | `affectDelta` | discrete deltas + `source` | Lossless path for affect reports and cron. |
 | `zeitgeber` | `light`/`exercise`/`meal`/`social`, intensity | Entraining cues only; phase and masking are separate channels. |
 | `sleepState` | `asleep`/`awake` | Selects Process-S mode. |
 | `dose` | signed `sleep` | One-shot homeostatic input; negative relief suppressed in a sleep slot. |
 | `stressDose` | `level` in 0..1 and `source` | Adds to slow load when tracking is enabled. |
 | `output` | `runId`, text/voice/sticker/media counts | Only state-closing feedback from outputs; no semantic content. |
-| `regulation` | `reappraisal`/`suppression`, `strength` | Gate this turn's impulses or relax formed stress / expression only. |
+| `regulation` | `reappraisal` or `suppression` | Standalone reappraisal eases elevated negative affect. Suppression affects expression only. |
 | `relationDefine`/`Event`/`Select`/`Remove` | `partnerId`, model, orientation, event | Per-partner state; yields only legal pulses. |
 
 Each call to `applyTurn()` runs one `step()`. A conversation turn can contain several calls.
@@ -292,7 +292,7 @@ The recorder retains up to 64 frames or 8 MiB per agent, for the 16 most recentl
 Reloading the plugin clears all windows. Resetting the dynamic core or one of its subsystems
 clears that agent's window. Settings and schedule edits appear through the next effective input.
 
-The `psyche-flow/4.0/trace-2` format captures the resolved input after cron sampling, including
+The `psyche-flow/4.1/trace-3` format captures the resolved input after cron sampling, including
 the clock, activity plan, output rates, stress switch and numeric model parameters. Replay runs
 `advance()` from the oldest retained state, feeds each result into the next step and compares
 effective events, state, runtime and read-out with an absolute numeric tolerance of 1e-10.
@@ -319,11 +319,11 @@ The model reports goal impact (−1 to 1), relevance, outcome certainty and perc
 combines these dimensions into simultaneous candidates before the existing discount, support,
 personality, coupling and cap stages. The directions draw on [Smith and Ellsworth](https://pubmed.ncbi.nlm.nih.gov/3886875/)
 and [Yeo and Ong](https://doi.org/10.1037/bul0000452). A reported appraisal replaces a
-relationship event's default affect pulse. Personality acts through existing core parameters.
+relationship event's default affect pulse.
 
 Per-partner learned trust starts at 0.5, separate from the transient trust emotion. Strain
 starts at zero. A broken commitment (`breach`) reduces reliability. Disagreement alone does
-not. An `apology` eases strain once per rupture. A kept commitment (`followThrough`) gradually
+not. An `apology` or completed `restitution` can ease strain. A kept commitment (`followThrough`) gradually
 rebuilds trust. This distinction is an engineering choice informed by [trust repair experiments](https://doi.org/10.1016/j.obhdp.2006.05.005)
 and [apology research](https://doi.org/10.3724/SP.J.1042.2017.01103).
 Support, disclosure and affection grow closeness with diminishing returns, inspired by
@@ -333,8 +333,49 @@ every 120 days. Silence leaves learned trust unchanged. [Longitudinal findings](
 suggest contact matters differently across relationship types. All timescales and weights
 are simulation choices. See [equations and comparisons in Chinese](APPRAISAL.zh-CN.md).
 
-Use the 3.7 viewer for earlier archives. Version 4.0 records appraisal candidates and
-updated relationships, so replaying those archives with the new algorithm would be misleading.
+### Timing and evidence in 4.1
+
+**Perceived control.** [Gunthert et al.](https://pubmed.ncbi.nlm.nih.gov/10573882/) studied
+daily stress. In a [math stressor study with 152 participants](https://pubmed.ncbi.nlm.nih.gov/22281953/),
+neuroticism was associated with higher threat and openness with lower threat. In the simulator,
+the agent's trait vector shifts perceived control for relevant, obstructed goals only.
+For reported control c and certainty q, the shift is
+`4c(1−c)(1−q)(0.06 × openness − 0.12 × neuroticism)`. The proxy, weights and
+uncertainty interaction are design assumptions. The shift is bounded by 0.18 and vanishes
+at either endpoint or full certainty. The report, attribution and evidence about a partner
+stay intact. The core still handles trait-dependent baselines and reactivity.
+
+**During an event.** For a negative appraisal report, optionally send `strategy` and
+`strength` (0–1, default 0.5) in the same tool call. The bridge stores these as
+`regulation` on that one appraisal. [An experiment with 27 analyzed participants](https://pmc.ncbi.nlm.nih.gov/articles/PMC4590533/)
+reported these mean negative experience ratings on a 1–9 scale.
+
+| Picture intensity | Watch | Distraction | Reappraisal |
+| --- | ---: | ---: | ---: |
+| Low | 2.87 | 2.38 | 2.34 |
+| High | 5.84 | 4.16 | 4.45 |
+
+We use `(watch − strategy)/(watch − 1)` as a heuristic. Pooling the two similar low
+contrasts gives 0.27. The high contrasts round to 0.35 for `distraction` and 0.29 for
+`reappraisal`. Interpolate between obstruction 0.25 and 0.85, clamp outside that interval,
+and multiply by strength. Obstruction is relevance × event intensity × magnitude of negative
+goal impact. Reduce the loss term before clipping, leaving surprise, unrelated events and
+relationship learning untouched. These are short-term rating contrasts mapped onto a simulation.
+They do not predict the percent change in final mood or the long-term value of a strategy.
+Later reappraisal uses the separate recovery path. Distraction cannot be applied retroactively.
+
+**After harm.** [Witvliet et al.](https://doi.org/10.3389/fpsyg.2020.00284) found overlapping
+effects of apology and restitution on anger in a crime imagery study. We track only the strain
+added by the latest conflict, rejection or breach. The first apology and the first completed remedy
+each qualify once. The stronger relief replaces the weaker, with maxima 0.35 and 0.55 times evidence.
+Both time and follow-through reduce the remaining eligible amount along with total strain.
+Prior strain remains outside this calculation. Neither response changes learned trust directly.
+Promises alone do not qualify. Count each distinct action once. Legacy v4 states without an
+attributable amount retain the old apology rule until the first new rupture.
+
+The viewer verifies 4.0 `trace-2` archives and their comparisons with the 4.0 rules.
+Use the 3.7 viewer for 3.7. Run `npm run verify` for numerical checks including
+`test/regulation.test.mjs`. Agreement with the anchors checks implementation only.
 
 ---
 

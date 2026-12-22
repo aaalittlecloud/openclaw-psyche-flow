@@ -102,7 +102,7 @@ function wrapHour(h: number): number {
  * The ONLY transition a host may invoke. Pure: no store, no config source, no clock.
  * Exactly one step() runs, with the phase-shifted config and all adapted events merged.
  */
-export function advance(input: AdvanceInput): AdvanceResult {
+export function advance(input: AdvanceInput, legacy40 = false): AdvanceResult {
   const { now } = input;
   if (!Number.isFinite(now) || !Number.isFinite(input.localHour)) {
     throw new TypeError('A transition requires finite now and localHour clocks');
@@ -128,7 +128,10 @@ export function advance(input: AdvanceInput): AdvanceResult {
     cueFired = true;
   }
 
-  const ctx: AdaptContext = { now, localHour: input.localHour, outputRates: input.outputRates };
+  const ctx: AdaptContext = {
+    now, localHour: input.localHour, outputRates: input.outputRates,
+    personality: legacy40 ? undefined : input.config.personality, legacy40,
+  };
   const adapted = adapt(inputs, input.runtime, ctx);
   if (cueFired && cueKey) adapted.runtime.cueAt[cueKey] = now;
 

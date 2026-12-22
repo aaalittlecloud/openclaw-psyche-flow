@@ -38,6 +38,7 @@ export function demo(profile = 'balanced') {
       14: [
         {
           kind: 'appraisal',
+          regulation: { strategy: 'distraction', strength: 1 },
           appraisal: {
             relevance: 0.95,
             goalImpact: -0.85,
@@ -122,8 +123,10 @@ export function relationshipDemo(profile = 'balanced', repair = true) {
       },
     },
     11: social('apology'),
-    17: social('support'),
-    18: social('disclosure'),
+    // Both conditions include the same remedy.
+    17: social('restitution'),
+    18: social('support'),
+    19: social('disclosure'),
     60: {
       ...social('conflict'),
       appraisal: {

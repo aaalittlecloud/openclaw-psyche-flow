@@ -345,6 +345,32 @@ test('a social appraisal counts one contact and preserves relationship state thr
   assert.ok(after.trust > r.trust && after.strain < r.strain);
 });
 
+test('regulation on a social appraisal stays atomic and actual remedies survive restart', async () => {
+  const f = fixture();
+  const report = (params) => runTool(f, 'psyche_report', params);
+  const data = { kind: 'appraisal', goalImpact: -0.9, relevance: 1, certainty: 0.8, control: 0.5,
+    partnerId: 'p', event: 'breach', strategy: 'distraction', strength: 1 };
+  for (const patch of [{ strategy: 'suppression' }, { strategy: undefined }, { strength: null },
+    { strength: 2 }, { goalImpact: 0.2 }, { relevance: 0 }]) {
+    assert.equal((await report({ ...data, ...patch })).details.ok, false);
+  }
+  assert.equal((await report({ kind: 'regulation', strategy: 'distraction' })).details.ok, false);
+  assert.equal((await report({ kind: 'affect', strategy: 'distraction', deltas: { fear: 1 } })).details.ok, false);
+  assert.equal(f.backend.data.size, 0);
+  assert.match((await report(data)).content[0].text, /distraction/);
+  const hurt = (await f.store.get('main')).bridge.relations.p;
+  assert.equal(hurt.interactions, 1);
+  const remedy = { kind: 'relation', action: 'event', partnerId: 'p', event: 'restitution' };
+  assert.equal((await report(remedy)).details.ok, true);
+  await f.store.flush('main');
+  const stored = (await new AgentStateStore(f.backend).get('main')).bridge.relations.p;
+  assert.equal(stored.interactions, 2);
+  assert.ok(stored.repair.restitutionUsed && stored.strain < hurt.strain);
+  assert.equal(stored.trust, hurt.trust);
+  const query = await report({ kind: 'relation', action: 'query' });
+  assert.match(query.content[0].text, /latestRuptureStrain=.*apologyUsed=false restitutionUsed=true/);
+});
+
 test('regulation report records reappraisal and suppression through the facade', async () => {
   const f = fixture();
   const bad = await runTool(f, 'psyche_report', { kind: 'regulation', strategy: 'bogus' });

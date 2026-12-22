@@ -88,7 +88,7 @@
 | cron 补投 | `src/events.ts` | 无（投递规则） | 60 分钟宽限 |
 | EMA 自评 | `src/bridge/**` | Stone & Shiffman 1994 | 离散增量、无损路径 |
 | 重复报告折扣 | `src/bridge/reports.ts` | 无（I/O 卫生，非习惯化） | ρ、2h 窗口 |
-| 评价重评（先行 + 事后） | `src/core/**`、`adapter.ts` | Gross 1998/2002；Ochsner 2002 | 衰减强度、恢复比例 |
+| 认知重评（先行 + 事后） | `src/core/**`、`adapter.ts` | Gross 1998/2002；Ochsner 2002 | 衰减强度、恢复比例 |
 | PRC + masking | `src/bridge/**` | Khalsa 2003；Aschoff 1960；Mrosovsky & Hattar 2003 | 幅度、授时权重 |
 | 离散时间危险率 | `src/events.ts` | Jenkins 2005；Cox 1972 | `probability`←h 映射 |
 | 习惯化恢复 / 竞争风险 | `src/events.ts` | Thompson & Spencer 1966；Luce 1959 | τ、组内危险分配 |
@@ -114,14 +114,14 @@
 
 | 类型 | 载荷 | 角色 |
 | --- | --- | --- |
-| `appraisal` | 结构化事件评价 | 按目标与处境产生情绪候选。社交事件可在 `relationEvent` 上携带 `appraisal`，详见[研究与计算说明](APPRAISAL.zh-CN.md)。 |
+| `appraisal` | 结构化事件评价与可选的 `regulation`（注意转移或认知重评） | 按目标与处境产生情绪候选。社交事件可在 `relationEvent` 上携带 `appraisal`，详见[研究与计算说明](APPRAISAL.zh-CN.md)。 |
 | `affectDelta` | 离散增量 + `source` | 情绪上报与 cron 增量的无损路径 |
 | `zeitgeber` | `light`/`exercise`/`meal`/`social`，强度 | 仅授时线索；相位与 masking 是两条独立通道 |
 | `sleepState` | `asleep`/`awake` | 选择过程 S 的模式 |
 | `dose` | 有符号 `sleep` | 一次性稳态输入；睡眠段的负向缓解被抑制 |
 | `stressDose` | `level` 在 0..1 之间，附带 `source` | 启用压力跟踪时累积负荷。 |
 | `output` | `runId`、文字/语音/表情/媒体计数 | 输出回流的唯一通道，不携带语义内容 |
-| `regulation` | `reappraisal`/`suppression`、`strength` | 门控本轮冲动或缓和已形成压力 / 只改表达 |
+| `regulation` | `reappraisal`/`suppression`、`strength` | 单独上报时，重评缓和已有负性反应，表达抑制仅影响表达。事件发生时的调节随评价上报。 |
 | `relationDefine`/`Event`/`Select`/`Remove` | `partnerId`、模型、方向、事件 | 按对象状态，只产生合法脉冲 |
 
 每次 `applyTurn()` 只执行一次 `step()`，一次用户对话可以包含多次调用。构建提示词时，定时事件与可选的宿主信号合并处理。各次改变状态的上报立即生效。`agent_end` 仅累计最后一条用户消息之后的助手输出，包括工具调用前后的多段回复。如果宿主只提供输出、没有用户消息，则累计整批输出。
@@ -189,7 +189,7 @@ friction ← relax(friction,0,ln2/halfLife,Δt) ;  friction ← saturate(frictio
 
 每帧对应一次已写入缓存的状态推进。构建提示词、模型上报和输出结算均可产生记录。只读查询和重复的运行 ID 不产生新帧。每个智能体最多保留 64 帧或 8 MiB，最多保留最近写入的 16 个智能体。重新加载插件会清空内存记录。重置动态核心或其中的情绪、困倦、烦躁会清空该智能体的记录。配置和日程编辑体现在下一次推进的有效输入里。
 
-`psyche-flow/4.0/trace-2` 保存随机事件抽取后的输入，包括时间、活动计划、输出费率、压力开关和实际生效的模型参数。回放从最早保留的状态开始，逐帧调用 `advance()`，把结果传给下一步。校验覆盖门控后事件、内核状态、桥接运行时和显示结果，数值绝对容差为 1e-10。宿主在两帧间清理过期线索等操作会产生标记，回放从标记处重新起算。回放不调用模型、不重新抽取事件，也不写回实时状态。一致性校验无法证明文件来源或心理学效度。
+4.1 面板按原规则复算旧版 `trace-2`。新格式 `psyche-flow/4.1/trace-3` 保存随机事件抽取后的输入，包括时间、活动计划、输出费率、压力开关和实际生效的模型参数。回放从最早保留的状态开始，逐帧调用 `advance()`，把结果传给下一步。校验覆盖门控后事件、内核状态、桥接运行时和显示结果，数值绝对容差为 1e-10。宿主在两帧间清理过期线索等操作会产生标记，回放从标记处重新起算。回放不调用模型、不重新抽取事件，也不写回实时状态。一致性校验无法证明文件来源或心理学效度。
 
 面板的对照计算保留同一起点、时钟和日程，移除全部显式输入或单条输入。差值反映本步的模型响应。门控、耦合与饱和会相互作用，单条差值不一定能相加。例如，支持事件即使没有立即改变情绪强度，也可能通过支持缓冲改变后续反应。
 

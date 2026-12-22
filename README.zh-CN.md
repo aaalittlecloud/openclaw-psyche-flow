@@ -6,7 +6,7 @@
 科学模型是零依赖内核；桥接层是外部输入进入内核的唯一通道；渲染层只消费内核产出的冻结快照。
 宿主层不存在第二套数学。
 
-> **版本 4.0.1 · 状态结构 v4。** 情绪是 Russell 效价–唤醒平面上的八个独立 Plutchik 强度，采用双相衰减、双过程睡眠、心境漂移与 Big Five 人格。每次 `advance()` 调用只执行一次内核 `step()`，一轮对话可包含多次状态推进。
+> **版本 4.1.0 · 状态结构 v4。** 情绪是 Russell 效价–唤醒平面上的八个独立 Plutchik 强度，采用双相衰减、双过程睡眠、心境漂移与 Big Five 人格。每次 `advance()` 调用只执行一次内核 `step()`，一轮对话可包含多次状态推进。
 
 ---
 
@@ -49,7 +49,7 @@ openclaw plugins inspect psyche-flow --runtime --json   # loaded 表示成功
 
 ```bash
 npm install && npm run build && npm pack
-openclaw plugins install npm-pack:./openclaw-psyche-flow-4.0.1.tgz --force --accept-capabilities
+openclaw plugins install npm-pack:./openclaw-psyche-flow-4.1.0.tgz --force --accept-capabilities
 openclaw plugins enable psyche-flow
 ```
 
@@ -87,16 +87,18 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 `psyche_report(kind=appraisal)` 根据目标影响、重要性、确定性、可控性、责任归属和意外程度产生情绪候选。加入 `partnerId` 和 `event`，同一次调用会使用对象的既有关系状态，并更新亲密度、关系信任与紧张度。**同一件事只报一次**，无需再报情绪增量或关系事件。
 
 ```json
-{"kind":"appraisal","goalImpact":-0.6,"relevance":0.7,"certainty":0.45,"control":0.3,"agency":"unknown","partnerId":"P01","event":"conflict"}
+{"kind":"appraisal","strategy":"distraction","strength":0.7,"goalImpact":-0.6,"relevance":0.7,"certainty":0.45,"control":0.3,"agency":"unknown","partnerId":"P01","event":"conflict"}
 ```
 
-在面板上切换“道歉后履约”和“道歉后普通接触”，跳到第 180 天观察同一场分歧。拖动评价滑杆只重算当前帧。原有 v4 存档自动补齐新字段，3.7 的回放文件仍需使用 3.7 面板。[查看研究来源、工程参数和复现实验](docs/APPRAISAL.zh-CN.md)。
+4.1 在目标受阻、结果尚未确定时，会依据智能体的人格微调可控感。只有实际转移注意或重新理解当下事件时，才附上 `strategy` 和可选的 `strength`。平时省略这两个字段。打开 24 小时演示的 14:00 帧，对照不调节、注意转移和认知重评的结果。
+
+道歉与实际补救（`restitution`）只缓解最近一次损害带来的紧张。持续履约会逐步改变可靠性判断。4.1 面板兼容 4.0 轨迹。在面板上切换“道歉后履约”和“道歉后普通接触”，跳到第 180 天观察同一场分歧。拖动评价滑杆只重算当前帧。原有 v4 存档自动补齐新字段，3.7 的回放文件仍需使用 3.7 面板。[查看研究来源、工程参数和复现实验](docs/APPRAISAL.zh-CN.md)。
 
 ### 真实模型的长期对话实验
 
 在源码仓库运行 `npm run experiment`，打开本地生成的 `reports/trust.html`，可离线对照 DeepSeek Flash 在 180 个模拟日里的 640 次有效生成。实验采用虚构搭档与预设事件，保留模型逐轮回复。读数换算在新情节中总体误差最低，但在失约时明显偏高，因此保留插件默认参数。[查看中文研究摘要](https://github.com/aaalittlecloud/openclaw-psyche-flow/blob/main/docs/EXPERIMENTS.zh-CN.md)；完整脚本与逐轮观测只在源码仓库中提供。
 
-## 状态追踪与回放 · 4.0.0
+## 状态追踪与回放 · 4.1.0
 
 在源码仓库运行 `npm run build`，会生成两个无需服务器的离线面板：`showcase/psyche-flow.zh-CN.html`（中文）和 `showcase/psyche-flow.en.html`（英文）。打开[中文面板](https://github.com/aaalittlecloud/openclaw-psyche-flow/blob/main/showcase/psyche-flow.zh-CN.html)，先试试两条 180 天关系轨迹或 24 小时演示，切换人格参数，观察同一组事件产生的不同轨迹。点选任意一帧，可以对照原始输入、门控后送入内核的事件和计算结果。
 
@@ -115,7 +117,7 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 
 | 工具 | 用途 |
 | --- | --- |
-| `psyche_report` | 自报统一入口：`kind=appraisal`（事件评价）、`affect`（最多三个情绪增量）、`stress`（可选，等级 0..1）、`regulation`（重评/抑制）、`relation`（定义/事件/选择/查询/移除）。只上报确实发生的事。 |
+| `psyche_report` | 自报统一入口：`kind=appraisal`（事件评价及可选调节策略）、`affect`（最多三个情绪增量）、`stress`（可选，等级 0..1）、`regulation`（重评/抑制）、`relation`（定义/事件/选择/查询/移除）。只上报确实发生的事。 |
 | `psyche_schedule` | `action=query/add/update/remove` — 维护/查询日程，使用可观察的活动 `kind`。 |
 | `psyche_event` | `action=query/add/update/remove` — cron 事件，每个匹配分钟最多触发一次。 |
 | `psyche_config` | `action=query/set` — 查看/修改安全配置，`scope=global` 写新智能体默认值。 |
