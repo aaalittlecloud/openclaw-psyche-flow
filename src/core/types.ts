@@ -128,7 +128,6 @@ export interface CoreState {
   driftAt: number;
 }
 
-/** The ONLY input channel to the core. All host concepts map to one of these. */
 /** Absolute end in ms. The core only sees rates, never a calendar or slot text. */
 export interface RateInterval {
   until: number;
@@ -137,6 +136,7 @@ export interface RateInterval {
   driftFactor: number;
 }
 
+/** The ONLY input channel to the core. All host concepts map to one of these. */
 export type CoreEvent =
   | { kind: 'rateInterval'; interval: RateInterval }
   /** Antecedent gate (Gross 1998/2002): scale this step's impulses by (1 − strength). */
