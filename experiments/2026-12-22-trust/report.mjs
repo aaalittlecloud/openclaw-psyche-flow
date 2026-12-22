@@ -3,15 +3,14 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { cases, fork, parseOutput, script } from './design.mjs';
-import { observations, analyze } from './analysis.mjs';
-import { scaleFit, validateTransfer, projects, newScript } from './transfer.mjs';
+import { projects, newScript } from './transfer.mjs';
+import { study, journalDir, read } from './study.mjs';
 
-const read = (name) => readFileSync(new URL(name, import.meta.url), 'utf8');
 const raw = process.argv.includes('--local-replies');
 function replies(file) {
   if (!raw) return {};
   const meta = JSON.parse(read(file));
-  const journal = readFileSync('reports/trust-' + meta.protocol.slice(0, 12) + '/raw.jsonl');
+  const journal = readFileSync(journalDir(meta.protocol) + '/raw.jsonl');
   if (createHash('sha256').update(journal).digest('hex') !== meta.sha256) throw Error('Journal mismatch');
   const logs = journal
     .toString('utf8')
@@ -24,10 +23,7 @@ function replies(file) {
 }
 const primary = replies('run.json'),
   extra = replies('transfer.json');
-const rows = observations(read('observations.csv'));
-const stats = analyze(rows);
-const scale = scaleFit(rows);
-const transfer = validateTransfer(read('transfer.csv'), stats, scale);
+const { rows, result: stats, scale, transfer } = study();
 const groups = projects.map(([name], id) => {
   const prompts = newScript(projects[id]);
   return {
@@ -61,6 +57,7 @@ const main = cases.map(([name], id) => ({
   ),
 }));
 const data = {
+  version: '4.2.0',
   groups,
   main,
   loss: transfer.overall,
@@ -74,6 +71,6 @@ const html = read('viewer.html').replace(/\/\*DATA\*\/\s*null/, () =>
 );
 if (html.includes('/*DATA*/')) throw Error('Could not populate viewer');
 mkdirSync('reports', { recursive: true });
-const out = raw ? 'reports/trust-local.html' : 'reports/trust.html';
+const out = 'reports/trust' + (raw ? '-local' : '') + '.html';
 writeFileSync(out, html);
 console.log(out);

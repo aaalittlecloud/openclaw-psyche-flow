@@ -4,13 +4,18 @@ This is the source-tree experiment summary and recording standard. It states wha
 
 ## 1. Current study: trust after a broken commitment
 
-- Date: 2026-12-22 UTC; plugin 4.0.0; DeepSeek official API, `deepseek-flash`, non-thinking mode.
+- Date: 2026-12-22 UTC; plugin 4.2.0; DeepSeek official API, `deepseek-flash`, non-thinking mode.
 - Design: 8 fictional projects, fixed partner and scripted events. After the apology, each history forks into five follow-through events or ordinary contact only; 180 simulated days. Main study: 512 valid generations; held-out extension: 128.
 - Measures: the model's forecast of next follow-through, plus check decisions, inclusive "we" rate and reply code-point length.
-- Result: standard injection did not stably change the preregistered behavior measures. Fitted learning rates beat the original parameters on training projects but still lost to a constant baseline. Rescaling only the model's reported forecast gave the lowest held-out error, yet clearly overpredicted after repeated breaches.
+- On 51 held-out forecasts, refitting the learning rates yielded a mean absolute error of 7.46 points. Predicting 80% every time yielded 6.16. On 112 transfer observations, rescaling gave 9.67 versus 9.74 for refitted rates. At ten breaches, rescaling overshot by 18.02 points on average.
+- The [charts](https://aaalittlecloud.github.io/openclaw-psyche-flow/en.html#research) use only these 640 fresh generations. The experiment injects one current block directly into a synthetic API request. It exercises neither OpenClaw history storage nor the gateway. The scripted 23:00–07:00 cycle is isolated from default routines.
 - Conclusion: **do not change plugin defaults**. There was no deception manipulation, no no-apology control, and one sample per cell. Results describe output differences under this model, settings and script only.
 
-From a source checkout, `npm run experiment` generates a local `reports/trust.html`; `npm run experiment:score --silent` recomputes the errors. Only `--live` calls the paid API. Use a fresh checkout for an independent replication; model sampling is not word-for-word reproducible.
+See [per-project results](../experiments/2026-12-22-trust/RESULTS.zh-CN.md) and the [sampling protocol](../experiments/2026-12-22-trust/README.md). From a source checkout, `npm run experiment` generates a local `reports/trust.html`; `npm run experiment:score --silent` recomputes the errors. Only `--live` calls the paid API. Use a fresh checkout for an independent replication; model sampling is not word-for-word reproducible.
+
+### Separate check for accumulating state blocks
+
+We installed the 4.2.0 tarball in OpenClaw 2026.11.5 and sent three turns in a single local session to a mock model endpoint. The endpoint saw one, two and three distinct user turns respectively. Each request contained exactly one state block in the system message and none elsewhere. This checks the local embedded path only. These turns are excluded from the 640 observations.
 
 ## 2. Evidence boundary
 

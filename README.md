@@ -1,5 +1,7 @@
 # PsycheFlow
 
+[Interactive demo](https://aaalittlecloud.github.io/openclaw-psyche-flow/en.html) · [Experiment results](https://aaalittlecloud.github.io/openclaw-psyche-flow/en.html#research)
+
 English · [中文](README.zh-CN.md) · [Detailed reference](docs/REFERENCE.md)
 
 An [OpenClaw](https://docs.openclaw.ai) plugin that gives an agent a **living inner state**, maintained by
@@ -7,7 +9,7 @@ the agent itself through model tools. A zero-dependency scientific core owns the
 bridge is the only input path; rendering consumes a single frozen snapshot. There is no second set of
 mathematics in the host layer.
 
-> **Version 4.1.1 · state schema v4.** Eight independent Plutchik intensities on a Russell
+> **Version 4.2.0 · state schema v4.** Eight independent Plutchik intensities on a Russell
 > valence–arousal plane, biphasic decay, two-process sleep, mood drift and Big Five personality. Every
 > change flows through one `advance()` facade and exactly one core `step()`.
 
@@ -23,7 +25,7 @@ mathematics in the host layer.
 
 Three orthogonal systems: **emotions** (8 independent intensities, co-occurrence allowed), **sleepiness**
 (homeostatic `S` + circadian alerting), **friction** (independent output-cost scalar). The agent maintains
-its own state through tools; the plugin never edits your config. The whitelist is admin-only
+its own state through tools; tool changes use plugin storage. The plugin leaves `openclaw.json` unchanged. The whitelist is admin-only
 (`openclaw.json`).
 
 ## Boundaries and safety
@@ -32,7 +34,7 @@ its own state through tools; the plugin never edits your config. The whitelist i
 | --- | --- |
 | Sends messages on its own? | **No** — it only injects a state block into the prompt. |
 | Truncates output? | **No** — sleepiness, friction and regulation are soft guidance only. |
-| Affects non-whitelisted agents? | **No** — fail-closed: neither injection nor tools. |
+| Affects non-whitelisted agents? | Check `allSessions` and `trustHostSender`. Eligible host-validated external senders can be admitted without a listed agent. |
 | Can the model escalate privileges? | **No** — the whitelist lives only in `openclaw.json`. |
 | Can it write core state directly? | **No** — `psyche_report(kind=affect)` and cron events submit affect deltas; output counts return via `output`. |
 | Builds its own memory? | **No** — fact/dialogue memory belongs to OpenClaw memory-core; this plugin only maps structural events and self-reports into inner-state deltas. |
@@ -55,7 +57,7 @@ From source, install the **packed artifact** (`--link .` fails at sidecar startu
 
 ```bash
 npm install && npm run build && npm pack
-openclaw plugins install npm-pack:./openclaw-psyche-flow-4.1.1.tgz --force --accept-capabilities
+openclaw plugins install npm-pack:./openclaw-psyche-flow-4.2.0.tgz --force --accept-capabilities
 openclaw plugins enable psyche-flow
 ```
 
@@ -65,12 +67,12 @@ Expect `status=loaded`, hooks `before_prompt_build` + `agent_end` (plus `after_t
 ## First-time setup
 
 ```bash
-openclaw config set plugins.entries.psyche-flow.hooks.allowPromptModification true
+openclaw config set plugins.entries.psyche-flow.hooks.allowPromptInjection true
 openclaw config set plugins.entries.psyche-flow.hooks.allowConversationAccess true
 openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --json
 ```
 
-`whitelist` is empty by default (fail-closed); both hooks are denied by default. All other fields are
+`whitelist` starts empty. For a strict agent list, leave `allSessions` off and set `trustHostSender` to `false`. Enable the hook permissions above explicitly. All other fields are
 optional — see the [detailed reference](docs/REFERENCE.md#1-configuration).
 
 ---
@@ -84,7 +86,7 @@ optional — see the [detailed reference](docs/REFERENCE.md#1-configuration).
 | `/psyche` | Concise status: agent, whitelist, mood, sleepiness, friction, activity, schedule |
 | `/psyche verbose` | Full detail: intensities, logits/slow phases, `S`, bridge runtime, config |
 | `/psyche mood` | Eight intensities, sleepiness, friction |
-| `/psyche mood reset` | Reset the dynamic core using the current agent's profile. Keep relationships and configuration. |
+| `/psyche reset core` (alias `/psyche mood reset`) | Reset the dynamic core using the current agent's profile. Keep relationships and configuration. |
 | `/psyche diagnostics` | Read-only audit: injection sizes, host-signal totals, stress doses, recent kind/dose/outcome records |
 | `/psyche schedule` · `/psyche help` | Today's schedule · command list |
 
@@ -113,17 +115,13 @@ The viewer replays recorded traces and recomputes them deterministically. See th
 
 ### Longitudinal dialogue study
 
-From a source checkout, `npm run experiment` generates a local `reports/trust.html` comparing 640
-DeepSeek Flash responses across 180 simulated days. The [experiment summary](https://github.com/aaalittlecloud/openclaw-psyche-flow/blob/main/docs/EXPERIMENTS.md)
-reports held-out projects, new event sequences and failures after repeated breaches. Full scripts
-and raw observations stay in the source tree; plugin defaults remain unchanged.
+The [latest study](https://aaalittlecloud.github.io/openclaw-psyche-flow/en.html#research) used 640 valid DeepSeek Flash generations on 4.2.0. Refitted learning rates lost to a constant on held-out projects. Rescaling overestimated forecasts at breaches by 18.02 points on average in the extension. The plugin retains its original rates. See [methods and limitations](https://github.com/aaalittlecloud/openclaw-psyche-flow/blob/main/docs/EXPERIMENTS.md).
 
 ## Trace and replay
 
-In a source checkout, `npm run build` writes two standalone offline viewers: `dist/psyche-flow.en.html`
-(English) and `dist/psyche-flow.zh-CN.html` (Chinese). Open the English one to start with the matched
-180-day histories or the 24-hour demo, then switch profiles to compare responses to identical events.
-Select a frame to inspect inputs, effective core events and state changes.
+Open the [interactive charts](https://aaalittlecloud.github.io/openclaw-psyche-flow/en.html). Select a point on the curve or a key event. Compare the same day across the two 180-day scenarios or try different regulation strategies in the daily demo. Imported JSON stays in the browser. For offline access, run `npm run build:site` and open `dist/site/en.html`.
+
+Sleep pressure and mood drift follow the elapsed sleep and wake intervals even across silent nights. Dated exceptions take priority over recurring slots. The live state is returned via `appendSystemContext` on each prompt build and kept out of user messages.
 
 To record new transitions, set `plugins.entries.psyche-flow.config.traceEnabled` to `true` in
 `openclaw.json` and reload the plugin. Recording defaults to off. After some activity, use
@@ -154,7 +152,7 @@ The global schedule defaults to daily sleep 23:00–06:00 and three meals (07:30
 
 The mechanism guide — loop, tool roles, normal-looking values, hard boundaries, full persona id list — is
 a bundled skill (`skills/psyche-flow/SKILL.md`), loaded on demand rather than resident in every tool
-description. The one thing tools can never change is the whitelist.
+description. The whitelist, tracing and hook permissions are administrator settings.
 
 ---
 
@@ -204,7 +202,7 @@ personality model or clinical instrument.
 | --- | --- |
 | No injection, no tools | Add the agent id to `whitelist` or set `allSessions: true` |
 | `Plugin entry is outside its captured source package` | Install the packed artifact, not `--link` |
-| Hooks not active | Grant `allowPromptModification` and `allowConversationAccess` |
+| Hooks not active | Grant `allowPromptInjection` and `allowConversationAccess` |
 | Settings panel empty | Check `inspect` for `configSchema`; reinstall if absent |
 | `psyche_config` rejects patch | Model patches use safe config keys; mood changes use `psyche_report(kind=affect)` |
 

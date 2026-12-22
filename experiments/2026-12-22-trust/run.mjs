@@ -4,6 +4,7 @@ import { readFileSync, appendFileSync, mkdirSync, existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { journalDir } from './study.mjs';
 import { settings, parseOutput } from './design.mjs';
 import { design, digest, messagesFor, remember } from './protocol.mjs';
 
@@ -30,7 +31,7 @@ function credential() {
   return p.apiKey;
 }
 const key = credential();
-const dir = 'reports/replication-4.2.0/trust-' + protocol.slice(0, 12);
+const dir = journalDir(protocol);
 mkdirSync(dir, { recursive: true });
 const log = join(dir, 'raw.jsonl');
 const existing = existsSync(log)

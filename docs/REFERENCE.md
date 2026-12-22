@@ -207,7 +207,7 @@ and the count of accepted impulses separately. Coupling can change additional em
 ### State and configuration names
 
 - `psyche_state_reset` accepts `friction` for output cost. Resetting emotions clears repeat history
-  and restarts mood drift. Partial core resets and `/psyche mood reset` use effective agent settings.
+  and restarts mood drift. Partial core resets and `/psyche reset core` use effective agent settings.
   `relations` clears all partners and the active partner without touching core state, schedule, events
   or overrides; to remove one partner use `psyche_report(kind=relation, action=remove)`. `all` clears
   the full state, including relationships and overrides.
@@ -243,14 +243,14 @@ g(u) = tanh(k·u)/tanh(k) ;  Wᵢᵢ=1, Wᵢⱼ=coupling·cos(θᵢ−θⱼ) ;  
 Mood drift is a bounded read-out projection (never a changing logit baseline), state-dependent:
 
 ```
-awake:  drift ← clamp(drift − driftPerHour·stimulation·Δt, driftFloor, 0)
+awake:  drift ← clamp(drift − driftPerHour·driftFactor·Δt, driftFloor, 0)
 asleep: drift ← drift · 2^(−Δt / sleepRecoveryHalfLifeHours)
 both:   drift ← clamp(drift + moodRecovery·Σ g(uᵢ)·valenceᵢ, driftFloor, 0)
         intensityᵢ = sigmoid(lᵢ + driftGain·drift·valenceᵢ)
 ```
 
-`stimulation` is 1 only for observable `rest`; engaged activities scale it below 1, and the host
-applies it on a config copy. `driftFloor` (default −0.35 🔴) keeps a minutes-scale lab slope from
+`driftFactor` scales the awake slope in each interval. Unscheduled time uses 0.25.
+Rest and zero-intensity waking activities use 1. Other activities reduce the slope as intensity increases. `driftFloor` (default −0.35 🔴) keeps a minutes-scale lab slope from
 extrapolating to an all-day −1 floor; only the bound is engineering, the linear form is the cited one.
 
 Cron events use a 60-minute catch-up window: an agent first invoked at 07:30 still rolls its 07:00
@@ -293,7 +293,9 @@ The recorder retains up to 64 frames or 8 MiB per agent, for the 16 most recentl
 Reloading the plugin clears all windows. Resetting the dynamic core or one of its subsystems
 clears that agent's window. Settings and schedule edits appear through the next effective input.
 
-The `psyche-flow/4.1/trace-3` format captures the resolved input after cron sampling, including
+The host splits elapsed time at activity boundaries and UTC offset changes in the effective timezone. The core integrates Process S and mood drift over those intervals in one step. The current slot controls immediate cues. Missed meals and light cues do not fire retroactively. A date-specific exception takes priority, then the earliest actual start wins. Removing every entry persists an empty schedule. A legacy empty snapshot still selects built-in defaults. The schedule at evaluation time applies to the elapsed gap. To bound work after long absences, only the last 28 days use the schedule. Earlier time uses ordinary wake rates. See [Borbély et al. on two-process regulation](https://pubmed.ncbi.nlm.nih.gov/26762182/). The lookback and activity factors are engineering choices.
+
+The `psyche-flow/4.2/trace-4` format captures the resolved input after cron sampling, including
 the clock, activity plan, output rates, stress switch and numeric model parameters. Replay runs
 `advance()` from the oldest retained state, feeds each result into the next step and compares
 effective events, state, runtime and read-out with an absolute numeric tolerance of 1e-10.
@@ -373,7 +375,7 @@ Both time and follow-through reduce the remaining eligible amount along with tot
 Prior strain remains outside this calculation. Neither response changes learned trust directly.
 Promises alone do not qualify. Count each distinct action once.
 
-The viewer verifies `trace-3` archives and their comparisons. Run `npm run verify` for numerical
+The viewer supports trace revisions 2–4. Revision 4 includes elapsed numeric intervals without schedule text. Run `npm run verify` for numerical
 checks including `test/regulation.test.mjs`. Agreement with the anchors checks implementation only.
 
 ---

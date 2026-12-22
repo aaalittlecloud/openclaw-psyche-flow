@@ -1,6 +1,19 @@
 // Localize display strings by key before bundling. Trace values and engine
 // identifiers never pass through a translation or text replacement step.
 const messages = {
+  delivered: ['第 21 天 · 履约', 'Day 21 · Delivery'],
+  broken: ['第 28 天 · 失约', 'Day 28 · Breach'],
+  acknowledged: ['第 30 天 · 道歉', 'Day 30 · Apology'],
+  contact180: ['第 180 天 · 普通接触', 'Day 180 · Contact'],
+  repair180: ['第 180 天 · 履约', 'Day 180 · Follow-through'],
+  rawTrust: ['原始信任 × 100', 'Raw trust × 100'],
+  constant: ['固定预测', 'Constant'],
+  refit: ['重拟合学习率', 'Refitted rates'],
+  rescale: ['换算读数', 'Rescaled trust'],
+  biasNote: ['读数换算在整体上误差最小，但在 10 个失约时点平均高估了 {bias} 个百分点。', 'Rescaling had the smallest overall error, yet overestimated forecasts by {bias} points on average at the 10 breaches.'],
+  heldNote: ['在主实验的留出项目上，重拟合学习率的误差为 {rate} 个百分点，高于固定预测 80% 的误差（{median}）。失约当日及第 180 天，两组均选择中途核对。', 'In the main study, refitting rates gave a held-out error of {rate} points, higher than the {median} points from predicting 80% every time. Both conditions chose a check-in on the breach day and on day 180.'],
+  intervals: ['段作息', 'intervals'],
+  frame: ['帧', 'FRAME'],
   joy: ['喜悦', 'Joy'],
   trust: ['信任情绪', 'Trust (affect)'],
   fear: ['恐惧', 'Fear'],
@@ -111,8 +124,6 @@ const messages = {
   eventPrior: ['事件默认评价', 'Default event appraisal'],
   threatGain: ['威胁增益 ×', 'threat gain ×'],
   noCandidates: ['无情绪候选', 'No emotion candidates'],
-  play: ['播放', 'Play'],
-  pause: ['暂停', 'Pause'],
   importDescription: ['已导入本地记录 · 点选曲线或使用左右方向键逐帧查看', 'Imported local trace · click the curve or use arrow keys to step'],
   dayDescription: ['24 小时模拟 · 切换人格参数，比较同一组事件下的轨迹', '24-hour demo · switch profiles to compare responses to the same events'],
   matched: ['帧重算一致', 'frames matched'],

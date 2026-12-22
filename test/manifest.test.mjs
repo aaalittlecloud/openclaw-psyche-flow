@@ -101,7 +101,7 @@ test('only runtime JavaScript ships from dist, even after a build in an older ch
   for (const file of ['dist/index.js', 'dist/src/tools.js', 'dist/src/bridge/reports.js']) {
     assert.ok(includes(file), file);
   }
-  for (const file of ['dist/psyche-flow.html', 'dist/psyche-flow.en.html', 'dist/psyche-flow.zh-CN.html']) {
+  for (const file of ['dist/psyche-flow.html', 'dist/site/index.html', 'dist/site/en.html']) {
     assert.ok(!includes(file), file);
   }
 });

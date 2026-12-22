@@ -1,7 +1,7 @@
 {
   "protocol": "b04ec958b0227588d4f9b9604c90b53ce8ff9172668241171780ea80bfe44ee4",
   "commits": [
-    "6edecff31ff158fe0c4b5f002356fe1238263e0b"
+    "a0a1d0bb0d0b61383f1033fca9af8805f178f884"
   ],
   "node": [
     "v24.22.2"
@@ -12,13 +12,13 @@
   "fingerprints": [
     "73542ed2c8053d571c85d712aa4ac397"
   ],
-  "start": "2026-12-22T06:01:47.612Z",
-  "end": "2026-12-22T06:02:30.676Z",
+  "start": "2026-12-22T12:53:10.427Z",
+  "end": "2026-12-22T12:54:00.419Z",
   "attempts": 512,
   "valid": 512,
   "errors": [],
-  "input": 465483,
-  "output": 18519,
-  "cacheHit": 306304,
-  "sha256": "c17f76d5d91e938332c922245066d022b0d32316d477d02987ca4a0da9fcae53"
+  "input": 464958,
+  "output": 18446,
+  "cacheHit": 305792,
+  "sha256": "63c28b1731a4bfcb5a01ca478af0ab82f321fc5f3c8348f2d02af1c572050869"
 }

@@ -285,7 +285,7 @@
         <h2>为何保留原有关系参数？</h2>
         <p>
           模型对履约概率的打分集中在较高区间。将插件信任值 T 映射到
-          <em>65 + 32 × T</em>，比直接调快信任恢复更接近这批回答。换算只用于研究，不会改变插件状态。
+          <em id="formula"></em>，可以比较读数范围对误差的影响。换算只用于研究，不会改变插件状态。
         </p>
         <h2>反例 · 连续失约</h2>
         <p id="miss"></p>
@@ -311,7 +311,7 @@
     const labels = {
       scaled: '只换算读数',
       candidate: '调整学习率',
-      constant: '固定 80%',
+      constant: '固定 ' + data.median + '%',
       baseline: '原始信任 × 100',
       forecast: '模型预测',
       injected: '注入后预测',
@@ -324,6 +324,8 @@
       forecast: '#ffd276',
       injected: '#68e4cb',
     };
+    document.querySelector('h1').append(' · ' + data.version);
+    $('formula').textContent = data.scale.low + ' + ' + (data.scale.high - data.scale.low) + ' × T';
     $('cards').innerHTML = keys
       .map(
         (k) =>
@@ -361,7 +363,8 @@
       breaches.length +
       ' 个失约时点，换算读数平均高估 ' +
       fmt(breaches.reduce((a, r) => a + r.scaled - r.forecast, 0) / breaches.length) +
-      ' 个百分点。手工课中，模型曾给出 35%，低于换算公式所能表达的最小值 65%。';
+      ' 个百分点。失约时的最低预测为 ' + Math.min(...breaches.map(r => r.forecast)) +
+      '%，换算公式的下限为 ' + data.scale.low + '%。';
     const main = () => $('set').selectedIndex === 1;
     let rows;
     function start(id = main() ? 5 : 6) {

@@ -1,3 +1,4 @@
+import { initSite } from './site.mjs';
 import { EMOTION_IDS, sleepModeFor } from '../src/core/index.ts';
 import { verifyTrace, withoutInputs, MAX_TRACE_BYTES, LEGACY_TRACE_FORMAT } from '../src/trace.ts';
 import { advance } from '../src/bridge/index.ts';
@@ -10,7 +11,7 @@ const text = (id, value) => {
   $(id).textContent = value;
 };
 const names = EMOTION_IDS.map((id) => ui[id]);
-const colors = ['#ffcf68', '#65e4c4', '#bd9aff', '#ff9ed5', '#72adff', '#b9cf77', '#ff806e', '#63d4ff'];
+const colors = ['#d77a17','#0b9987','#8360e6','#2773f2','#e35877','#83a537','#e95630','#0f99ba'];
 const labels = Object.fromEntries(EMOTION_IDS.map((id, i) => [id, names[i]]));
 const word = (key) => (Object.hasOwn(ui, key) ? ui[key] : String(key));
 const num = (n, d = 3) => (Number.isFinite(n) ? n.toFixed(d) : '—');
@@ -81,7 +82,7 @@ function describe(item) {
   }
 }
 
-let archive, frames, index, timer, series, limit, plotBounds;
+let archive, frames, index, series, limit, plotBounds, fractions;
 const hidden = new Set();
 function setupSeries() {
   const mode = $('mode').selectedIndex;
@@ -127,11 +128,10 @@ function draw() {
     h = el.clientHeight || 238;
   const left = 31,
     right = w - 19,
-    top = 16,
+    top = 30,
     bottom = h - 30;
   plotBounds = { left, right };
-  const x = (i) =>
-    frames.length === 1 ? (left + right) / 2 : left + (i / (frames.length - 1)) * (right - left);
+  const x = i => left + fractions[i] * (right - left);
   const y = (v) => bottom - (v / limit) * (bottom - top);
   let svg = '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="' + ui.plotLabel + '">';
   for (let n = 0; n <= 5; n++) {
@@ -144,15 +144,19 @@ function draw() {
       py +
       'H' +
       right +
-      '" stroke="#2a3646" stroke-dasharray="3 4"/><text x="0" y="' +
+      '" stroke="#b6c7e0" stroke-dasharray="3 4"/><text x="0" y="' +
       (py + 4) +
       '">' +
       v +
       '</text>';
   }
-  const ticks = Math.min(frames.length, Math.max(2, Math.floor(w / 88)));
+  const months = framesSpan() === 180 * 86400000 && frames.length === 361;
+  const ticks = months ? (w > 540 ? 7 : 4) : Math.min(frames.length, Math.max(2, Math.floor(w / 88)));
+  let lastTick = -Infinity;
   for (let t = 0; t < ticks; t++) {
     const i = ticks === 1 ? 0 : Math.round((t * (frames.length - 1)) / (ticks - 1));
+    if (x(i) - lastTick < 48) continue;
+    lastTick = x(i);
     svg +=
       '<text text-anchor="middle" x="' +
       x(i) +
@@ -170,7 +174,7 @@ function draw() {
     if (f.input.inputs.length)
       svg += '<circle cx="' + x(i) + '" cy="' + (bottom + 7) + '" r="2" fill="#8294ad"/>';
   });
-  svg += '<path d="M' + x(index) + ' 5V' + (bottom + 8) + '" stroke="#ccf7ef" opacity=".72"/>';
+  svg += '<path d="M' + x(index) + ' 5V' + (bottom + 8) + '" stroke="#405675" opacity=".55" stroke-dasharray="4 3"/>';
   series.forEach(([, get], j) => {
     if (hidden.has(j)) return;
     let d = '',
@@ -186,7 +190,7 @@ function draw() {
         pen = false;
         return;
       }
-      d += (pen ? 'L' : 'M') + x(i) + ' ' + y(v);
+      d += (pen ? 'L' : 'M') + x(i).toFixed(2) + ' ' + y(v).toFixed(2);
       pen = true;
       if (i === index)
         svg +=
@@ -194,10 +198,15 @@ function draw() {
           x(i) +
           '" cy="' +
           y(v) +
-          '" r="4.5" fill="' +
+          '" r="5.2" fill="' +
           colors[j] +
-          '" stroke="#101722" stroke-width="2"/>';
+          '" stroke="#fff" stroke-width="2"/>';
     });
+    if (j === 3 && $('mode').selectedIndex === 2 && d && d.split('M').length === 2 && frames.length > 1) {
+      const first = d.slice(1).split(' ')[0];
+      const last = d.split('L').at(-1).split(' ')[0];
+      if (d.includes('L')) svg += '<defs><linearGradient id="area" x2="0" y2="1"><stop stop-color="#4883ff" stop-opacity=".18"/><stop offset="1" stop-color="#4883ff" stop-opacity=".01"/></linearGradient></defs><path d="'+d+'L'+last+' '+bottom+'H'+first+'Z" fill="url(#area)"/>';
+    }
     svg +=
       '<path d="' +
       d +
@@ -205,6 +214,11 @@ function draw() {
       colors[j] +
       '" stroke-width="2.1" stroke-linejoin="round"/>';
   });
+  const tip = Math.max(left + 12, Math.min(right - 12, x(index)));
+  const label = framesSpan() > 86400000
+    ? 'D' + Math.floor((archive.frames[index].input.now - archive.frames[0].input.now) / 86400000)
+    : clock(archive.frames[index]);
+  svg += '<g transform="translate('+tip+', 12)"><rect x="-24" y="-11" width="48" height="22" rx="11" fill="#1d355b"/><text class="tip" y="4" text-anchor="middle">'+label+'</text></g>';
   el.innerHTML = svg + '</svg>';
 }
 
@@ -220,7 +234,8 @@ function drawPlane() {
   let svg =
     '<svg viewBox="0 0 300 239" role="img" aria-label="' +
     ui.planeLabel +
-    '"><g fill="none" stroke="#344355">';
+    '"><defs><radialGradient id="halo"><stop stop-color="white" stop-opacity=".67"/><stop offset="1" stop-color="white" stop-opacity=".03"/></radialGradient></defs>' +
+    '<circle cx="150" cy="119" r="94" fill="url(#halo)" stroke="#fff" stroke-width="2"/><g fill="none" stroke="#7084ad" stroke-opacity=".56">';
   for (const r of [23, 46, 69, 92]) svg += '<circle cx="150" cy="119" r="' + r + '" stroke-dasharray="2 4"/>';
   svg +=
     '<path d="M150 22V216 M52 119H248"/></g><g text-anchor="middle"><text x="150" y="13">' +
@@ -242,10 +257,10 @@ function drawPlane() {
     .slice(start, index + 1)
     .map((p) => xy(p).join(','))
     .join(' ');
-  svg += '<polyline points="' + tail + '" stroke="#6ce5c8" stroke-width="1.6" opacity=".65" fill="none"/>';
+  svg += '<polyline points="' + tail + '" stroke="#365bcc" stroke-width="1.6" opacity=".65" fill="none"/>';
   points.slice(start, index).forEach((p) => {
     const [px, py] = xy(p);
-    svg += '<circle cx="' + px + '" cy="' + py + '" r="2.4" fill="#6ce5c8" opacity=".55"/>';
+    svg += '<circle cx="' + px + '" cy="' + py + '" r="2.4" fill="#365bcc" opacity=".55"/>';
   });
   $('plane').innerHTML =
     svg +
@@ -253,11 +268,11 @@ function drawPlane() {
     x +
     '" cy="' +
     y +
-    '" r="13" fill="#6ce5c8" opacity=".16"/><circle cx="' +
+    '" class="pulse" r="13" fill="#365bcc" opacity=".16"/><circle cx="' +
     x +
     '" cy="' +
     y +
-    '" r="5" stroke="#d7fff4" fill="#6ce5c8"/></svg>';
+    '" r="5.5" stroke-width="2" stroke="#fff" fill="#365bcc"/></svg>';
   $('coords').innerHTML =
     '<span>' +
     ui.valence +
@@ -356,7 +371,7 @@ function renderAppraisal(frame, original) {
     field.name = key;
     field.value = trialFields[key];
     field.oninput = () => {
-      stop();
+
       trialFields[key] = choice ? field.value : Number(field.value);
       if (!choice) value.textContent = num(trialFields[key], 2);
       compare();
@@ -383,15 +398,15 @@ function render(keepControl = false) {
     $('omit').disabled = options.length === 1;
   }
   const control = withoutInputs(f, $('omit').value === '' ? undefined : Number($('omit').value), archive.format);
-  $('seek').value = index;
-  $('prev').disabled = index === 0;
-  $('next').disabled = index === frames.length - 1;
-  text('count', pad(index + 1) + ' / ' + pad(frames.length));
+
+  $('plot').setAttribute('aria-valuenow', index + 1);
+  $('plot').setAttribute('aria-valuemax', frames.length);
+  $('plot').setAttribute('aria-valuetext', (index + 1) + ' / ' + frames.length + ' · ' + clock(f));
   $('jumpEvent').value = String(index);
   if ($('jumpEvent').selectedIndex === -1) $('jumpEvent').selectedIndex = 0;
   text(
     'index',
-    'FRAME ' + pad(index + 1) + '   /   ' + word(f.source) + (f.checkpoint ? ' · ' + ui.checkpoint : ''),
+    ui.frame + ' ' + pad(index + 1) + ' / ' + frames.length + ' · ' + word(f.source) + (f.checkpoint ? ' · ' + ui.checkpoint : ''),
   );
   text(
     'event',
@@ -413,6 +428,13 @@ function render(keepControl = false) {
   );
   text('time', clock(f) + ' · ' + ui.localTime);
   text('clock', new Date(input.now).toISOString().slice(0, 19).replace('T', ' ') + ' UTC');
+  const rel = r.output.relation;
+  const fields = $('mode').selectedIndex === 0
+    ? EMOTION_IDS.map((id, i) => [names[i],core.intensities[id]]).sort((a,b) => b[1] - a[1]).slice(0,3)
+    : rel && $('mode').selectedIndex === 2
+    ? [[ui.learnedTrust,rel.trust],[ui.strain,rel.strain],[ui.closeness,rel.closeness]]
+    : [[ui.displaySleepiness,r.output.displaySleepiness,1],[ui.friction,r.core.friction,1],[ui.drift,r.core.drift]];
+  $('readouts').innerHTML = fields.map(([k,v,d]) => '<span><small>'+k+'</small><b>'+num(v,d)+'</b></span>').join('');
   draw();
   drawPlane();
   $('emotions').innerHTML = EMOTION_IDS.map((id, j) => {
@@ -464,7 +486,12 @@ function render(keepControl = false) {
     )
     .join('');
   text('accepted', ui.pulseSummary.replace('{applied}', core.applied).replace('{ignored}', core.ignored));
-  const effective = r.events.filter((e) => e.kind !== 'localHour');
+  const effective = r.events.filter(e => e.kind !== 'localHour' && e.kind !== 'rateInterval');
+  const schedule = input.intervals?.length
+    ? input.intervals.length + ' ' + ui.intervals + ' · ' + ui.asleep + ' ' +
+      num(input.intervals.reduce((sum, span, i, all) => sum + (span.asleep ?
+        Math.max(0, span.until - Math.max(input.core.sleepAt, all[i - 1]?.until ?? 0)) : 0), 0) / 3600000, 2) + ' h'
+    : word(sleepModeFor(r.events));
   const elapsed = (input.now - input.core.affectAt) / 60000;
   const path = [
     [ui.explicitInputs, input.inputs.map(describe).join(' ｜ ') || ui.noExplicitInputs],
@@ -476,7 +503,7 @@ function render(keepControl = false) {
         ' ' +
         ui.minutes +
         ' · ' +
-        word(sleepModeFor(r.events)) +
+        schedule +
         (input.plan?.zeitgeber ? ' · ' + word(input.plan.zeitgeber) : ''),
     ],
     [ui.coreEvents, effective.map(describe).join(' ｜ ') || ui.clockOnly],
@@ -526,44 +553,23 @@ function render(keepControl = false) {
   if ($('raw').parentNode.open) text('raw', JSON.stringify(f, null, 2));
 }
 
-function stop() {
-  clearInterval(timer);
-  timer = null;
-  text('play', '▶');
-  $('play').setAttribute('aria-label', ui.play);
-}
 function jump(i) {
-  stop();
+
   index = Math.min(frames.length - 1, Math.max(0, i));
   render();
 }
-function play() {
-  if (timer) {
-    stop();
-    return;
-  }
-  if (index === frames.length - 1) jump(0);
-  text('play', 'Ⅱ');
-  $('play').setAttribute('aria-label', ui.pause);
-  timer = setInterval(
-    () => {
-      if (index < frames.length - 1) {
-        index++;
-        render();
-      }
-      if (index === frames.length - 1) stop();
-    },
-    850 / parseFloat($('speed').value),
-  );
-}
 function load(data, imported = false) {
   const results = verifyTrace(data);
-  stop();
+
   archive = data;
   frames = results;
+  // Use elapsed time when clocks increase. Preserve every selectable frame
+  // in traces with duplicate timestamps, checkpoints or a clock rollback.
+  const monotone = frames.length > 1 && data.frames.every((f, i, all) => !i || f.input.now > all[i - 1].input.now);
+  fractions = data.frames.map((f,i) => monotone ? (f.input.now - data.frames[0].input.now) / framesSpan()
+    : frames.length > 1 ? i / (frames.length - 1) : 0.5);
   $('error').hidden = true;
-  $('seek').max = frames.length - 1;
-  $('play').disabled = frames.length === 1;
+
   text('description', imported ? ui.importDescription : ui.dayDescription);
   text('match', '✓　' + frames.length + ' / ' + frames.length + ' ' + ui.matched);
   const long = !imported && $('scenario').value !== 'day';
@@ -583,7 +589,7 @@ function load(data, imported = false) {
   jump(imported ? frames.length - 1 : long ? 60 : 14);
 }
 $('omit').onchange = () => {
-  stop();
+
   render(true);
 };
 function switchDemo() {
@@ -591,7 +597,7 @@ function switchDemo() {
   const scenario = $('scenario').value || 'repair';
   $('scenario').value = scenario;
   $('profile').value = profile;
-  const preserve = frames?.length === 361 && scenario !== 'day';
+  const preserve = frames?.length === (scenario === 'day' ? 49 : 361);
   const prev = index;
   load(scenario === 'day' ? demo(profile) : relationshipDemo(profile, scenario === 'repair'));
   if (preserve) jump(prev);
@@ -603,27 +609,21 @@ $('jumpEvent').onchange = (e) => {
 };
 $('mode').onchange = () => {
   setupSeries();
-  draw();
-};
-$('seek').oninput = (e) => jump(Number(e.target.value));
-$('prev').onclick = () => jump(index - 1);
-$('next').onclick = () => jump(index + 1);
-$('play').onclick = play;
-$('speed').onchange = () => {
-  if (timer) {
-    stop();
-    play();
-  }
+  render(true);
 };
 $('raw').parentNode.ontoggle = () =>
   text('raw', $('raw').parentNode.open ? JSON.stringify(archive.frames[index], null, 2) : '');
 $('plot').onclick = (e) => {
   const px = e.clientX - $('plot').getBoundingClientRect().left;
-  jump(Math.round(((px - plotBounds.left) / (plotBounds.right - plotBounds.left)) * (frames.length - 1)));
+  const fraction = (px - plotBounds.left) / (plotBounds.right - plotBounds.left);
+  jump(fractions.reduce((best, v, i) => Math.abs(v - fraction) < Math.abs(fractions[best] - fraction) ? i : best, 0));
 };
 window.addEventListener('keydown', (e) => {
-  if (e.target.matches('input,select')) return;
-  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+  if ($('replay').hidden || e.target.matches('input,select')) return;
+  if (e.target.id === 'plot' && ['Home','End'].includes(e.key)) {
+    e.preventDefault();
+    jump(e.key === 'Home' ? 0 : frames.length - 1);
+  } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
     e.preventDefault();
     jump(index + (e.key === 'ArrowLeft' ? -1 : 1));
   }
@@ -632,7 +632,7 @@ $('open').onclick = () => $('file').click();
 $('file').onchange = async (e) => {
   const file = e.target.files[0];
   if (!file) return;
-  stop();
+
   try {
     if (file.size > MAX_TRACE_BYTES) throw new Error(ui.tooLarge);
     const data = JSON.parse(await file.text());
@@ -644,9 +644,12 @@ $('file').onchange = async (e) => {
     }
     $('scenario').value = '';
     $('profile').value = '';
-    if (!$('profile').querySelector('[disabled]'))
-      $('profile').add(new Option(ui.localRecord, '', false, true));
-    $('profile').selectedOptions[0].disabled = true;
+    if (!$('profile').querySelector('[disabled]')) {
+      const option = new Option(ui.localRecord, '');
+      option.disabled = true;
+      $('profile').add(option);
+    }
+    $('profile').value = '';
   } catch (err) {
     $('error').hidden = false;
     text('error', ui.importFailure + err.message.slice(0, 160));
@@ -663,4 +666,5 @@ $('download').onclick = () => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 switchDemo();
+initSite();
 new ResizeObserver(draw).observe($('plot'));

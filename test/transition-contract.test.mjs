@@ -111,14 +111,18 @@ test('partial resets use the retained agent profile and its sleep limits', () =>
   assert.deepEqual(resetCore(state, global, 'core', now).core, expected.core);
 });
 
-test('both standalone viewers embed their own labels and current version', () => {
+test('both Pages locales embed their own labels and current version', () => {
   const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
   const version = JSON.parse(read('package.json')).version;
   for (const lang of ['en', 'zh-CN']) {
     const labels = messagesFor(lang);
     assert.notEqual(labels.trust, labels.learnedTrust);
     for (const [, key] of read('dashboard/app.mjs').matchAll(/\bui\.(\w+)/g)) assert.ok(labels[key], key);
-    const html = read('dist/psyche-flow.' + lang + '.html');
+    const html = read('dist/site/' + (lang === 'en' ? 'en' : 'index') + '.html');
+    assert.ok(!html.includes('{{') && !html.includes('raw.jsonl'));
+    assert.ok(html.includes('id="research"') && html.includes("connect-src 'none'"));
+    assert.doesNotMatch(html, /id="(?:play|speed|seek|sample|prev|next)"|setInterval\(/);
+    assert.match(html, /id="plot" role="slider"/);
     assert.ok(html.includes('<small>' + version + '</small>'));
     const script = html
       .split('<script>')

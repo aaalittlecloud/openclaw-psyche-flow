@@ -167,3 +167,24 @@ test('the live injection is appended to the system prompt, never to user turns',
   assert.match(result.appendSystemContext, /<psyche-flow>/);
   assert.match(result.appendSystemContext, /<data>/);
 });
+
+test('repeated builds emit one current system block without modifying the transcript', async (t) => {
+  const { hooks, run, state } = fixture(t);
+  const messages = [];
+  let first;
+  for (let turn = 0; turn < 20; turn++) {
+    messages.push({ role: 'user', content: 'synthetic turn ' + turn });
+    const before = structuredClone(messages);
+    const result = await hooks.before_prompt_build({ messages, prompt: messages.at(-1).content }, ctx);
+    assert.deepEqual(Object.keys(result), ['appendSystemContext']);
+    assert.equal(result.appendSystemContext.match(/<psyche-flow>/g)?.length, 1);
+    assert.equal(result.appendSystemContext.match(/<\/psyche-flow>/g)?.length, 1);
+    assert.deepEqual(messages, before);
+    if (turn === 0) {
+      first = result.appendSystemContext;
+      await run('psyche_report', { kind: 'affect', deltas: { joy: 0.9 } });
+    } else assert.notEqual(result.appendSystemContext, first);
+    messages.push({ role: 'assistant', content: 'ok' });
+  }
+  assert.doesNotMatch(JSON.stringify(state()), /<psyche-flow>|synthetic turn/);
+});

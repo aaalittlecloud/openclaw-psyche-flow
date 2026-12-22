@@ -2,7 +2,7 @@
 
 ## Start with a comparison
 
-The same person breaks a commitment and later apologizes. Over the next five contacts, one trajectory records five kept commitments while the other has only routine contact. Contact times, personality, sleep, all other events and the appraisal of the final disagreement are identical. Run `npm run build` and open `dist/psyche-flow.en.html`; switch between the two 180-day scenarios to keep the current frame.
+The same person breaks a commitment and later apologizes. Over the next five contacts, one trajectory records five kept commitments while the other has only routine contact. Contact times, personality, sleep, all other events and the appraisal of the final disagreement are identical. Open the [interactive charts](https://aaalittlecloud.github.io/openclaw-psyche-flow/en.html) and switch between the two 180-day scenarios to keep the current frame.
 
 | Day | Event | Relationship trust, kept-commitment group | Relationship trust, routine-contact group |
 | --- | --- | ---: | ---: |
@@ -126,6 +126,6 @@ Each partner stores only the strain attributable to the latest rupture, the stro
 
 ## Reproduction
 
-The viewer verifies `trace-3` by recomputing each frame with `advance()`. Trust defaults to 0.5 and strain to 0 when absent; decay starts from the last recorded contact.
+The viewer verifies `trace-4` by recomputing each frame with `advance()`. Trust defaults to 0.5 and strain to 0 when absent; decay starts from the last recorded contact.
 
 Run `npm run verify`. `test/regulation.test.mjs` checks the conversion from experimental means to attenuation coefficients, 9,999 perceived-control combinations and repair order. Other tests live in `test/appraisal.test.mjs`, covering 7,260 parameter combinations, 1,000 consecutive relational events, step-size-invariant decay and matching traces. Viewer sliders recompute only the current frame's appraisal without rewriting later history. To compare full subsequent trajectories, switch between the two 180-day scenarios.

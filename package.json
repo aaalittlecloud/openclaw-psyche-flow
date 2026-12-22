@@ -9,7 +9,7 @@
     "type": "git",
     "url": "https://github.com/aaalittlecloud/openclaw-psyche-flow.git"
   },
-  "homepage": "https://github.com/aaalittlecloud/openclaw-psyche-flow#readme",
+  "homepage": "https://aaalittlecloud.github.io/openclaw-psyche-flow/",
   "bugs": {
     "url": "https://github.com/aaalittlecloud/openclaw-psyche-flow/issues"
   },
@@ -41,8 +41,10 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "node scripts/clean.mjs && tsc -p tsconfig.json && node scripts/build-dashboard.mjs",
-    "prepack": "npm run build",
+    "build": "npm run build:plugin && npm run build:site",
+    "build:plugin": "node scripts/clean.mjs && tsc -p tsconfig.json",
+    "build:site": "node --import tsx scripts/build-site.mjs",
+    "prepack": "npm run build:plugin",
     "test": "tsx --test test/*.test.mjs",
     "verify": "npm run build && npm test",
     "experiment": "node --import tsx experiments/2026-12-22-trust/report.mjs",
