@@ -56,7 +56,7 @@
   },
   "devDependencies": {
     "esbuild": "0.28.2",
-    "openclaw": "2026.11.5",
+    "openclaw": "^2026.12.17",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   },
