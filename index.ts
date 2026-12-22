@@ -5,7 +5,8 @@ import {
   TemplateStore, ScheduleStore, templateFromConfig, scheduleFromConfig, mergeTemplateConfig,
 } from "./src/config-store.js";
 import { authorizeInjection, authorizeTool, type AgentContextLike } from "./src/whitelist.js";
-import { applyTurn } from "./src/turn.js";
+import { applyTurn, type TurnResult } from "./src/turn.js";
+import { TraceStore } from "./src/trace-store.js";
 import { extractTurnOutputs } from "./src/adapters/outputs.js";
 import {
   hostSignalInputs, partitionSignals, signalDose,
@@ -67,6 +68,7 @@ export default definePluginEntry({
       const pendingSignals = new Map<string, HostSignalFact[]>();
       const seenSignals = new Map<string, Record<string, number>>();
       const diagnostics = createDiagnostics();
+      const traces = config.traceEnabled ? new TraceStore(log.warn) : undefined;
       const enqueueSignal = (agentId: string, fact: HostSignalFact): void => {
         const queue = pendingSignals.get(agentId) ?? [];
         queue.push(fact);
@@ -148,6 +150,7 @@ export default definePluginEntry({
             const outcome = applyTurn(base, config, now, hostInputs, { roll: true });
             pendingSignals.delete(key);
             await store.set(key, outcome.state);
+            traces?.record(key, 'prompt', outcome);
             if (queued.length > 0) seenSignals.set(key, nextSeen);
             diagnostics.noteConsumed(key, fresh.length, deduped.length);
             // Audit trail: kind + mapped dose + outcome only, no ids or text.
@@ -199,11 +202,15 @@ export default definePluginEntry({
         if (outputs.textLength + outputs.voiceChars + outputs.stickerCount + outputs.mediaCount <= 0) return;
 
         try {
-          const recorded = await store.commitWithRun(key, runId, (base) => applyTurn(base, config, Date.now(), [{
-            kind: 'output', runId: String(runId ?? ''),
-            text: outputs.textLength, voice: outputs.voiceChars,
-            sticker: outputs.stickerCount, media: outputs.mediaCount,
-          }]).state);
+          let turn: TurnResult;
+          const recorded = await store.commitWithRun(key, runId, (base) => {
+            turn = applyTurn(base, config, Date.now(), [{
+              kind: 'output', runId: String(runId ?? ''),
+              text: outputs.textLength, voice: outputs.voiceChars,
+              sticker: outputs.stickerCount, media: outputs.mediaCount,
+            }]);
+            return turn.state;
+          }, () => traces?.record(key, 'output', turn));
           if (recorded) log.debug(`agent_end: fatigue and friction accrued for agent ${key}`);
           else log.debug(`agent_end: duplicate run ${String(runId)} skipped`);
         } catch (error) {
@@ -213,6 +220,7 @@ export default definePluginEntry({
 
       const deps = {
         store,
+        traces,
         getConfig: () => config,
         setConfig: (next: ResolvedConfig) => {
           config = next;
@@ -228,7 +236,9 @@ export default definePluginEntry({
         ((toolContext: AgentContextLike) => createTools(deps, toolContext)) as never,
         { optional: false },
       );
-      api.registerCommand(createPsycheCommand({ store, getConfig: () => config, diagnostics }) as never);
+      api.registerCommand(createPsycheCommand({
+        ...deps, stateDir: () => api.runtime.state.resolveStateDir(),
+      }) as never);
       log.info("registration complete: bridge facade with relational gate, five tools and /psyche ready");
     } catch (error) {
       log.error(`registration failed; plugin stays dormant: ${errText(error)}`);

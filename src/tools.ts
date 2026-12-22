@@ -22,6 +22,7 @@ import { applyTurn } from './turn.js';
 import { ACTIVITY_KINDS } from './bridge/activity.js';
 import { TOOL_DESCRIPTIONS } from './messages.js';
 import type { Diagnostics } from './diagnostics.js';
+import type { TraceStore } from './trace-store.js';
 import type { AgentState, AgentOverrides } from './types.js';
 import type { AgentStateStore } from './state-store.js';
 import { authorizeTool, type AgentContextLike } from './whitelist.js';
@@ -39,6 +40,7 @@ const NOT_WHITELISTED =
 
 /** Dependencies for the tool factory. */
 export interface ToolDeps {
+  traces?: TraceStore;
   store: AgentStateStore;
   getConfig: () => ResolvedConfig;
   setConfig: (next: ResolvedConfig) => void;
@@ -446,6 +448,7 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
         return await store.withAgentLock(agentId, async () => {
           if (scope === 'all') {
             await store.set(agentId, defaultAgentState(agentId, cfg));
+            deps.traces?.clear(agentId);
             return ok("Reset this agent's full state to template initial values.");
           }
           let st = await store.get(agentId);
@@ -456,6 +459,9 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
           else if (scope === 'events') { st.activeEffects = []; st.eventLastHit = {}; st.eventLastMinute = {}; }
           else if (scope === 'config') st.overrides = {};
           await store.set(agentId, st);
+          if (scope === 'emotions' || scope === 'sleepiness' || scope === 'irritation') {
+            deps.traces?.clear(agentId);
+          }
           return ok(`Reset this agent's ${scope} to template initial values.`);
         });
       } catch (error) {
@@ -474,14 +480,13 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
       const outcome = applyTurn(st, getConfig(), now, [
         { kind: 'affectDelta', at: now, deltas, source: 'self' },
       ]);
-      st.core = outcome.state.core;
-      st.bridge = outcome.state.bridge;
       // Report the submitted delta directions; display thresholds are not a
       // reliable record of what was applied.
       const applied = Object.entries(deltas)
         .map(([id, value]) => `${EMOTION_NAMES[id as keyof typeof EMOTION_NAMES]} ${value > 0 ? '+' : ''}${value}`)
         .join(', ');
-      await store.set(agentId, st);
+      await store.set(agentId, outcome.state);
+      deps.traces?.record(agentId, 'report', outcome);
       return ok(`Recorded your inner state: ${outcome.output.core.applied} emotion(s) changed (${applied}).`);
     });
   }
@@ -502,9 +507,8 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
       const outcome = applyTurn(st, getConfig(), now, [
         { kind: 'stressDose', at: now, level: clean, source: 'self' },
       ]);
-      st.core = outcome.state.core;
-      st.bridge = outcome.state.bridge;
-      await store.set(agentId, st);
+      await store.set(agentId, outcome.state);
+      deps.traces?.record(agentId, 'report', outcome);
       diagnostics?.noteStressDose(agentId, clean, 'self', now);
       const load = Math.round(Math.max(0, Math.min(1, Number(outcome.state.bridge?.load) || 0)) * 100) / 100;
       return ok(`Recorded a stressor at level ${clean}; cumulative load is now ${load}. This shifts negative baselines slightly over the next days, not this turn's mood.`);
@@ -560,9 +564,8 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
       const st = await store.get(agentId);
       const now = Date.now();
       const outcome = applyTurn(st, getConfig(), now, [input]);
-      st.core = outcome.state.core;
-      st.bridge = outcome.state.bridge;
-      await store.set(agentId, st);
+      await store.set(agentId, outcome.state);
+      deps.traces?.record(agentId, 'report', outcome);
       const summary = action === 'define' ? `Defined partner ${partnerId}.`
         : action === 'event' ? `Recorded ${String(params.event)} from ${partnerId}.`
         : action === 'select' ? `Now speaking with ${partnerId}.`
@@ -587,9 +590,8 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
       const st = await store.get(agentId);
       const now = Date.now();
       const outcome = applyTurn(st, getConfig(), now, [input]);
-      st.core = outcome.state.core;
-      st.bridge = outcome.state.bridge;
-      await store.set(agentId, st);
+      await store.set(agentId, outcome.state);
+      deps.traces?.record(agentId, 'report', outcome);
       return ok(strategy === 'reappraisal'
         ? `Recorded reappraisal (strength ${strength}). It gates same-turn affect impulses when present; otherwise it eases the negative response already formed.`
         : 'Recorded expression suppression. Your inner intensity is unchanged.');

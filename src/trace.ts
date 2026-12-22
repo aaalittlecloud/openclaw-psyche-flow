@@ -1,0 +1,104 @@
+/**
+ * Portable replay format. Capture the actual facade boundary after random
+ * events have been rolled. Verification never calls the scheduler or store.
+ */
+import { advance, type AdvanceInput, type AdvanceResult } from './bridge/facade.js';
+
+export const TRACE_FORMAT = 'psyche-flow/3.7/trace-1';
+export const MAX_FRAMES = 64;
+export const MAX_TRACE_BYTES = 8 * 1024 * 1024;
+export type TraceSource = 'prompt' | 'report' | 'output';
+export interface TraceFrame {
+  /** Explicit boundary when the host normalized a snapshot between steps. */
+  checkpoint?: true;
+  source: TraceSource;
+  input: AdvanceInput;
+  expected: AdvanceResult;
+}
+export interface TraceArchive {
+  format: typeof TRACE_FORMAT;
+  frames: TraceFrame[];
+}
+
+/** Absolute tolerance for Math.exp/tanh differences across JS engines. */
+function difference(a: unknown, b: unknown, path = 'result'): string | undefined {
+  if (a === b) return;
+  if (typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) <= 1e-10) return;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b))
+    return path;
+  const left = a as Record<string, unknown>;
+  const right = b as Record<string, unknown>;
+  if (Object.keys(left).length !== Object.keys(right).length) return path;
+  for (const key of Object.keys(left)) {
+    if (!Object.hasOwn(right, key)) return path;
+    const mismatch = difference(left[key], right[key], path + '.' + key);
+    if (mismatch) return mismatch;
+  }
+}
+
+export function discontinuity(previous: AdvanceResult, next: AdvanceInput): string | undefined {
+  return (
+    difference(previous.core, next.core, 'core') ?? difference(previous.runtime, next.runtime, 'runtime')
+  );
+}
+
+/** Recompute forward, starting from the retained head or an explicit checkpoint. */
+export function verifyTrace(archive: TraceArchive): AdvanceResult[] {
+  if (
+    archive?.format !== TRACE_FORMAT ||
+    !Array.isArray(archive.frames) ||
+    !archive.frames.length ||
+    archive.frames.length > MAX_FRAMES
+  ) {
+    throw new Error('Invalid trace format or frame count');
+  }
+  let previous: AdvanceResult | undefined;
+  return archive.frames.map((frame, index) => {
+    const input = frame?.input;
+    const at = 'Frame ' + (index + 1);
+    if (
+      !input?.core ||
+      !input.runtime ||
+      !input.config ||
+      !Number.isFinite(input.now) ||
+      Math.abs(input.now) > 8.64e15 ||
+      !Number.isFinite(input.localHour) ||
+      !Array.isArray(input.inputs) ||
+      input.inputs.length > 1024 ||
+      input.inputs.some(
+        (item) =>
+          !item ||
+          typeof item.kind !== 'string' ||
+          (item.kind === 'affectDelta' && (!item.deltas || typeof item.deltas !== 'object')),
+      ) ||
+      !['prompt', 'report', 'output'].includes(frame.source)
+    ) {
+      throw new Error(at + ': invalid replay input');
+    }
+    if (previous && frame.checkpoint !== true) {
+      const gap = discontinuity(previous, input);
+      if (gap) throw new Error(at + ': discontinuity at ' + gap);
+    }
+    const result =
+      previous && frame.checkpoint !== true
+        ? advance({ ...input, core: previous.core, runtime: previous.runtime })
+        : advance(input);
+    const mismatch = difference(result, frame.expected);
+    if (mismatch) throw new Error(at + ': mismatch at ' + mismatch);
+    previous = result;
+    return result;
+  });
+}
+
+export function parseTrace(text: string): TraceArchive {
+  if (text.length > MAX_TRACE_BYTES) throw new Error('Trace too large');
+  const archive: TraceArchive = JSON.parse(text);
+  verifyTrace(archive);
+  return archive;
+}
+
+/** Control run: keep the same state, time and schedule, omit one or all inputs. */
+export function withoutInputs(frame: TraceFrame, omit?: number): AdvanceResult {
+  const inputs = omit === undefined ? [] : frame.input.inputs.filter((_, i) => i !== omit);
+  return advance({ ...frame.input, inputs });
+}

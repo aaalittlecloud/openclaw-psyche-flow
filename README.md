@@ -7,7 +7,7 @@ the agent itself through model tools. A zero-dependency scientific core owns the
 bridge is the only input path; rendering consumes a single frozen snapshot. There is no second set of
 mathematics in the host layer.
 
-> **Version 3.6.0 · state schema v4.** Eight independent Plutchik intensities on a Russell
+> **Version 3.7.0 · state schema v4.** Eight independent Plutchik intensities on a Russell
 > valence–arousal plane, biphasic decay, two-process sleep, mood drift and Big Five personality. Every
 > change flows through one `advance()` facade and exactly one core `step()`.
 
@@ -55,7 +55,7 @@ From source, install the **packed artifact** (`--link .` fails at sidecar startu
 
 ```bash
 npm install && npm run build && npm pack
-openclaw plugins install npm-pack:./openclaw-psyche-flow-3.6.0.tgz --force --accept-capabilities
+openclaw plugins install npm-pack:./openclaw-psyche-flow-3.7.0.tgz --force --accept-capabilities
 openclaw plugins enable psyche-flow
 ```
 
@@ -88,7 +88,28 @@ optional — see the [detailed reference](docs/REFERENCE.md#1-configuration).
 | `/psyche diagnostics` | Read-only audit: injection sizes, host-signal totals, stress doses, recent kind/dose/outcome records |
 | `/psyche schedule` · `/psyche help` | Today's schedule · command list |
 
-Diagnostics are user-facing only — never injected into the model prompt and never persisted.
+Diagnostics and traces stay out of model prompts.
+
+## Trace and replay · 3.7.0
+
+Run `npm run build` and open `dist/psyche-flow.html` in a browser. This standalone, Chinese-language
+viewer works offline. Start with the 24-hour demo and switch profiles to compare responses to
+identical events. Select a frame to inspect inputs, effective core events and state changes.
+
+To record new transitions, set `plugins.entries.psyche-flow.config.traceEnabled` to `true` in
+`openclaw.json` and reload the plugin. Recording defaults to off. After some activity, use
+the following commands in an authorized session.
+
+| Command | Result |
+| --- | --- |
+| `/psyche trace` | Show up to eight recent transitions for this agent. |
+| `/psyche replay` | Recompute the retained window and report the first mismatch without writing live state. |
+| `/psyche trace export` | Write a verified JSON file under `psyche-flow/` in the OpenClaw state directory. Select **导入轨迹** in the viewer to load it. |
+| `/psyche trace clear` | Clear this agent's in-memory window. Existing files remain on disk. |
+
+The window holds up to 64 transitions per agent. Traces omit conversation text and replace
+partner and schedule identifiers with temporary aliases. Exports contain timestamps, personality
+parameters and relational dynamics. Keep them private. See [replay semantics](docs/REFERENCE.md#6-replay).
 
 ## Model tools
 

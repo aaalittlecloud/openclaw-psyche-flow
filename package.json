@@ -1,6 +1,6 @@
 {
   "name": "openclaw-psyche-flow",
-  "version": "3.6.0",
+  "version": "3.7.0",
   "type": "module",
   "description": "Living inner state for OpenClaw agents: Plutchik emotions in logit space, two-process sleepiness, an independent friction scalar, a daily schedule, cron events and partner-specific relational style, injected each turn and driven by five model tools.",
   "license": "MIT",
@@ -38,7 +38,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "node scripts/clean.mjs && tsc -p tsconfig.json",
+    "build": "node scripts/clean.mjs && tsc -p tsconfig.json && node scripts/build-dashboard.mjs",
     "prepack": "npm run build",
     "test": "tsx --test test/*.test.mjs",
     "verify": "npm run build && npm test",
@@ -48,6 +48,7 @@
     "openclaw": ">=2026.11.5"
   },
   "devDependencies": {
+    "esbuild": "0.28.2",
     "openclaw": "2026.11.5",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"

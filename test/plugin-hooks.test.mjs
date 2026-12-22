@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import plugin from '../index.ts';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { parseTrace } from '../src/trace.ts';
 import { resolveConfig } from '../src/config.ts';
 import { defaultAgentState } from '../src/state.ts';
 import { applyTurn } from '../src/turn.ts';
@@ -9,34 +13,91 @@ const now = 1_800_000_000_000;
 const ctx = { agentId: 'main' };
 
 // Exercise the registered callbacks together without a live gateway or model.
-function fixture(t) {
+function fixture(t, overrides = {}, stateDir) {
   t.mock.method(Date, 'now', () => now);
   const hooks = {};
   const pluginConfig = {
     whitelist: ['main'], hostSignalsEnabled: true, timezone: 'UTC', randomEventsEnabled: false,
+    ...overrides,
   };
   const data = new Map();
-  let command;
+  let command, tools;
   plugin.register({
     pluginConfig,
     runtime: { state: {
+      resolveStateDir: () => stateDir,
       openKeyedStoreV2: () => ({
         async lookup(key) { return data.get(key); },
         async register(key, value) { data.set(key, structuredClone(value)); },
       }),
     } },
     on(name, fn) { hooks[name] = fn; },
-    registerTool() {},
+    registerTool(factory) { tools = factory(ctx); },
     registerCommand(cmd) { command = cmd; },
   });
   const config = resolveConfig(pluginConfig);
   return {
     hooks,
+    invoke: async (args, agentId = 'main') => (await command.handler({ agentId, args })).text,
+    run: (name, params) => tools.find(tool => tool.name === name).execute('tool-id', params),
     state: () => data.get('agent:main'),
     diagnostics: async () => (await command.handler({ ...ctx, args: 'diagnostics' })).text,
     expected: (inputs) => applyTurn(defaultAgentState('main', config), config, now, inputs).state.core,
   };
 }
+
+test('trace is opt-in and gated by the normal command admission rules', async (t) => {
+  const f = fixture(t);
+  await f.hooks.before_prompt_build({}, ctx);
+  assert.match(await f.invoke('trace'), /Tracing is off/);
+  assert.match(await f.invoke('trace export', 'other'), /whitelist/);
+  assert.equal(f.state().transition, undefined);
+});
+
+test('registered hooks and tools produce a private, replayable, per-agent export', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'psyche-flow-test-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const f = fixture(t, { traceEnabled: true, loadEnabled: true, whitelist: ['main', 'second'],
+    randomEventsEnabled: true, randomEvents: [{
+      id: 'private-event', name: 'private-name', text: 'private-event-text',
+      probability: 1, cron: '* * * * *', emotionDelta: { joy: 0.2 },
+    }],
+  }, dir);
+  await f.hooks.after_tool_call({ toolName: 'lookup', toolCallId: 'private-id' }, ctx);
+  await f.hooks.before_prompt_build({ prompt: 'private-prompt' }, ctx);
+  for (const params of [
+    { kind: 'relation', action: 'define', partnerId: 'private-person', label: 'private-label' },
+    { kind: 'relation', action: 'event', partnerId: 'private-person', event: 'disclosure' },
+    { kind: 'affect', deltas: { sadness: 0.4 } },
+    { kind: 'stress', level: 0.6 },
+    { kind: 'regulation', strategy: 'reappraisal' },
+  ]) assert.equal((await f.run('psyche_report', params)).details.ok, true);
+  const event = { runId: 'private-run', messages: [{ role: 'assistant', content: 'private-body' }] };
+  await f.hooks.agent_end(event, ctx);
+  await f.hooks.agent_end(event, ctx);
+  const before = structuredClone(f.state());
+  await f.invoke('mood');
+  await f.run('psyche_report', { kind: 'relation', action: 'query' });
+  assert.match(await f.invoke('trace'), /7 frames/);
+  assert.match(await f.invoke('trace', 'second'), /No trace/);
+  assert.match(await f.invoke('replay'), /7\/7/);
+  const message = await f.invoke('trace export');
+  const file = message.match(/psyche-flow\/trace-[a-f0-9-]+\.json/)?.[0];
+  assert.ok(file, message);
+  const json = await readFile(join(dir, file), 'utf8');
+  assert.doesNotMatch(json, /private-|tool-id/);
+  const { frames } = parseTrace(json);
+  assert.deepEqual(frames[0].input.inputs.map(x => x.source), ['host', 'cron']);
+  assert.equal(frames.at(-1).source, 'output');
+  assert.deepEqual(frames.at(-1).expected.core, before.core);
+  assert.deepEqual(f.state(), before);
+  await f.invoke('trace clear');
+  assert.match(await f.invoke('replay'), /No trace/);
+  assert.deepEqual(f.state(), before);
+  await f.hooks.before_prompt_build({}, ctx);
+  await f.run('psyche_state_reset', { scope: 'emotions' });
+  assert.match(await f.invoke('trace'), /No trace/);
+});
 
 test('agent_end bills only this turn, including replies split around tool calls', async (t) => {
   const { hooks, state, expected } = fixture(t);

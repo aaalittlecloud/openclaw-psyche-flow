@@ -37,6 +37,8 @@ test('config schema declares every host-level switch the code reads', () => {
   assert.equal(props.hostSignalsEnabled.default, false);
   assert.equal(props.loadEnabled.type, 'boolean');
   assert.equal(props.loadEnabled.default, false);
+  assert.equal(props.traceEnabled.type, 'boolean');
+  assert.equal(props.traceEnabled.default, false);
   assert.equal(manifest.configSchema.additionalProperties, false);
 });
 

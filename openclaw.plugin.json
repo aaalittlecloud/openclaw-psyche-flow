@@ -33,6 +33,11 @@
         "default": false,
         "description": "Admin-only: translate host tool/delivery outcome flags (error/success, no text) into small bounded affect signals. Global only; the model cannot change it."
       },
+      "traceEnabled": {
+        "type": "boolean",
+        "default": false,
+        "description": "Admin-only. Keep the last 64 transitions in memory per agent for /psyche trace and replay. Local JSON export only on explicit command."
+      },
       "loadEnabled": {
         "type": "boolean",
         "default": false,

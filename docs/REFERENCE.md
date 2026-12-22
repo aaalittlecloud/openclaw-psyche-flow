@@ -21,6 +21,7 @@ the [main README](../README.md). [中文版](REFERENCE.zh-CN.md)
 | `voiceOutput` / `stickersOutput` | `false` | Capability switches (MAY use); no frequency or emotional prediction |
 | `hostSignalsEnabled` | `false` | Opt-in: translate host tool/delivery outcomes (error/success flags, no text) into gentle affect signals. Global only. |
 | `loadEnabled` | `false` | Opt-in: enable stress reports in `psyche_report` and cumulative allostatic stress load. Global only; the model cannot change it. |
+| `traceEnabled` | `false` | Keep a local replay window for each agent. Only the administrator can enable it. |
 | `randomEventsEnabled` | `true` | Master switch for cron events |
 
 ### 1.2 Scientific core fields
@@ -266,6 +267,32 @@ pending snapshot waits behind that write while other agents continue independent
 its output costs enter the cache together. Deduplication across restarts depends on the write
 succeeding. Records are normalized at load. Bridge runtime v4 stores phase (offset + decay anchor), repeat counts,
 support availability and per-partner relations so all gates survive restarts.
+
+## 6. Replay
+
+One frame corresponds to one transition accepted into the cache. Prompt construction, reports
+and output settlement can each add a frame. Read-only views and duplicate run ids add none.
+The recorder retains up to 64 frames or 8 MiB per agent, for the 16 most recently recorded agents.
+Reloading the plugin clears all windows. Resetting the dynamic core or one of its subsystems
+clears that agent's window. Settings and schedule edits appear through the next effective input.
+
+The `psyche-flow/3.7/trace-1` format captures the resolved input after cron sampling, including
+the clock, activity plan, output rates, stress switch and numeric model parameters. Replay runs
+`advance()` from the oldest retained state, feeds each result into the next step and compares
+effective events, state, runtime and read-out with an absolute numeric tolerance of 1e-10.
+If the host changes state between transitions, e.g. pruning an expired cue, a marked checkpoint
+starts a new segment. Replay never calls a model, re-rolls events or writes to the live agent.
+A match checks computational consistency only. It cannot establish provenance or psychological validity.
+
+The viewer's control keeps time, schedule and starting state fixed, omitting all explicit inputs
+or a selected one. Differences are immediate model responses. They need not add up because gates,
+coupling and saturation interact. In particular, a relationship cue can change a later response
+through the support buffer even if its immediate effect on intensity is zero.
+
+The trace contains no message bodies, raw run ids, partner labels, schedule text or cron descriptions.
+Aliases are scoped to an agent's in-memory window. A first contact may include an explicit definition
+to preserve the relationship model inferred before redaction. Local exports retain numerical traits,
+relationship history, event types, output counts and timestamps. Only export on a trusted machine.
 
 ---
 

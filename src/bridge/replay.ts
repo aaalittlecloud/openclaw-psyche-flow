@@ -3,19 +3,15 @@
  * same trajectory, bounds respected. Every frame comes from the one facade
  * `advance()`; no state is mutated and frames are frozen.
  */
-import { advance } from './facade.js';
-import type { ActivityPlan } from './activity.js';
+import { advance, type AdvanceInput } from './facade.js';
 import type { CoreState, CoreConfig } from '../core/index.js';
 import type { BridgeRuntimeState, BridgeOutput, PsycheInput } from './types.js';
 
 /** One turn in a replayed sequence. All fields map 1:1 onto `advance()`. */
-export interface ReplayTurn {
-  now: number;
-  localHour: number;
+export interface ReplayTurn extends Omit<AdvanceInput, 'core' | 'runtime' | 'inputs' | 'config'> {
   inputs?: PsycheInput[];
-  plan?: ActivityPlan | null;
-  cueOnset?: boolean;
-  cueKey?: string | null;
+  /** An override only for this frame, for changes to the effective profile. */
+  config?: CoreConfig;
 }
 
 /** One frozen observation in the replayed trajectory. */
@@ -40,17 +36,16 @@ export function replay(input: ReplayInput): ReplayFrame[] {
   let runtime = input.runtime;
   const frames: ReplayFrame[] = [];
   for (let i = 0; i < turns.length; i += 1) {
-    const turn = turns[i] ?? {};
+    const turn = turns[i];
+    if (!Number.isFinite(turn?.now) || !Number.isFinite(turn?.localHour)) {
+      throw new TypeError(`Missing replay clock at frame ${i}`);
+    }
     const result = advance({
+      ...turn,
       core,
       runtime,
-      config: input.config,
+      config: turn.config ?? input.config,
       inputs: Array.isArray(turn.inputs) ? turn.inputs : [],
-      now: turn.now,
-      localHour: turn.localHour,
-      plan: turn.plan ?? null,
-      cueOnset: turn.cueOnset === true,
-      cueKey: turn.cueKey ?? null,
     });
     core = result.core;
     runtime = result.runtime;

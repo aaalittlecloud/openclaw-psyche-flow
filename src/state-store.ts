@@ -179,6 +179,7 @@ export class AgentStateStore {
     agentId: string,
     runId: unknown,
     build: (state: AgentState) => AgentState | Promise<AgentState>,
+    onAccepted?: () => void,
   ): Promise<boolean> {
     return this.withAgentLock(agentId, async () => {
       const state = await this.get(agentId);
@@ -186,6 +187,7 @@ export class AgentStateStore {
       if (hasId && hasRun(state, runId)) return false;
       const next = await build(state);
       await this.set(agentId, hasId ? markRun(next, runId) : next);
+      onAccepted?.();
       await this.flush(agentId, this.writeTimeoutMs);
       return true;
     });

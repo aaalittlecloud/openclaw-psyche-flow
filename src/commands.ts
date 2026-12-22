@@ -11,6 +11,8 @@ import { EMOTION_IDS as EMOTION_ID_ARRAY } from './core/index.js';
 import { formatItem, formatScheduleText, upcoming, type CurrentActivity } from './schedule.js';
 import { energyLine, moodPhrase } from './injection.js';
 import type { Diagnostics } from './diagnostics.js';
+import { verifyTrace, type TraceFrame } from './trace.js';
+import { exportTrace, type TraceStore } from './trace-store.js';
 import type { AgentState } from './types.js';
 
 export interface CommandStore {
@@ -19,6 +21,8 @@ export interface CommandStore {
   withAgentLock<T>(agentId: string, fn: () => Promise<T>): Promise<T>;
 }
 export interface CommandDeps {
+  traces?: TraceStore;
+  stateDir?: () => string;
   store: CommandStore;
   getConfig: () => ResolvedConfig;
   /** Optional read-only observability; absent in standalone use. */
@@ -38,6 +42,8 @@ const HELP = [
   '  /psyche mood reset  reset state to template defaults',
   '  /psyche schedule    today’s schedule',
   '  /psyche diagnostics read-only injection/host-signal counters',
+  '  /psyche trace [export|clear]  recent transitions, local JSON export or clear memory',
+  '  /psyche replay  verify the trace without changing live state',
 ].join('\n');
 
 interface Snapshot {
@@ -179,6 +185,52 @@ function renderDiagnostics(agentId: string, config: ResolvedConfig, diagnostics?
   ].join('\n');
 }
 
+function traceLine({ input, source, expected }: TraceFrame): string {
+  const inputs = input.inputs.map((item) => {
+    if (item.kind === 'affectDelta') return item.source + ' ' + Object.keys(item.deltas).join('/');
+    if (item.kind === 'relationEvent') return item.type;
+    return item.kind;
+  });
+  const changes = EMOTION_ID_ARRAY.map((id) => ({
+    id, delta: expected.core.logits[id] - input.core.logits[id],
+  })).sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
+  const peak = changes[0];
+  const affect = Math.abs(peak.delta) >= 0.001 ? ` · Δlogit ${peak.id} ${peak.delta.toFixed(3)}` : '';
+  return `${new Date(input.now).toISOString()} ${source} · ${inputs.join(', ').slice(0, 96) || 'clock/schedule'}${affect}` +
+    ` · S ${expected.core.S.toFixed(1)} · friction ${expected.core.friction.toFixed(1)}`;
+}
+
+async function traceCommand(deps: CommandDeps, agentId: string, command: string): Promise<string> {
+  const store = deps.traces;
+  if (!store || !deps.getConfig().traceEnabled) return 'Tracing is off. Enable traceEnabled in the plugin config and reload.';
+  if (command === 'trace clear') {
+    store.clear(agentId);
+    return 'Cleared the in-memory trace. Local exports are unchanged.';
+  }
+  if (!['trace', 'trace export', 'replay'].includes(command)) return 'Use /psyche trace, trace export, trace clear or replay.';
+  const archive = store.read(agentId);
+  const n = archive.frames.length;
+  if (!n) return 'No trace frames yet.';
+  if (command === 'trace') return [
+    `PsycheFlow · ${n} frames · most recent first`, ...archive.frames.slice(-8).reverse().map(traceLine),
+  ].join('\n');
+  if (command === 'replay') {
+    try {
+      verifyTrace(archive);
+      return `Replay matched ${n}/${n} frames. Live state unchanged.`;
+    } catch (error) {
+      return `Replay failed. ${error instanceof Error ? error.message : 'Invalid frame'}`;
+    }
+  }
+  if (!deps.stateDir) return 'Local export unavailable.';
+  try {
+    const file = await exportTrace(archive, deps.stateDir());
+    return `Saved ${n} verified frames under the OpenClaw state directory in ${file}. Open dist/psyche-flow.html and import the file. Keep it private.`;
+  } catch {
+    return 'Could not export the trace. Check /psyche replay and state directory permissions.';
+  }
+}
+
 export function createPsycheCommand(deps: CommandDeps) {
   return {
     name: 'psyche',
@@ -192,6 +244,7 @@ export function createPsycheCommand(deps: CommandDeps) {
       const agentId = decision.agentId;
       const parts = (ctx.args ?? '').trim().toLowerCase().split(/\s+/).filter(Boolean);
       const sub = parts[0] ?? '';
+      if (sub === 'trace' || sub === 'replay') return { text: await traceCommand(deps, agentId, parts.join(' ')) };
       if (sub === 'diagnostics') return { text: renderDiagnostics(agentId, cfg, deps.diagnostics) };
       if (sub === 'help') return { text: HELP };
       if (!['', 'status', 'mood', 'schedule', 'verbose'].includes(sub)) {
@@ -204,6 +257,7 @@ export function createPsycheCommand(deps: CommandDeps) {
           await deps.store.withAgentLock(agentId, async () => {
             const st = await deps.store.get(agentId);
             await deps.store.set(agentId, resetCore(st, cfg, false));
+            deps.traces?.clear(agentId);
           });
           return { text: 'Inner state reset to template defaults.' };
         }

@@ -6,7 +6,7 @@
 科学模型是零依赖内核；桥接层是外部输入进入内核的唯一通道；渲染层只消费内核产出的冻结快照。
 宿主层不存在第二套数学。
 
-> **版本 3.6.0 · 状态结构 v4。** 情绪是 Russell 效价–唤醒平面上的八个独立 Plutchik 强度，采用双相衰减、双过程睡眠、心境漂移与 Big Five 人格。所有状态变化都经过唯一的 `advance()` 门面，每轮只执行一次内核 `step()`。
+> **版本 3.7.0 · 状态结构 v4。** 情绪是 Russell 效价–唤醒平面上的八个独立 Plutchik 强度，采用双相衰减、双过程睡眠、心境漂移与 Big Five 人格。每次 `advance()` 调用只执行一次内核 `step()`，一轮对话可包含多次状态推进。
 
 ---
 
@@ -49,7 +49,7 @@ openclaw plugins inspect psyche-flow --runtime --json   # loaded 表示成功
 
 ```bash
 npm install && npm run build && npm pack
-openclaw plugins install npm-pack:./openclaw-psyche-flow-3.6.0.tgz --force --accept-capabilities
+openclaw plugins install npm-pack:./openclaw-psyche-flow-3.7.0.tgz --force --accept-capabilities
 openclaw plugins enable psyche-flow
 ```
 
@@ -80,7 +80,22 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 | `/psyche diagnostics` | 只读审计：注入块大小、宿主信号总数、压力剂量与近期类型/剂量/处理结果 |
 | `/psyche schedule` · `/psyche help` | 今日日程 · 命令列表 |
 
-诊断只面向用户——不注入模型提示词，也不持久化。
+诊断与追踪记录均不会注入模型提示词。
+
+## 状态追踪与回放 · 3.7.0
+
+运行 `npm run build` 后，用浏览器打开 `dist/psyche-flow.html`，无需启动服务器。先试试 24 小时演示，切换人格参数，观察同一组事件产生的不同轨迹。点选任意一帧，可以对照原始输入、门控后送入内核的事件和计算结果。
+
+实际追踪默认关闭。要记录新产生的状态变化，在 `openclaw.json` 中将 `plugins.entries.psyche-flow.config.traceEnabled` 设为 `true`，重新加载插件。进行几轮对话后，在已授权会话中使用以下命令。
+
+| 命令 | 作用 |
+| --- | --- |
+| `/psyche trace` | 查看当前智能体最近 8 次状态推进的摘要。 |
+| `/psyche replay` | 重算保留的轨迹，定位首个不一致的帧和字段，不写回实时状态。 |
+| `/psyche trace export` | 校验后将 JSON 保存到 OpenClaw 状态目录下的 `psyche-flow/`。在面板点击**导入轨迹**打开文件。 |
+| `/psyche trace clear` | 清空当前智能体的内存记录，保留已导出的文件。 |
+
+每个智能体最多保留 64 帧。记录不含对话文本，对象和日程标识使用临时代号。导出文件仍含时间、人格参数与关系变化，请妥善保管。详见[回放语义](docs/REFERENCE.zh-CN.md#6-回放)。
 
 ## 模型工具
 

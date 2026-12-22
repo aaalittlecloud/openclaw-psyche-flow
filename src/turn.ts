@@ -7,7 +7,7 @@ import { resolveForAgent, type ResolvedConfig } from './config.js';
 import { stepContext } from './step-context.js';
 import {
   advance, emptyBridgeRuntime,
-  type PsycheInput, type BridgeOutput,
+  type PsycheInput, type BridgeOutput, type AdvanceInput, type AdvanceResult,
 } from './bridge/index.js';
 import type { ActivityPlan } from './bridge/activity.js';
 import { rollEvents, expireEffects, type RollResult } from './events.js';
@@ -42,6 +42,8 @@ export interface ApplyTurnOptions {
 }
 
 export interface TurnResult {
+  /** Transient replay ingredients, never part of AgentState. */
+  transition?: { input: AdvanceInput; result: AdvanceResult };
   /** The activity used for this step, shared with read-only renderers. */
   activity: CurrentActivity;
   /** Next state to persist; never persisted by this module. */
@@ -87,9 +89,9 @@ export function applyTurn(
     : undefined;
   const allInputs: PsycheInput[] = roll ? [...inputs, ...firedInputs(roll, now)] : inputs;
 
-  const result = advance({
+  const input: AdvanceInput = {
     core: state.core,
-    runtime: state.bridge ?? emptyBridgeRuntime(),
+    runtime: state.bridge ?? emptyBridgeRuntime(now),
     config: ctx.cfg.core,
     inputs: allInputs,
     now,
@@ -99,7 +101,8 @@ export function applyTurn(
     cueKey: ctx.cueKey,
     outputRates: ctx.cfg.outputRates,
     loadEnabled: ctx.cfg.loadEnabled,
-  });
+  };
+  const result = advance(input);
 
   const next: AgentState = {
     ...state,
@@ -111,5 +114,8 @@ export function applyTurn(
     core: result.core,
     bridge: result.runtime,
   };
-  return { state: next, cfg: ctx.cfg, activity: ctx.activity, output: result.output, roll };
+  return {
+    state: next, cfg: ctx.cfg, activity: ctx.activity, output: result.output, roll,
+    ...(ctx.cfg.traceEnabled ? { transition: { input, result } } : {}),
+  };
 }

@@ -43,6 +43,8 @@ export interface AdvanceInput {
 }
 
 export interface AdvanceResult {
+  /** Actual post-gate events passed to step, including the local clock. */
+  events: CoreEvent[];
   /** New core state to persist. */
   core: CoreState;
   /** New bridge runtime to persist (phase, de-dup records, relations updated). */
@@ -168,5 +170,5 @@ export function advance(input: AdvanceInput): AdvanceResult {
     relation: adapted.relation,
   });
 
-  return { core: coreOut.state, runtime: adapted.runtime, output };
+  return { core: coreOut.state, runtime: adapted.runtime, output, events: effective };
 }

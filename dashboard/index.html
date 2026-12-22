@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'">
+<title>PsycheFlow · 状态回放</title>
+<style>/* CSS */</style>
+</head>
+<body>
+<header><div class="wrap head">
+  <div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 19q4-20 11 0t11 0t8-1"/><path d="M3 23Q8 38 15 18T27 18T33 21" opacity=".48"/></g></svg>PsycheFlow <small>3.7.0</small></div>
+  <div class="tools">
+    <select id="profile" aria-label="切换演示人格"><option value="balanced">演示 · 均衡型</option><option value="reactive">演示 · 敏感反应型</option><option value="resilient">演示 · 高韧性型</option></select>
+    <button id="download">导出 JSON</button><button id="open" class="primary">↑　导入轨迹</button>
+    <input hidden type="file" accept=".json,application/json" id="file">
+  </div>
+</div></header>
+<main class="wrap">
+  <section class="intro">
+    <div><div class="eyebrow">TRANSITION EXPLORER</div><h1>状态回放</h1><p id="description"></p></div>
+    <div id="match" role="status"></div>
+  </section>
+  <div role="alert" id="error" hidden></div>
+  <div class="top grid">
+    <section class="panel timeline">
+      <div class="row"><h2>状态轨迹</h2><select id="mode" aria-label="轨迹指标"><option>八种情绪</option><option>困倦与烦躁</option><option>压力与关系</option></select></div>
+      <div id="legend" class="row"></div>
+      <div id="plot"></div>
+      <div class="player">
+        <button id="play" class="primary" aria-label="播放">▶</button>
+        <button id="prev" aria-label="上一帧">‹</button><button id="next" aria-label="下一帧">›</button>
+        <input type="range" min="0" id="seek" aria-label="选择帧">
+        <span id="count" class="mono"></span>
+        <select id="speed" aria-label="播放速度"><option>0.5×</option><option selected>1×</option><option>2×</option><option>4×</option></select>
+      </div>
+    </section>
+    <section class="panel plane">
+      <div class="row"><h2>效价与唤醒</h2><small>相对静息基线</small></div>
+      <div id="plane"></div>
+      <div id="coords" class="row mono"></div>
+    </section>
+  </div>
+  <section class="focus row"><div><small class="eyebrow" id="index"></small><h2 id="event"></h2></div>
+    <div class="stamp"><b id="time" class="mono"></b><small id="clock"></small></div>
+  </section>
+  <div class="bottom grid">
+    <section class="panel">
+      <h2>输入的即时影响</h2>
+      <p>当前强度减去对照值。保持相同的起点、时钟和日程。</p>
+      <select id="omit" aria-label="对照组移除的输入"></select>
+      <div class="bars headings"><span>情绪</span><span>强度 0 – 1</span><span>当前</span><span>差值</span></div>
+      <div id="emotions"></div>
+    </section>
+    <section class="panel">
+      <h2>状态变化</h2><p>同一步计算前后的状态值</p>
+      <div id="metrics"></div>
+    </section>
+    <section class="panel evidence">
+      <div class="row"><h2>计算路径</h2><small id="accepted"></small></div>
+      <div id="path"></div>
+    </section>
+  </div>
+  <details class="panel"><summary>查看本帧的输入、配置与完整计算结果</summary><pre id="raw"></pre></details>
+  <footer>本地离线计算 · 数据不会上传。轨迹按帧等距排列，点表示显式输入，虚线分隔重新起算的片段。对照差值仅描述本模型的计算结果，不代表心理测量。</footer>
+</main>
+<script>/* JS */</script>
+</body></html>
