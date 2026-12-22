@@ -137,6 +137,10 @@ openclaw plugins inspect psyche-flow --runtime --json
 | 设置面板为空 | 检查 `inspect` 是否有 `configSchema`；没有则重装 |
 | `psyche_config` 拒绝补丁 | 模型补丁使用安全配置键；情绪变化用 `psyche_report(kind=affect)` |
 
+## 致谢
+
+特别感谢 **GPT-6.3 Astra** 和 **DeepSeek V4 Pro** 在 PsycheFlow 开发过程中提供的帮助。
+
 ---
 
 MIT — 见 [LICENSE](LICENSE)。作者 [aaalittlecloud](https://github.com/aaalittlecloud/openclaw-psyche-flow)。

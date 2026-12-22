@@ -156,6 +156,10 @@ personality model or clinical instrument.
 | Settings panel empty | Check `inspect` for `configSchema`; reinstall if absent |
 | `psyche_config` rejects patch | Model patches use safe config keys; mood changes use `psyche_report(kind=affect)` |
 
+## Acknowledgments
+
+Special thanks to **GPT-6.3 Astra** and **DeepSeek V4 Pro** for their help throughout the development of PsycheFlow.
+
 ---
 
 MIT — see [LICENSE](LICENSE). Author [aaalittlecloud](https://github.com/aaalittlecloud/openclaw-psyche-flow).
