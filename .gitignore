@@ -41,6 +41,7 @@ clawhub-scan-*.zip
 reports/
 
 # local simulation / showcase, not part of the plugin source
+showcase/
 showcase.html
 scripts/simulate-3days.mjs
 scripts/validate-behavior.mjs

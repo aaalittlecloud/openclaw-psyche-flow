@@ -2,7 +2,7 @@
 
 ## Start with a comparison
 
-The same person breaks a commitment and later apologizes. Over the next five contacts, one trajectory records five kept commitments while the other has only routine contact. Contact times, personality, sleep, all other events and the appraisal of the final disagreement are identical. Run `npm run build` and open `showcase/psyche-flow.en.html`; switch between the two 180-day scenarios to keep the current frame.
+The same person breaks a commitment and later apologizes. Over the next five contacts, one trajectory records five kept commitments while the other has only routine contact. Contact times, personality, sleep, all other events and the appraisal of the final disagreement are identical. Run `npm run build` and open `dist/psyche-flow.en.html`; switch between the two 180-day scenarios to keep the current frame.
 
 | Day | Event | Relationship trust, kept-commitment group | Relationship trust, routine-contact group |
 | --- | --- | ---: | ---: |

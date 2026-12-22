@@ -120,10 +120,10 @@ and raw observations stay in the source tree; plugin defaults remain unchanged.
 
 ## Trace and replay · 4.1.0
 
-In a source checkout, `npm run build` writes two standalone offline viewers: `showcase/psyche-flow.en.html`
-(English) and `showcase/psyche-flow.zh-CN.html` (Chinese). Open the [English viewer](https://github.com/aaalittlecloud/openclaw-psyche-flow/blob/main/showcase/psyche-flow.en.html)
-to start with the matched 180-day histories or the 24-hour demo, then switch profiles to compare
-responses to identical events. Select a frame to inspect inputs, effective core events and state changes.
+In a source checkout, `npm run build` writes two standalone offline viewers: `dist/psyche-flow.en.html`
+(English) and `dist/psyche-flow.zh-CN.html` (Chinese). Open the English one to start with the matched
+180-day histories or the 24-hour demo, then switch profiles to compare responses to identical events.
+Select a frame to inspect inputs, effective core events and state changes.
 
 To record new transitions, set `plugins.entries.psyche-flow.config.traceEnabled` to `true` in
 `openclaw.json` and reload the plugin. Recording defaults to off. After some activity, use

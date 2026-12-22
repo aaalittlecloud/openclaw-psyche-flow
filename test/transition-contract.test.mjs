@@ -118,7 +118,7 @@ test('both standalone viewers embed their own labels and current version', () =>
     const labels = messagesFor(lang);
     assert.notEqual(labels.trust, labels.learnedTrust);
     for (const [, key] of read('dashboard/app.mjs').matchAll(/\bui\.(\w+)/g)) assert.ok(labels[key], key);
-    const html = read('showcase/psyche-flow.' + lang + '.html');
+    const html = read('dist/psyche-flow.' + lang + '.html');
     assert.ok(html.includes('<small>' + version + '</small>'));
     const script = html
       .split('<script>')

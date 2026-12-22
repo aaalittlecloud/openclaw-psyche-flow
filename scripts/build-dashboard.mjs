@@ -6,11 +6,11 @@ import { messagesFor } from '../dashboard/i18n.mjs';
 const style = await readFile('dashboard/style.css', 'utf8');
 const { version } = JSON.parse(await readFile('package.json', 'utf8'));
 const targets = [
-  { lang: 'zh-CN', template: 'dashboard/index.zh-CN.html', out: 'showcase/psyche-flow.zh-CN.html' },
-  { lang: 'en', template: 'dashboard/index.en.html', out: 'showcase/psyche-flow.en.html' },
+  { lang: 'zh-CN', template: 'dashboard/index.zh-CN.html', out: 'dist/psyche-flow.zh-CN.html' },
+  { lang: 'en', template: 'dashboard/index.en.html', out: 'dist/psyche-flow.en.html' },
 ];
 
-await mkdir('showcase', { recursive: true });
+await mkdir('dist', { recursive: true });
 for (const { lang, template, out } of targets) {
   const { outputFiles } = await build({
     entryPoints: ['dashboard/app.mjs'],

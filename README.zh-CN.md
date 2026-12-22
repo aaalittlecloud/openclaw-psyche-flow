@@ -100,7 +100,7 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 
 ## 状态追踪与回放 · 4.1.0
 
-在源码仓库运行 `npm run build`，会生成两个无需服务器的离线面板：`showcase/psyche-flow.zh-CN.html`（中文）和 `showcase/psyche-flow.en.html`（英文）。打开[中文面板](https://github.com/aaalittlecloud/openclaw-psyche-flow/blob/main/showcase/psyche-flow.zh-CN.html)，先试试两条 180 天关系轨迹或 24 小时演示，切换人格参数，观察同一组事件产生的不同轨迹。点选任意一帧，可以对照原始输入、门控后送入内核的事件和计算结果。
+在源码仓库运行 `npm run build`，会生成两个无需服务器的离线面板：`dist/psyche-flow.zh-CN.html`（中文）和 `dist/psyche-flow.en.html`（英文）。打开中文版，先试试两条 180 天关系轨迹或 24 小时演示，切换人格参数，观察同一组事件产生的不同轨迹。点选任意一帧，可以对照原始输入、门控后送入内核的事件和计算结果。
 
 实际追踪默认关闭。要记录新产生的状态变化，在 `openclaw.json` 中将 `plugins.entries.psyche-flow.config.traceEnabled` 设为 `true`，重新加载插件。进行几轮对话后，在已授权会话中使用以下命令。
 
