@@ -1,5 +1,7 @@
 # 跨 180 个模拟日的对话实验
 
+随 npm 包发布的精简摘要见 `docs/EXPERIMENTS.zh-CN.md`；本文保留完整采样方案与本地运行说明。
+
 [查看正式结果、增补实验和反例](RESULTS.zh-CN.md) · [增补采样前方案](TRANSFER.md)
 
 运行 `npm run experiment` 后打开 `reports/trust.html`。它使用已提交的逐轮观测，不联网。运行 `npm run experiment:score --silent` 可重算各项误差。

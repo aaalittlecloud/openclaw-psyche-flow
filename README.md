@@ -101,17 +101,15 @@ episode once.** Skip the separate affect and relationship reports for that episo
 {"kind":"appraisal","goalImpact":-0.6,"relevance":0.7,"certainty":0.45,"control":0.3,"agency":"unknown","partnerId":"P01","event":"conflict"}
 ```
 
-Switch between the matched 180-day examples at the final disagreement. Sliders recompute a single
-frame while keeping history fixed. Existing v4 states migrate on read. Use the 3.7 viewer for
-3.7 archives. See the [model notes](docs/REFERENCE.md#7-appraisal-and-relationships).
+Existing v4 states migrate on read; 3.7 archives still need the 3.7 viewer. See the
+[model notes](docs/REFERENCE.md#7-appraisal-and-relationships).
 
 ### Longitudinal dialogue study
 
-Run `npm run experiment` from a source checkout and open `reports/trust.html` for an offline
-comparison of 640 real DeepSeek Flash responses to scripted interactions across 180 simulated days.
-The [study and calibration results](experiments/2026-12-22-trust/RESULTS.zh-CN.md) include held-out
-projects, new event sequences and failures after repeated breaches. The fitted scale estimates this
-model's stated expectations only. Plugin defaults remain unchanged.
+From a source checkout, `npm run experiment` generates a local `reports/trust.html` comparing 640
+DeepSeek Flash responses across 180 simulated days. The [shipped study summary](docs/EXPERIMENTS.zh-CN.md)
+reports held-out projects, new event sequences and failures after repeated breaches. Full scripts
+and raw observations stay in the source tree; plugin defaults remain unchanged.
 
 ## Trace and replay · 4.0.0
 

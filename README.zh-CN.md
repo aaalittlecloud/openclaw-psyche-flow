@@ -94,7 +94,7 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 
 ### 真实模型的长期对话实验
 
-在源码仓库运行 `npm run experiment`，打开 `reports/trust.html`，可离线对照 DeepSeek Flash 在 180 个模拟日里的 640 次有效生成。实验采用虚构搭档与预设事件，保留模型逐轮回复。读数换算在新情节中总体误差最低，但在失约时明显偏高，因此保留插件默认参数。[查看校准、留出结果与反例](experiments/2026-12-22-trust/RESULTS.zh-CN.md)。
+在源码仓库运行 `npm run experiment`，打开本地生成的 `reports/trust.html`，可离线对照 DeepSeek Flash 在 180 个模拟日里的 640 次有效生成。实验采用虚构搭档与预设事件，保留模型逐轮回复。读数换算在新情节中总体误差最低，但在失约时明显偏高，因此保留插件默认参数。[查看随包发布的研究摘要](docs/EXPERIMENTS.zh-CN.md)；完整脚本与逐轮观测只在源码仓库中提供。
 
 ## 状态追踪与回放 · 4.0.0
 
@@ -156,7 +156,7 @@ node scripts/register-smoke.mjs       # 验证注册的钩子与工具
 openclaw plugins inspect psyche-flow --runtime --json
 ```
 
-测试只检查**内部一致性**：转移纯净、取值有界、睡眠压力单调、确定性、清洗器与工具/清单契约。它**不**证明外部有效性。所有系数都是工程标定；文献锚定的是形式与方向，不是 AI 的参数值。请把本插件当作**状态模拟器**，而不是经过验证的人格模型或临床工具。
+测试只检查**内部一致性**：转移纯净、取值有界、睡眠压力单调、确定性、清洗器与工具/清单契约。它**不**证明外部有效性。所有系数都是工程标定；文献锚定的是形式与方向，不是 AI 的参数值。请把本插件当作**状态模拟器**，而不是经过验证的人格模型或临床工具。模型行为实验的记录边界见[实验记录与复现](docs/EXPERIMENTS.zh-CN.md)。
 
 | 现象 | 处理 |
 | --- | --- |
