@@ -42,6 +42,7 @@ const HELP = [
 
 interface Snapshot {
   cfg: ResolvedConfig;
+  load: number;
   intensities: Record<string, number>;
   logits: Record<string, number>;
   slow: Record<string, number>;
@@ -53,13 +54,12 @@ interface Snapshot {
 
 /** Pure read snapshot: facade advances time for the view only; nothing persisted. */
 function snapshot(state: AgentState, config: ResolvedConfig, now: number): Snapshot {
-  const ctx = turnContext(state, config, now);
   const outcome = applyTurn(state, config, now, []);
   const out = outcome.output.core;
   return {
-    cfg: ctx.cfg, intensities: out.intensities, logits: out.state.logits, slow: out.state.slow,
+    cfg: outcome.cfg, intensities: out.intensities, logits: out.state.logits, slow: out.state.slow,
     sleepiness: outcome.output.displaySleepiness, S: out.state.S, friction: out.state.friction,
-    act: ctx.activity,
+    act: outcome.activity, load: outcome.state.bridge.load,
   };
 }
 const whitelistLabel = (c: ResolvedConfig): string =>
@@ -141,7 +141,7 @@ function renderMood(state: AgentState, config: ResolvedConfig, now: number): str
     '',
     `Sleepiness: ${s.sleepiness.toFixed(2)} / 100`,
     `Friction: ${s.friction.toFixed(2)} / 100`,
-    ...(config.loadEnabled ? [`Stress load: ${(Number(state.bridge?.load) || 0).toFixed(2)} / 1 (raises negative baselines slowly)`] : []),
+    ...(config.loadEnabled ? [`Stress load: ${s.load.toFixed(2)} / 1 (raises negative baselines slowly)`] : []),
   ].join('\n');
 }
 

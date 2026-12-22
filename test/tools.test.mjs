@@ -298,6 +298,28 @@ test('regulation report records reappraisal and suppression through the facade',
   assert.match(sup.content[0].text, /unchanged/, 'suppression leaves inner state alone');
 });
 
+test('emotion reset clears repeat discounts and drift time, invalid scopes cannot reset everything', async (t) => {
+  const f = fixture();
+  const now = Date.now();
+  t.mock.method(Date, 'now', () => now);
+  const before = await f.store.get('main');
+  before.core.driftAt = now - 3_600_000;
+  before.bridge.habituation.joy = { at: now, count: 10 };
+  before.bridge.load = 0.4;
+  before.overrides.timezone = 'UTC';
+  await f.store.set('main', before);
+  const invalid = await runTool(f, 'psyche_state_reset', { scope: 'emotion' });
+  assert.equal(invalid.details.ok, false);
+  assert.deepEqual(await f.store.get('main'), before);
+  const reset = await runTool(f, 'psyche_state_reset', { scope: 'emotions' });
+  assert.equal(reset.details.ok, true);
+  const after = await f.store.get('main');
+  assert.equal(after.core.driftAt, now);
+  assert.deepEqual(after.bridge.habituation, {});
+  assert.equal(after.bridge.load, 0.4);
+  assert.deepEqual(after.overrides, before.overrides);
+});
+
 test('psyche_state_reset scopes work and never mutate unrelated fields', async () => {
   const f = fixture();
   // Seed S and friction directly (reset only clears them).

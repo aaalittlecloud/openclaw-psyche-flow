@@ -151,6 +151,8 @@ by at most 20%, affect gain by at most 15%; positive emotions, sleep and affect 
 No message text is read: the report has no text field, and the load is never injected as prompt
 text. This is a 🟢 directional design prior with 🔴 engineering magnitudes, not a claim about
 how an artificial agent experiences stress. It is off by default and cannot be toggled by the model.
+While disabled, existing load decays without changing core dynamics and new deposits are ignored.
+When enabled, `/psyche mood` previews the decayed value without writing it back.
 
 **Why no sex prior.** Sex differences in self-reported affect are small (d ≈ −0.27 for guilt/shame,
 ≈ −0.26 for sadness/fear in high-equality cultures), heavily mediated and culture-dependent, and
@@ -177,6 +179,7 @@ linguistic style matching is deliberately absent (Niederhoffer & Pennebaker 2002
 | `zeitgeber` | `light`/`exercise`/`meal`/`social`, intensity | Entraining cues only; phase and masking are separate channels. |
 | `sleepState` | `asleep`/`awake` | Selects Process-S mode. |
 | `dose` | signed `sleep` | One-shot homeostatic input; negative relief suppressed in a sleep slot. |
+| `stressDose` | `level` in 0..1 and `source` | Adds to slow load when tracking is enabled. |
 | `output` | `runId`, text/voice/sticker/media counts | Only state-closing feedback from outputs; no semantic content. |
 | `regulation` | `reappraisal`/`suppression`, `strength` | Gate this turn's impulses or relax formed stress / expression only. |
 | `relationDefine`/`Event`/`Select`/`Remove` | `partnerId`, model, orientation, event | Per-partner state; yields only legal pulses. |
@@ -191,9 +194,14 @@ own tools are excluded. The first occurrence of a tool call or message id wins w
 prompt builds (up to 128 ids per agent for six hours, in memory). Outcomes without ids count
 individually. Message text is never used to infer emotion.
 
-`adapt()` applies four gates: **normalization** (clean deltas, ≤3 keys, explicit self-report only);
-**repeat de-duplication** (same emotion within 2 h discounted by ρ^(n−1), ρ=.6; varied turns exempt —
-I/O hygiene, not habituation); **time dual channel** (zeitgebers move circadian phase via a PRC whose
+The repeat gate tracks self-reports, cron events, host signals and relationship events separately.
+Successive changes to the same emotion in the same direction within two hours get a weight of
+`0.6^(n−1)`. Reversing direction starts a fresh sequence. Introducing an emotion absent from
+that window gives a mixed report full weight once. Repeating the pair then incurs the usual discount.
+Resetting emotions also clears repeat counts and resets the mood drift clock.
+
+`adapt()` applies **normalization** (clean deltas, ≤3 keys per report), the **repeat gate** above,
+**time dual channel** (zeitgebers move circadian phase via a PRC whose
 crossover is the *endogenous* temperature nadir, ≈05:00, which moves with accumulated phase; weights
 light 1 / exercise .6 / meal .3 / social .2, offset bounded ±4 h; light/exercise/meal add display-only
 masking up to 8 points; `S` is never written here; cues fire at slot **onset** only; accumulated

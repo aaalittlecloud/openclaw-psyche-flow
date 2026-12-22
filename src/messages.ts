@@ -127,7 +127,7 @@ export const BEHAVIOR: Readonly<Record<InjectionMode, string>> = Object.freeze({
 export const TOOL_DESCRIPTIONS = Object.freeze({
   report: [
     'One entry for self-reports. Call only for what actually happened; batch independent reports in one reply.',
-    'kind=affect: deltas ≤3 emotions, −1..1 (+ stronger); no calm key and never put friction here.',
+    'kind=affect: deltas ≤3 emotions, −1..1 (+ stronger). Report only new changes. Never echo the injected mood. No calm key and never put friction here.',
     'kind=stress (opt-in): level 0..1, slow cumulative load; no immediate mood change and no text read.',
     'kind=regulation: strategy=reappraisal (+ optional strength 0..1) or suppression; not calling it is the correct default.',
     'kind=relation: action=define (partnerId + optional label/model/anxiety/avoidance), event (partnerId + event + optional intensity), select, query or remove; expression style only.',

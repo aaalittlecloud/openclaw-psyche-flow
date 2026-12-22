@@ -42,6 +42,8 @@ export interface ApplyTurnOptions {
 }
 
 export interface TurnResult {
+  /** The activity used for this step, shared with read-only renderers. */
+  activity: CurrentActivity;
   /** Next state to persist; never persisted by this module. */
   state: AgentState;
   /** Effective config used, for renderers and callers. */
@@ -96,6 +98,7 @@ export function applyTurn(
     cueOnset: ctx.cueOnset,
     cueKey: ctx.cueKey,
     outputRates: ctx.cfg.outputRates,
+    loadEnabled: ctx.cfg.loadEnabled,
   });
 
   const next: AgentState = {
@@ -108,5 +111,5 @@ export function applyTurn(
     core: result.core,
     bridge: result.runtime,
   };
-  return { state: next, cfg: ctx.cfg, output: result.output, roll };
+  return { state: next, cfg: ctx.cfg, activity: ctx.activity, output: result.output, roll };
 }

@@ -38,6 +38,8 @@ export interface AdvanceInput {
   cueKey?: string | null;
   /** Host-side output metering rates; converted to abstract doses by the adapter. */
   outputRates?: Readonly<OutputRateSet>;
+  /** The host passes its global switch. Standalone simulations model load by default. */
+  loadEnabled?: boolean;
 }
 
 export interface AdvanceResult {
@@ -98,7 +100,10 @@ export function advance(input: AdvanceInput): AdvanceResult {
   const plan = input.plan ?? null;
 
   // Schedule contributes lawful inputs, never a second S dose.
-  const inputs: PsycheInput[] = [...(input.inputs ?? [])];
+  const trackLoad = input.loadEnabled !== false;
+  const inputs: PsycheInput[] = trackLoad
+    ? [...(input.inputs ?? [])]
+    : (input.inputs ?? []).filter((item) => item?.kind !== 'stressDose');
   if (plan?.sleepMode === 'asleep') inputs.push({ kind: 'sleepState', at: now, mode: 'asleep' });
 
   // One entraining cue per slot per day; the onset window can span several turns.
@@ -120,7 +125,8 @@ export function advance(input: AdvanceInput): AdvanceResult {
   // quiet-rest drift. Sleep plans carry neutral factors, so no special case.
   const tauFactor = plan ? plan.tauWakeFactor : 1;
   const stimFactor = plan ? plan.stimulationFactor : DEFAULT_STIMULATION_FACTOR;
-  const load = clamp(num(adapted.runtime.load, 0, 0, 1), 0, 1);
+  // Stored load still decays during opt-out, but cannot change core dynamics.
+  const load = trackLoad ? num(adapted.runtime.load, 0, 0, 1) : 0;
   const needCopy = adapted.runtime.phaseOffset !== 0 || tauFactor !== 1 || stimFactor !== 1 || load > 0;
   let cfg: CoreConfig = !needCopy ? input.config : {
     ...input.config,

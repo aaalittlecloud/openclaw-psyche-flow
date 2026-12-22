@@ -26,13 +26,56 @@ function joyDeltaOf(events, fallback) {
   return set ? set.deltas.joy : fallback;
 }
 
-test('adapt: a varied turn is exempt from de-duplication', () => {
+test('adapt: introducing a new emotion exempts the first mixed report', () => {
   const records = { joy: { at: 0, count: 5 } };
   const ctx = { now: 1000, localHour: 12 };
   const single = adapt([{ kind: 'affectDelta', at: 1000, deltas: { joy: 1 }, source: 'self' }], { ...emptyBridgeRuntime(), habituation: records }, ctx);
   const varied = adapt([{ kind: 'affectDelta', at: 1000, deltas: { joy: 1, trust: 1 }, source: 'self' }], { ...emptyBridgeRuntime(), habituation: records }, ctx);
   assert.ok(joyDeltaOf(single.events, 0) < joyDeltaOf(varied.events, 0), 'single emotion is damped, varied is not');
   assert.equal(joyDeltaOf(varied.events, 0), 1);
+});
+
+test('a repeated pair is discounted across reloads, while a reversal gets full weight', () => {
+  const report = (runtime, now, deltas) => adapt(
+    [{ kind: 'affectDelta', at: now, deltas, source: 'self' }], runtime, { now, localHour: 12 },
+  );
+  const first = report(emptyBridgeRuntime(0), 0, { joy: 1, trust: 0.5 });
+  const second = report(sanitizeBridgeRuntime(first.runtime), 1, { trust: 0.5, joy: 1 });
+  assert.equal(joyDeltaOf(second.events, 0), REPEAT_DISCOUNT_RHO);
+  const reversed = report(sanitizeBridgeRuntime(second.runtime), 2, { joy: -1 });
+  assert.equal(joyDeltaOf(reversed.events, 0), -1);
+  assert.equal(reversed.runtime.habituation.joy.count, 1);
+});
+
+test('cron and host outcomes do not suppress or unmute self-reports', () => {
+  const delta = (source) => ({ kind: 'affectDelta', source, at: 1000, deltas: { joy: 1 } });
+  const ctx = { now: 1000, localHour: 12 };
+  const first = adapt([delta('self')], emptyBridgeRuntime(0), ctx);
+  const others = adapt([delta('cron'), delta('host')], first.runtime, ctx);
+  assert.deepEqual(others.events.map((e) => e.deltas.joy), [1, 1]);
+  const again = adapt([delta('self')], sanitizeBridgeRuntime(others.runtime), ctx);
+  assert.equal(joyDeltaOf(again.events, 0), REPEAT_DISCOUNT_RHO);
+});
+
+test('100 repeated mixed reports stay below saturation and respond to relief', () => {
+  let core = initialCoreState(cfg, 0);
+  let runtime = emptyBridgeRuntime(0);
+  let peak = 0;
+  let beforeRelief;
+  for (let i = 1; i <= 101; i++) {
+    const now = i * 30_000;
+    const deltas = i <= 100 ? { sadness: 0.3, fear: 0.2 } : { sadness: -0.5 };
+    const result = advance({ core, runtime, now, config: cfg, localHour: 12,
+      inputs: [{ kind: 'affectDelta', source: 'self', at: now, deltas }],
+    });
+    core = result.core;
+    runtime = sanitizeBridgeRuntime(result.runtime);
+    const { sadness, fear } = result.output.core.intensities;
+    peak = Math.max(peak, sadness, fear);
+    if (i === 100) beforeRelief = sadness;
+    if (i === 101) assert.ok(sadness < beforeRelief - 0.05, 'reversal remains effective');
+  }
+  assert.ok(peak < 0.95, 'no saturation in the balanced fixture');
 });
 
 test('adapt: de-duplication window resets after expiry', () => {
@@ -81,8 +124,8 @@ test('sanitizeBridgeRuntime clamps phase and filters records', () => {
   const blank = sanitizeBridgeRuntime(null);
   const fresh = emptyBridgeRuntime();
   assert.deepEqual(
-    { ...blank, phaseAt: 0, supportAt: 0 },
-    { ...fresh, phaseAt: 0, supportAt: 0 },
+    { ...blank, phaseAt: 0, supportAt: 0, loadAt: 0 },
+    { ...fresh, phaseAt: 0, supportAt: 0, loadAt: 0 },
     'empty runtime matches a fresh one apart from clock anchors',
   );
 });

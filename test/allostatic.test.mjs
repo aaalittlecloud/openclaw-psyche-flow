@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { resolveConfig } from '../src/config.ts';
+import { defaultAgentState } from '../src/state.ts';
+import { applyTurn } from '../src/turn.ts';
 import {
   adapt, advance, emptyBridgeRuntime, sanitizeBridgeRuntime,
   ALLOSTATIC_HALFLIFE_HOURS, STRESS_DOSE_SCALE, MAX_LOAD,
@@ -9,6 +12,19 @@ import { coreConfigFor, initialState, EMOTION_IDS, AFFECT_POSITIONS } from '../s
 
 const cfg = coreConfigFor('balanced');
 const H = 3_600_000;
+
+test('disabling stress stops modulation and deposits while old load decays', () => {
+  const off = resolveConfig({ loadEnabled: false, timezone: 'UTC' });
+  const on = resolveConfig({ loadEnabled: true, timezone: 'UTC' });
+  const base = defaultAgentState('main', off);
+  const start = base.core.affectAt;
+  const loaded = { ...base, bridge: { ...base.bridge, load: 1, loadAt: start } };
+  const later = start + ALLOSTATIC_HALFLIFE_HOURS * H;
+  const disabled = applyTurn(loaded, off, later, [{ kind: 'stressDose', level: 1, at: later, source: 'self' }]);
+  assert.deepEqual(disabled.state.core, applyTurn(base, off, later, []).state.core);
+  assert.equal(disabled.state.bridge.load, 0.5);
+  assert.ok(applyTurn(loaded, on, later, []).state.core.logits.sadness > disabled.state.core.logits.sadness);
+});
 
 /* ------------------------------------------------ state shape & backward compat */
 test('empty runtime has a zero load with an anchor', () => {

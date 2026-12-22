@@ -179,7 +179,7 @@ export function adapt(
   phaseAcc = relax(phaseAcc, 0, Math.LN2 / PHASE_HOMEOSTASIS_HALFLIFE_HOURS, phaseDt);
   let masking = 0;
   let regulation: RegulationStrategy | null = null;
-  let records: Record<string, HabituationRecord> = { ...base.habituation };
+  const records: Record<string, HabituationRecord> = { ...base.habituation };
   const affectEvents: CoreEvent[] = [];
   const pulseEvents: CoreEvent[] = [];
 
@@ -242,40 +242,42 @@ export function adapt(
     });
   }
 
-  // Pool all deltas first so the variety test sees the whole turn.
-  type Pending = { deltas: Partial<Record<EmotionId, number>>; at: number };
-  const pending: Pending[] = [];
-  for (const raw of list) {
-    if (!raw || typeof raw !== 'object') continue;
-    if (asAffectDelta(raw)) {
-      pending.push({ deltas: cleanDeltas(raw.deltas), at: Number(raw.at) || now });
-    }
-  }
-  if (Object.keys(rel.deltas).length > 0) pending.push({ deltas: rel.deltas, at: now });
-
-  // A turn is "varied" if the union of all its affect deltas spans >1 emotion.
-  const allIds = new Set<EmotionId>();
-  for (const p of pending) for (const id of Object.keys(p.deltas) as EmotionId[]) allIds.add(id);
-  const varied = allIds.size > 1;
-  const hasAffect = pending.some((p) => Object.keys(p.deltas).length > 0);
-
-  for (const p of pending) {
-    const ids = Object.keys(p.deltas) as EmotionId[];
-    if (ids.length === 0) continue;
+  // Keep the original v4 keys for self-reports. Unrelated host, cron and
+  // relationship events cannot spend or reset a self-report's discount.
+  let hasAffect = false;
+  function addAffect(deltas: AffectDeltaInput['deltas'], at: number, source: AffectDeltaInput['source'] | 'relation') {
+    const ids = Object.keys(deltas) as EmotionId[];
+    if (!ids.length) return;
+    hasAffect = true;
+    const keyOf = (id: EmotionId) => source === 'self' ? id : `${source}:${id}`;
+    const recent = (id: EmotionId) => {
+      const prev = records[keyOf(id)];
+      return prev && at >= prev.at && at - prev.at <= REPEAT_WINDOW_MS ? prev : undefined;
+    };
+    // Introducing a new label earns one full mixed report. Merely repeating
+    // the same pair must not bypass the gate on every turn.
+    const novelMix = ids.length > 1 && ids.some((id) => !recent(id));
     const out: Partial<Record<EmotionId, number>> = {};
     for (const id of ids) {
-      const prev = records[id];
-      const within = !!prev && Number.isFinite(p.at - prev.at) && (p.at - prev.at) <= REPEAT_WINDOW_MS;
-      const count = within ? Math.max(1, prev.count + 1) : 1;
-      const h = varied ? 1 : repeatDiscountFactor(count);
-      const delta = (p.deltas[id] ?? 0) * h;
+      const prev = recent(id);
+      const value = deltas[id] ?? 0;
+      const direction = value < 0 ? -1 : 1;
+      const repeat = prev && !novelMix && (prev.direction === undefined || prev.direction === direction);
+      const count = repeat ? prev.count + 1 : 1;
+      const delta = value * repeatDiscountFactor(count);
       if (delta !== 0) out[id] = delta;
-      records[id] = { at: p.at, count };
+      records[keyOf(id)] = { at, count, direction };
     }
     // Stress × support: inert without a negative pulse.
     const buffered = applyNegativeBuffer(out, negativeKeep);
     if (Object.keys(buffered).length > 0) affectEvents.push({ kind: 'affectSet', deltas: buffered });
   }
+  for (const raw of list) {
+    if (raw && asAffectDelta(raw)) {
+      addAffect(cleanDeltas(raw.deltas), Number.isFinite(raw.at) ? raw.at : now, raw.source);
+    }
+  }
+  addAffect(rel.deltas, now, 'relation');
 
   for (const raw of list) {
     if (!raw || typeof raw !== 'object') continue;

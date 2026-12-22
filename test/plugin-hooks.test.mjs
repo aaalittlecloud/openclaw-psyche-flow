@@ -12,7 +12,9 @@ const ctx = { agentId: 'main' };
 function fixture(t) {
   t.mock.method(Date, 'now', () => now);
   const hooks = {};
-  const pluginConfig = { whitelist: ['main'], hostSignalsEnabled: true, timezone: 'UTC' };
+  const pluginConfig = {
+    whitelist: ['main'], hostSignalsEnabled: true, timezone: 'UTC', randomEventsEnabled: false,
+  };
   const data = new Map();
   let command;
   plugin.register({

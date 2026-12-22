@@ -40,6 +40,18 @@ test('command metadata and whitelist gate', async () => {
   assert.match(denied.text, /whitelist/i);
 });
 
+test('/psyche mood shows decayed load without writing the preview back', async (t) => {
+  const f = fixture({ loadEnabled: true });
+  const now = Date.now();
+  t.mock.method(Date, 'now', () => now);
+  const state = await f.store.get('main');
+  state.bridge.load = 1;
+  state.bridge.loadAt = now - 72 * 3_600_000;
+  await f.store.set('main', state);
+  assert.match((await invoke(f, 'mood')).text, /Stress load: 0\.50/);
+  assert.equal((await f.store.get('main')).bridge.load, 1);
+});
+
 test('/psyche status shows the 1.0 three-axis state', async () => {
   const f = fixture();
   const text = (await invoke(f)).text;

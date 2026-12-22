@@ -13,7 +13,7 @@ import { EMOTION_IDS, EMOTION_NAMES, profileLine } from './core/index.js';
 import { validateConfigPatch } from './config-patch.js';
 import { PERSONA_IDS } from './persona.js';
 import { INJECTION_LIMITS, resolveConfig, resolveForAgent, type ResolvedConfig } from './config.js';
-import { defaultAgentState } from './state.js';
+import { defaultAgentState, resetCore } from './state.js';
 import {
   cleanDeltas, emptyBridgeRuntime, sanitizePartnerId, isRelationalModel, isRelationalEvent,
 } from './bridge/index.js';
@@ -425,12 +425,13 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
   };
 
   /* ---------------------------- psyche_state_reset */
+  const resetScopes = ['all', 'emotions', 'sleepiness', 'irritation', 'schedule', 'events', 'config'];
   const stateReset: AnyTool = {
     name: TOOL_NAMES.reset,
     description: TOOL_DESCRIPTIONS.stateReset,
     parameters: {
       type: 'object',
-      properties: { scope: { type: 'string', enum: ['all', 'emotions', 'sleepiness', 'irritation', 'schedule', 'events', 'config'] } },
+      properties: { scope: { type: 'string', enum: resetScopes } },
       additionalProperties: false,
     },
     async execute(_id, params) {
@@ -438,13 +439,18 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
         const cfg = getConfig();
         const agentId = authorizedAgentId();
         if (!agentId) return fail(NOT_WHITELISTED);
-        const scope = ['all', 'emotions', 'sleepiness', 'irritation', 'schedule', 'events', 'config'].includes(String(params.scope)) ? String(params.scope) : 'all';
+        const { scope = 'all' } = params;
+        if (typeof scope !== 'string' || !resetScopes.includes(scope)) {
+          return fail(`Unknown reset scope. Choose one of ${resetScopes.join(', ')}. No change was made.`);
+        }
         return await store.withAgentLock(agentId, async () => {
-          const st = await store.get(agentId);
-          const fresh = defaultAgentState(agentId, cfg);
-          if (scope === 'all') { await store.set(agentId, fresh); return ok("Reset this agent's full state to template initial values."); }
-          if (scope === 'emotions') st.core = { ...st.core, logits: fresh.core.logits, slow: fresh.core.slow, drift: 0, affectAt: Date.now() };
-          else if (scope === 'sleepiness') st.core = { ...st.core, S: fresh.core.S, sleepAt: Date.now() };
+          if (scope === 'all') {
+            await store.set(agentId, defaultAgentState(agentId, cfg));
+            return ok("Reset this agent's full state to template initial values.");
+          }
+          let st = await store.get(agentId);
+          if (scope === 'emotions') st = resetCore(st, cfg, true);
+          else if (scope === 'sleepiness') st.core = { ...st.core, S: defaultAgentState(agentId, cfg).core.S, sleepAt: Date.now() };
           else if (scope === 'irritation') st.core = { ...st.core, friction: 0, frictionAt: Date.now() };
           else if (scope === 'schedule') st.scheduleItems = [];
           else if (scope === 'events') { st.activeEffects = []; st.eventLastHit = {}; st.eventLastMinute = {}; }

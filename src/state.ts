@@ -130,11 +130,11 @@ export function markRun(state: AgentState, runId: unknown): AgentState {
 export function resetCore(state: AgentState, config: ResolvedConfig, emotionOnly: boolean): AgentState {
   const fresh = initialCoreState(config.core, Date.now());
   if (config.initialSleepiness > 0) fresh.S = Math.max(fresh.S, Math.min(100, config.initialSleepiness));
-  if (emotionOnly) {
-    return {
-      ...state,
-      core: { ...state.core, logits: fresh.logits, slow: fresh.slow, drift: 0, affectAt: Date.now() },
-    };
-  }
-  return { ...state, core: fresh };
+  // Reset both affect clocks and report history together. Otherwise the
+  // first post-reset pulse is discounted and inherits pre-reset drift time.
+  const core = emotionOnly ? {
+    ...state.core, logits: fresh.logits, slow: fresh.slow, drift: 0,
+    affectAt: fresh.affectAt, driftAt: fresh.driftAt,
+  } : fresh;
+  return { ...state, core, bridge: { ...state.bridge, habituation: {} } };
 }

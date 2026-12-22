@@ -161,6 +161,8 @@ export type PsycheInput =
 export interface HabituationRecord {
   at: number;
   count: number;
+  /** Absent in older v4 records. Reversals start a new sequence. */
+  direction?: -1 | 1;
 }
 
 /** Max accumulated PRC phase drift (hours), 🔴 engineering; shared by runtime and sanitizer. */

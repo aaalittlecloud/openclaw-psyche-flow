@@ -41,7 +41,9 @@ export function sanitizeBridgeRuntime(raw: unknown): BridgeRuntimeState {
       const at = Number(v.at);
       const count = Number(v.count);
       if (Number.isFinite(at) && Number.isFinite(count) && count > 0) {
-        habituation[key] = { at, count };
+        const record: HabituationRecord = { at, count };
+        if (v.direction === 1 || v.direction === -1) record.direction = v.direction;
+        habituation[key] = record;
       }
     }
   }
