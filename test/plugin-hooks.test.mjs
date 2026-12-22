@@ -158,3 +158,12 @@ test('PsycheFlow tools never generate their own host affect signals', async (t) 
   assert.match(await diagnostics(), /buffered 0 · consumed 0 · deduped 0/);
   assert.deepEqual(state().core, expected([]));
 });
+
+test('the live injection is appended to the system prompt, never to user turns', async (t) => {
+  const { hooks } = fixture(t);
+  const result = await hooks.before_prompt_build({}, ctx);
+  assert.equal(result.systemPrompt, undefined);
+  assert.equal(result.appendContext, undefined);
+  assert.match(result.appendSystemContext, /<psyche-flow>/);
+  assert.match(result.appendSystemContext, /<data>/);
+});

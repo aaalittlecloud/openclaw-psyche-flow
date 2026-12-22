@@ -124,12 +124,14 @@ let toolOk = false;
 let commandOk = false;
 try {
   const result = await beforeBuild.handler({ prompt: "hi", messages: [] }, ctx);
-  // Must NOT return systemPrompt (it would replace the host's system prompt, dropping AGENTS.md etc.).
+  // Must NOT return systemPrompt (it would replace the host's system prompt, dropping AGENTS.md etc.)
+  // and must NOT return appendContext (that would persist a copy in every user turn).
   injectOk = !!result
     && result.systemPrompt === undefined
-    && typeof result.appendContext === "string"
-    && result.appendContext.length > 0;
-  console.log("inject appendContext preview:", JSON.stringify(result?.appendContext).slice(0, 140));
+    && result.appendContext === undefined
+    && typeof result.appendSystemContext === "string"
+    && result.appendSystemContext.length > 0;
+  console.log("inject appendSystemContext preview:", JSON.stringify(result?.appendSystemContext).slice(0, 140));
   await agentEnd.handler(
     { runId: "smoke-run-1", messages: [{ role: "assistant", content: "hello world" }], success: true },
     ctx,

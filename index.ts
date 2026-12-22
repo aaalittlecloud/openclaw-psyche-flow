@@ -175,7 +175,10 @@ export default definePluginEntry({
             diagnostics.noteInjection(key, [...dynamic].length, config.injectionMode, INJECTION_LIMITS[config.injectionMode], now);
             log.debug(`before_prompt_build: appended ${[...dynamic].length} chars for agent ${key}`);
           }
-          return { appendContext: dynamic };
+          // System-level contribution, not turn-scoped prompt context: appending
+          // to the system prompt keeps the live state out of persisted user turns,
+          // so history never accumulates stale copies of the injection.
+          return { appendSystemContext: dynamic };
         } catch (error) {
           log.warn(`before_prompt_build failed: ${errText(error)}`);
           return;
