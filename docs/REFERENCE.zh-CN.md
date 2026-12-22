@@ -7,6 +7,18 @@
 
 ## 1. 配置
 
+### 长会话与模型请求
+
+在 OpenClaw 2026.12.17 的 `plugins.entries.psyche-flow.hooks` 下启用 `allowPromptModification`、`allowConversationAccess`、`allowModelRequest`。最后一项授予插件读取和修改最终请求的权限，仅在信任所安装的代码时开启。它不属于插件的 `config`，工具无法自行授权。详见 [OpenClaw 的钩子文档](https://docs.openclaw.ai/plugins/hooks/prompt-and-session)。
+
+1. 准入检查通过后，提示词构建钩子推进一次状态，将 `<psyche-flow-rules>` 作为稳定规则交给宿主。快照中的日程与事件仍在转义后的 `<data>` 中。
+2. 每次嵌入式常规请求发送前，插件按智能体、会话和运行 ID 匹配快照，只在包含完整规则的系统字段中插入 `<psyche-flow>`。它不改写用户消息、工具内容或存储的对话。重试和同轮工具调用复用快照，工具对状态的更新在下次构建时体现。
+3. 运行结束或插件卸载时释放快照。异常中止的快照最多保留 256 份，30 分钟后不可用。缺少运行 ID、无法匹配规则、压缩、旁路提问和外部 CLI 请求均跳过动态注入。切换模式、改变提示档位或从旧版升级时，请开启新会话，原有历史不会自动清理。
+
+本地实测覆盖 OpenAI 兼容的 Chat Completions。结构测试还覆盖 `instructions`、`input` 中的系统消息、字符串或文本块形式的 `system` 和 `systemInstruction.parts`。宿主或提供方若省略、重写或分割规则，快照可能无法加入。动态内容可能影响提供方的前缀缓存命中率。
+
+未授予 `allowModelRequest` 时保持旧路径，仍需宿主允许提示修改与对话访问。2026.11.5 使用 `allowPromptInjection` 和 `allowConversationAccess`。在 2026.12.17 中，旧路径存在状态累积风险。
+
 ### 1.1 宿主字段
 
 | 字段 | 默认值 | 含义 |

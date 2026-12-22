@@ -14,9 +14,9 @@
 | 桥接层（`src/bridge/**`） | 昼夜相位、重复折扣、按对象关系、支持缓冲 | 把 `PsycheInput` 翻译为 `CoreEvent[]`，按实际经过的区间切分速率后只跑一次 `step()`。 |
 | 宿主 / 渲染 | `AgentState` v4 = 内核状态 + 桥接运行时 + 日程/事件/覆盖配置 | 只从冻结的 `BridgeOutput` 渲染。 |
 
-三个正交系统：**情绪**（8 种独立强度）、**困倦**（稳态 `S` + 昼夜觉醒项）、**烦躁**（独立输出成本标量）。全局日程默认包含每日睡眠 23:00–次日 06:00 与三餐（07:30、12:00、18:00）；即使整夜没有消息，睡眠压力和心境漂移也按实际经过的区间推进。每次构建提示词时，插件通过 `appendSystemContext` 返回当前状态。
+三个正交系统：**情绪**（8 种独立强度）、**困倦**（稳态 `S` + 昼夜觉醒项）、**烦躁**（独立输出成本标量）。全局日程默认包含每日睡眠 23:00–次日 06:00 与三餐（07:30、12:00、18:00）；即使整夜没有消息，睡眠压力和心境漂移也按实际经过的区间推进。
 
-**长会话注意事项**　OpenClaw 2026.12.17 在本地嵌入模式下会保留首轮系统提示，并把变动作为系统提示更新放入后续请求。使用 OpenAI 兼容的模拟端点连续三轮，状态每轮变化时，请求中的状态块总数分别为 1、2、3。更新指示模型以新内容为准，但旧块仍占上下文。
+**长会话**　在 OpenClaw 2026.12.17 嵌入模式下，建议启用 `allowModelRequest`。静态规则保留在系统提示中，当前状态只加到发给模型的请求里。切换后请新建会话，已有会话不会被改写。
 
 ## 边界
 
@@ -40,11 +40,13 @@ openclaw plugins install npm:openclaw-psyche-flow --accept-capabilities
 openclaw plugins enable psyche-flow
 openclaw config set plugins.entries.psyche-flow.hooks.allowPromptModification true
 openclaw config set plugins.entries.psyche-flow.hooks.allowConversationAccess true
+# 仅在信任此插件修改模型请求时启用以下权限
+openclaw config set plugins.entries.psyche-flow.hooks.allowModelRequest true
 openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --json
 openclaw plugins inspect psyche-flow --runtime --json   # loaded 表示成功
 ```
 
-`whitelist` 默认为空。如需严格按智能体名单限制，保持 `allSessions` 关闭并将 `trustHostSender` 设为 `false`。从源码安装请安装**打包产物**（`--link .` 会在 sidecar 启动时失败）：`npm install && npm run build && npm pack`，再执行 `openclaw plugins install npm-pack:./openclaw-psyche-flow-4.2.0.tgz --force --accept-capabilities`。预期：`status=loaded`、钩子 `before_prompt_build` 与 `agent_end`（开启 `hostSignalsEnabled` 时另有 `after_tool_call` 与 `message_sent`）、五个工具。其他字段均可选——见[详细参考](docs/REFERENCE.zh-CN.md#1-配置)。
+`whitelist` 默认为空。如需严格按智能体名单限制，保持 `allSessions` 关闭并将 `trustHostSender` 设为 `false`。从源码安装请安装**打包产物**（`--link .` 会在 sidecar 启动时失败）：`npm install && npm run build && npm pack`，再执行 `openclaw plugins install npm-pack:./openclaw-psyche-flow-4.2.0.tgz --force --accept-capabilities`。预期：`status=loaded`、在 `typedHooks` 中检查 `before_prompt_build`、`before_model_request` 和 `agent_end`。其他字段均可选——见[详细参考](docs/REFERENCE.zh-CN.md#1-配置)。
 
 ## 工具与命令
 
@@ -91,29 +93,16 @@ openclaw plugins inspect psyche-flow --runtime --json   # loaded 表示成功
 
 ## 注入的提示词
 
-主要文案集中在 `src/messages.ts`；`src/injection.ts` 只渲染冻结快照，有三档：**lean** 裸提示、**standard** 短规则、**max** 完整引导。
+在分离模式下，`before_prompt_build` 只把固定的行为规则、数据边界和读数说明交给宿主缓存。`before_model_request` 在发送前将本轮快照放入匹配的系统字段。两段共用同一个 `lean`、`standard` 或 `max` 字符预算。
 
-```text
-<psyche-flow>
-<按档位选择的信任守卫>
-<data>
-It is <weekday> <HH:mm> (<timezone>). Activity: <活动>
-Today: <事件>    Next: <日程>     （为空时省略）
-</data>
-Mood: <相对各自基线偏离最大的情绪，最多三个，faint/moderate/marked/strong>
-Friction: <档位>          （仅 ≥15）
-<精力行> <档位规则>
-<按档位的总行为规则 + 气质风格提示>
-</psyche-flow>
-```
-
-守卫只否定内层 `<data>` 包装；心情、烦躁与精力行是智能体自身状态。心情按相对各自基线的偏离挑选，超过档位上限时先收缩数据区，再整体丢弃行。
+未授权时沿用旧模式，每次通过 `appendSystemContext` 返回整块。2026.12.17 可能将后续变化保留为系统提示更新。旧版 2026.11.5 使用 `allowPromptInjection`，不要添加 `allowModelRequest`。具体请求格式和兼容范围见[详细参考](docs/REFERENCE.zh-CN.md#1-配置)。
 
 ## 验证
 
 ```bash
 npm run verify                        # 构建 + 全部单元测试
 node scripts/register-smoke.mjs       # 验证注册的钩子与工具
+npm run test:host                     # 本地三轮实测，需 tar，无需模型密钥
 ```
 
 测试只检查**内部一致性**（转移纯净、取值有界、确定性、清洗器与工具/清单契约），不证明外部有效性。所有系数都是工程标定；文献锚定的是形式与方向，不是 AI 的参数值。请把本插件当作**状态模拟器**，而不是经过验证的人格模型或临床工具。
@@ -122,7 +111,7 @@ node scripts/register-smoke.mjs       # 验证注册的钩子与工具
 | --- | --- |
 | 没有注入、没有工具 | 把 id 加入 `whitelist` 或设 `allSessions: true` |
 | `Plugin entry is outside its captured source package` | 安装打包产物，不要用 `--link` |
-| 钩子未生效 | 授予 `allowPromptModification` 与 `allowConversationAccess` |
+| 钩子未生效 | 检查三个钩子权限和 `typedHooks`，切换模式后新建会话 |
 | `psyche_config` 拒绝补丁 | 模型补丁使用安全配置键；情绪变化用 `psyche_report(kind=affect)` |
 
 ## 致谢

@@ -31,7 +31,7 @@ export interface InjectionDecision {
  * `agent:<id>` the whole remainder is the id; for a session-scoped key like `agent:main:thread:42`
  * the id is the first segment (`main`).
  */
-function resolveAgentIdStrict(ctx: AgentContextLike): string | undefined {
+export function resolveAgentIdStrict(ctx: AgentContextLike): string | undefined {
   if (ctx.agentId && ctx.agentId.trim() !== '') return ctx.agentId.trim();
   const sk = ctx.sessionKey;
   if (typeof sk === 'string' && sk.startsWith('agent:')) {

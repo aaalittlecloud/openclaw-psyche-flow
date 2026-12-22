@@ -13,7 +13,7 @@ const now = 1_800_000_000_000;
 const ctx = { agentId: 'main' };
 
 // Exercise the registered callbacks together without a live gateway or model.
-function fixture(t, overrides = {}, stateDir) {
+function fixture(t, overrides = {}, stateDir, grants = {}) {
   t.mock.method(Date, 'now', () => now);
   const hooks = {};
   const pluginConfig = {
@@ -24,6 +24,7 @@ function fixture(t, overrides = {}, stateDir) {
   let command, tools;
   plugin.register({
     pluginConfig,
+    config: { plugins: { entries: { 'psyche-flow': { hooks: grants } } } },
     runtime: { state: {
       resolveStateDir: () => stateDir,
       openKeyedStoreV2: () => ({
@@ -159,8 +160,9 @@ test('PsycheFlow tools never generate their own host affect signals', async (t) 
   assert.deepEqual(state().core, expected([]));
 });
 
-test('the live injection is appended to the system prompt, never to user turns', async (t) => {
+test('without the admin request grant the legacy path only appends system context', async (t) => {
   const { hooks } = fixture(t);
+  assert.equal(hooks.before_model_request, undefined);
   const result = await hooks.before_prompt_build({}, ctx);
   assert.equal(result.systemPrompt, undefined);
   assert.equal(result.appendContext, undefined);
@@ -168,7 +170,7 @@ test('the live injection is appended to the system prompt, never to user turns',
   assert.match(result.appendSystemContext, /<data>/);
 });
 
-test('repeated builds emit one current system block without modifying the transcript', async (t) => {
+test('legacy prompt builds each return one current block without mutating input messages', async (t) => {
   const { hooks, run, state } = fixture(t);
   const messages = [];
   let first;
@@ -187,4 +189,87 @@ test('repeated builds emit one current system block without modifying the transc
     messages.push({ role: 'assistant', content: 'ok' });
   }
   assert.doesNotMatch(JSON.stringify(state()), /<psyche-flow>|synthetic turn/);
+});
+const grant = { allowModelRequest: true };
+const current = { agentId: 'main', sessionKey: 'agent:main:web', sessionId: 's', runId: 'run1' };
+const turnRequest = (rules) => ({
+  runtime: 'embedded', requestKind: 'turn',
+  payload: { messages: [{ role: 'system', content: 'HOST\n' + rules }, { role: 'user', content: 'hi' }] },
+});
+
+test('only an explicit admin grant enables model requests', (t) => {
+  const { hooks } = fixture(t, { allowModelRequest: true });
+  assert.equal(hooks.before_model_request, undefined);
+});
+
+for (const field of ['allowPromptModification', 'allowConversationAccess']) {
+  test('a denied ' + field + ' prevents request hook registration', (t) => {
+    const { hooks } = fixture(t, {}, undefined, { ...grant, [field]: false });
+    assert.equal(hooks.before_model_request, undefined);
+  });
+}
+
+test('20 turns keep one stable rule block and leave changing state out of history', async (t) => {
+  const { hooks, run, state } = fixture(t, {}, undefined, grant);
+  const messages = [];
+  let cached, first;
+  for (let i = 0; i < 20; i++) {
+    const context = { ...current, runId: 'turn-' + i };
+    messages.push({ role: 'user', content: 'turn-' + i });
+    const { appendSystemContext: rules } = await hooks.before_prompt_build({ messages }, context);
+    cached ??= rules;
+    assert.equal(rules, cached);
+    assert.match(rules, /<psyche-flow-rules>/);
+    assert.doesNotMatch(rules, /<psyche-flow>|It is |<data>\n|Joy strong/);
+    const request = turnRequest(cached);
+    request.payload.messages.splice(1, 1, ...messages);
+    const before = structuredClone(request);
+    const { payload } = await hooks.before_model_request(request, context);
+    const text = payload.messages[0].content;
+    assert.equal(text.match(/<psyche-flow>/g)?.length, 1);
+    assert.equal(text.match(/<psyche-flow-rules>/g)?.length, 1);
+    assert.deepEqual(payload.messages.slice(1), messages);
+    assert.deepEqual(request, before);
+    if (!i) {
+      first = text;
+      await run('psyche_report', { kind: 'affect', deltas: { joy: 0.9 } });
+    } else assert.notEqual(text, first);
+    // Tool loops reuse the original turn's readout even after a state change.
+    const saved = structuredClone(state());
+    assert.deepEqual((await hooks.before_model_request(request, context)).payload, payload);
+    assert.equal(await hooks.before_model_request({ ...request, payload }, context), undefined);
+    assert.deepEqual(state(), saved);
+    messages.push({ role: 'assistant', content: 'ok' });
+    await hooks.agent_end({ runId: context.runId, messages }, context);
+    assert.equal(await hooks.before_model_request(request, context), undefined);
+  }
+  assert.doesNotMatch(JSON.stringify(state()), /<psyche-flow>|HOST/);
+});
+
+test('frozen snapshots stay scoped to the admitted run, agent and session', async (t) => {
+  const { hooks, run } = fixture(t, {}, undefined, grant);
+  const { appendSystemContext } = await hooks.before_prompt_build({}, current);
+  const request = turnRequest(appendSystemContext);
+  const read = (ctx, changes = {}) => hooks.before_model_request({ ...request, ...changes }, ctx);
+  const initial = await read(current);
+  assert.ok(initial);
+  for (const changes of [
+    { runId: 'other' }, { runId: undefined }, { agentId: 'other' }, { sessionKey: 'other' },
+    { sessionId: 'other' }, { inputProvenance: { kind: 'internal_system' } },
+  ]) assert.equal(await read({ ...current, ...changes }), undefined);
+  for (const changes of [
+    { runtime: 'cli' }, { requestKind: 'side_question' }, { requestKind: 'compaction' },
+    { requestKind: 'future' }, { payload: { prompt: appendSystemContext } },
+  ]) assert.equal(await read(current, changes), undefined);
+  await run('psyche_report', { kind: 'affect', deltas: { joy: 0.9 } });
+  const parallel = { ...current, runId: 'parallel' };
+  await hooks.before_prompt_build({}, parallel);
+  assert.notDeepEqual(await read(parallel), initial);
+  assert.deepEqual(await read(current), initial);
+  await hooks.agent_end({ messages: [] }, parallel);
+  assert.equal(await read(parallel), undefined);
+  assert.deepEqual(await read(current), initial);
+  assert.equal(await hooks.before_prompt_build({}, { ...current, inputProvenance: { kind: 'inter_session' } }), undefined);
+  assert.equal(await read(current), undefined);
+  assert.equal(await hooks.before_prompt_build({}, { agentId: 'main' }), undefined);
 });

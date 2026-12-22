@@ -17,6 +17,16 @@ See [per-project results](../experiments/2026-12-22-trust/RESULTS.zh-CN.md) and 
 
 We installed the 4.2.0 tarball in OpenClaw 2026.11.5 and sent three turns in a single local session to a mock model endpoint. The endpoint saw one, two and three distinct user turns respectively. Each request contained exactly one state block in the system message and none elsewhere. This checks the local embedded path only. These turns are excluded from the 640 observations.
 
+With OpenClaw 2026.12.17 the legacy path produced 1, 2 and 3 state blocks across three requests. The initial system prompt stayed fixed and later changes appeared as system prompt updates. A fresh session with `allowModelRequest` enabled produced the following results.
+
+| Turn | Visible user turns | Current time zone | Rule blocks | System snapshots | Snapshots elsewhere |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 1 | UTC | 1 | 1 | 0 |
+| 2 | 2 | Asia/Shanghai | 1 | 1 | 0 |
+| 3 | 3 | Europe/Paris | 1 | 1 | 0 |
+
+Run `npm run test:host` from source to reproduce the split path. It extracts the local `npm pack` archive with `tar`, loads it through the project's OpenClaw and writes a separate config and `block-counts.json` under `reports/local-host-*/`. A loopback model endpoint checks the requests. Changing the time zone distinguishes successive snapshots and counting marked user turns verifies history continuity. The test excludes the gateway, remote providers and the installation command.
+
 ## 2. Evidence boundary
 
 `npm run verify` checks build, types and internal invariants. It cannot show that the emotion simulation matches human psychology, nor that a prompt stably changes model behavior. Literature anchors some equation forms and directions; parameters remain engineering calibrations.

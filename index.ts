@@ -12,7 +12,8 @@ import {
   hostSignalInputs, partitionSignals, signalDose,
   type HostSignalFact,
 } from "./src/host-signals.js";
-import { renderInjection } from "./src/injection.js";
+import { renderInjection, renderSplitInjection } from "./src/injection.js";
+import { attachSnapshot, RunSnapshots } from "./src/request-injection.js";
 import { createDiagnostics } from "./src/diagnostics.js";
 import { INJECTION_LIMITS } from "./src/config.js";
 import { createTools, TOOL_NAMES } from "./src/tools.js";
@@ -40,6 +41,13 @@ export default definePluginEntry({
       }
 
       const pluginRaw = api.pluginConfig ?? {};
+      // Only host policy can enable this path. Never trust a tool or plugin setting.
+      const grants = api.config?.plugins?.entries?.['psyche-flow']?.hooks;
+      const requestMode = grants?.allowModelRequest === true &&
+        grants.allowPromptModification !== false && grants.allowConversationAccess !== false;
+      log.info(requestMode ? 'request-scoped snapshots enabled' :
+        'legacy prompt injection active. On OpenClaw 2026.12.17, enable hooks.allowModelRequest to avoid retained snapshots.');
+      const snapshots = new RunSnapshots();
       let config: ResolvedConfig = resolveConfig(pluginRaw);
 
       const backend = api.runtime.state.openKeyedStoreV2<AgentState>({
@@ -47,6 +55,7 @@ export default definePluginEntry({
       });
       const store = new AgentStateStore(backend, () => config, undefined, log);
       api.lifecycle?.onDispose?.(async () => {
+        snapshots.clear();
         await store.flushAll(SHUTDOWN_FLUSH_MS);
         await templateStore.flush(SHUTDOWN_FLUSH_MS);
         await scheduleStore.flush(SHUTDOWN_FLUSH_MS);
@@ -121,8 +130,21 @@ export default definePluginEntry({
         log.debug(`message_sent: buffered ${failed ? 'failure' : 'success'} signal for ${decision.agentId}`);
       });
 
+      if (requestMode) {
+        api.on('before_model_request', (event, ctx) => {
+          if (event.runtime !== 'embedded' || event.requestKind !== 'turn') return;
+          if (ctx.inputProvenance && ctx.inputProvenance.kind !== 'external_user') return;
+          const current = snapshots.get(ctx);
+          if (!current) return;
+          const payload = attachSnapshot(event.payload, current);
+          if (payload) return { payload };
+          log.debug('request unchanged: no matching system rules or snapshot already present');
+        });
+      }
+
       // before_prompt_build: roll events -> translate to PsycheInput[] -> ONE facade step -> pure render.
       api.on("before_prompt_build", async (_event, ctx) => {
+        snapshots.drop(ctx);
         await ensureTemplateReady();
         const decision = authorizeInjection({
           agentId: ctx.agentId, sessionKey: ctx.sessionKey,
@@ -166,19 +188,18 @@ export default definePluginEntry({
             return { view: outcome, now };
           });
 
-          const dynamic = renderInjection(
-            view.state, view.cfg, now, view.output,
-          );
-          if (dynamic === "") {
-            log.error(`before_prompt_build: guard exceeds the ${config.injectionMode} budget for agent ${key}`);
-          } else {
-            diagnostics.noteInjection(key, [...dynamic].length, config.injectionMode, INJECTION_LIMITS[config.injectionMode], now);
-            log.debug(`before_prompt_build: appended ${[...dynamic].length} chars for agent ${key}`);
+          const args = [view.state, view.cfg, now, view.output] as const;
+          const split = requestMode ? renderSplitInjection(...args) : undefined;
+          if (split && !snapshots.set(ctx, split)) {
+            log.warn('skipped snapshot: missing run identity or insufficient prompt budget');
+            return;
           }
-          // System-level contribution, not turn-scoped prompt context: appending
-          // to the system prompt keeps the live state out of persisted user turns,
-          // so history never accumulates stale copies of the injection.
-          return { appendSystemContext: dynamic };
+          const appendSystemContext = split?.rules ?? renderInjection(...args);
+          const chars = [...appendSystemContext].length + (split ? 2 + [...split.snapshot].length : 0);
+          const mode = view.cfg.injectionMode;
+          if (chars) diagnostics.noteInjection(key, chars, mode, INJECTION_LIMITS[mode], now);
+          else log.error(`before_prompt_build: guard exceeds the ${mode} budget`);
+          return { appendSystemContext };
         } catch (error) {
           log.warn(`before_prompt_build failed: ${errText(error)}`);
           return;
@@ -187,6 +208,7 @@ export default definePluginEntry({
 
       // agent_end: durable, restart-safe idempotent output accrual through the facade.
       api.on("agent_end", async (event, ctx) => {
+        snapshots.drop({ ...ctx, runId: event.runId ?? ctx.runId });
         await ensureTemplateReady();
         const decision = authorizeInjection({
           agentId: ctx.agentId, sessionKey: ctx.sessionKey,

@@ -7,6 +7,18 @@ the [main README](../README.md). [中文版](REFERENCE.zh-CN.md)
 
 ## 1. Configuration
 
+### Long sessions and model requests
+
+On OpenClaw 2026.12.17 set `allowPromptModification`, `allowConversationAccess` and `allowModelRequest` under `plugins.entries.psyche-flow.hooks`. The last permission lets the plugin read and modify the final request. Grant it only to trusted code. It is outside plugin `config` and tools cannot enable it. See the [OpenClaw hook reference](https://docs.openclaw.ai/plugins/hooks/prompt-and-session).
+
+1. After admission, the prompt hook advances state once and contributes stable `<psyche-flow-rules>` to the host. Schedule and event text stays escaped inside the snapshot's `<data>` section.
+2. Before an embedded turn request leaves, the plugin looks up the snapshot by agent, session and run ID. It inserts `<psyche-flow>` only in a system field containing the complete rules. User messages, tools and stored conversations are untouched. Retries and tool calls reuse the frozen snapshot. Tool changes appear at the next prompt build.
+3. End of run and plugin disposal release snapshots. The cache holds up to 256 runs and entries become unusable after 30 minutes. Missing run IDs, unmatched rules, compaction, side questions and CLI runtimes skip dynamic injection. Start a fresh session when switching paths, changing tiers or upgrading. Previous history is preserved.
+
+Local integration testing covers OpenAI-compatible Chat Completions. Shape tests also cover `instructions`, system messages in `input`, string or text-block `system` fields and `systemInstruction.parts`. Providers or hosts that omit, change or split the rules may receive no snapshot. Dynamic content can affect provider prefix cache hits.
+
+Without `allowModelRequest` the legacy path still requires prompt modification and conversation access. On 2026.11.5 use `allowPromptInjection` and `allowConversationAccess`. The legacy path may accumulate updates on 2026.12.17.
+
 ### 1.1 Host fields
 
 | Field | Default | Meaning |

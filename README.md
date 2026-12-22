@@ -14,9 +14,9 @@ An [OpenClaw](https://docs.openclaw.ai) plugin giving an agent a **living inner 
 | Bridge (`src/bridge/**`) | circadian phase, repeat discounts, per-partner relations, support buffer | Translates `PsycheInput` to `CoreEvent[]`, split into elapsed rate intervals, runs one `step()`. |
 | Host / render | `AgentState` v4 = core + bridge runtime + schedule/events/overrides | Renders from the frozen `BridgeOutput` only. |
 
-Three orthogonal systems: **emotions** (8 independent intensities), **sleepiness** (`S` + circadian alerting), **friction** (independent output-cost scalar). The global schedule defaults to daily sleep 23:00–06:00 and three meals (07:30, 12:00, 18:00); sleep and mood drift follow elapsed intervals even across silent nights. The plugin returns the current state via `appendSystemContext` on each prompt build.
+Three orthogonal systems: **emotions** (8 independent intensities), **sleepiness** (`S` + circadian alerting), **friction** (independent output-cost scalar). The global schedule defaults to daily sleep 23:00–06:00 and three meals (07:30, 12:00, 18:00); sleep and mood drift follow elapsed intervals even across silent nights.
 
-**Long sessions.** In a local embedded test with OpenClaw 2026.12.17 and a mock OpenAI-compatible endpoint, the host kept the initial system prompt and sent subsequent changes as system prompt updates. With a changing state, three consecutive requests contained 1, 2 and 3 state blocks respectively. Updates tell the model to use the newer sections, but earlier blocks still occupy context.
+**Long sessions.** For embedded OpenClaw 2026.12.17, enable `allowModelRequest` to keep fixed rules in the system prompt and add current state only to outgoing requests. Start a fresh session after switching. Existing history is preserved.
 
 ## Boundaries
 
@@ -40,11 +40,13 @@ openclaw plugins install npm:openclaw-psyche-flow --accept-capabilities
 openclaw plugins enable psyche-flow
 openclaw config set plugins.entries.psyche-flow.hooks.allowPromptModification true
 openclaw config set plugins.entries.psyche-flow.hooks.allowConversationAccess true
+# Enable only if you trust this plugin to modify model requests
+openclaw config set plugins.entries.psyche-flow.hooks.allowModelRequest true
 openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --json
 openclaw plugins inspect psyche-flow --runtime --json   # loaded = success
 ```
 
-`whitelist` starts empty. For a strict agent list, leave `allSessions` off and set `trustHostSender` to `false`. From source, install the packed artifact (`--link .` fails at sidecar startup): `npm install && npm run build && npm pack`, then `openclaw plugins install npm-pack:./openclaw-psyche-flow-4.2.0.tgz --force --accept-capabilities`. Expect `status=loaded`, hooks `before_prompt_build` + `agent_end` (plus `after_tool_call` + `message_sent` when `hostSignalsEnabled` is on), and five tools. Other fields are optional — see the [detailed reference](docs/REFERENCE.md#1-configuration).
+`whitelist` starts empty. For a strict agent list, leave `allSessions` off and set `trustHostSender` to `false`. From source, install the packed artifact (`--link .` fails at sidecar startup): `npm install && npm run build && npm pack`, then `openclaw plugins install npm-pack:./openclaw-psyche-flow-4.2.0.tgz --force --accept-capabilities`. Expect `status=loaded`, and check `typedHooks` for `before_prompt_build`, `before_model_request` and `agent_end`. Other fields are optional — see the [detailed reference](docs/REFERENCE.md#1-configuration).
 
 ## Tools and commands
 
@@ -91,29 +93,16 @@ The window holds up to 64 transitions per agent, omits conversation text, and al
 
 ## Injected prompt
 
-All model-facing text lives in `src/messages.ts`; `src/injection.ts` renders the frozen snapshot in three tiers: **lean** (bare cue), **standard** (short rule), **max** (full guidance).
+In split mode, `before_prompt_build` gives the host fixed behavior rules, data boundaries and readout guidance. At send time, `before_model_request` adds the current snapshot to the matching system field. Both sections share the selected `lean`, `standard` or `max` character budget.
 
-```text
-<psyche-flow>
-<tier-specific trust guard>
-<data>
-It is <weekday> <HH:mm> (<timezone>). Activity: <activity>
-Today: <events>    Next: <schedule>     (omitted when empty)
-</data>
-Mood: <emotions furthest from baseline, ≤3, faint/moderate/marked/strong>
-Friction: <band>               (only ≥15)
-<energy line> <tier rule>
-<tier-specific behavior rule + temperament style hint>
-</psyche-flow>
-```
-
-Only the inner `<data>` wrapper is disowned; mood, friction and energy are the agent's own state. Mood selects by deviation from each emotion's own baseline, and over-tier budgets shrink data before dropping whole lines.
+Without the grant, the legacy path returns the combined block via `appendSystemContext`. OpenClaw 2026.12.17 can retain changes as prompt updates. On 2026.11.5 use `allowPromptInjection` and omit `allowModelRequest`. See [supported request formats and limitations](docs/REFERENCE.md#1-configuration).
 
 ## Verification
 
 ```bash
 npm run verify                        # build + all unit tests
 node scripts/register-smoke.mjs       # registered hooks and tools
+npm run test:host                     # three local turns, requires tar, no model key
 ```
 
 Tests check **internal consistency** only — pure transitions, bounded values, determinism, sanitizers, tool and manifest contracts — not external validity. Coefficients are engineering calibrations; cited literature anchors forms and directions, not parameter values for an AI. Treat the plugin as a **state simulator**, not a validated personality model or clinical instrument.
@@ -122,7 +111,7 @@ Tests check **internal consistency** only — pure transitions, bounded values, 
 | --- | --- |
 | No injection, no tools | Add the agent id to `whitelist` or set `allSessions: true` |
 | `Plugin entry is outside its captured source package` | Install the packed artifact, not `--link` |
-| Hooks not active | Grant `allowPromptModification` and `allowConversationAccess` |
+| Hooks not active | Check the three hook grants and `typedHooks`, then start a new session |
 | `psyche_config` rejects patch | Model patches use safe config keys; mood changes use `psyche_report(kind=affect)` |
 
 ## Acknowledgments
