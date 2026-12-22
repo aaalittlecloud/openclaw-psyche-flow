@@ -6,7 +6,7 @@
 科学模型是零依赖内核；桥接层是外部输入进入内核的唯一通道；渲染层只消费内核产出的冻结快照。
 宿主层不存在第二套数学。
 
-> **版本 4.0.0 · 状态结构 v4。** 情绪是 Russell 效价–唤醒平面上的八个独立 Plutchik 强度，采用双相衰减、双过程睡眠、心境漂移与 Big Five 人格。每次 `advance()` 调用只执行一次内核 `step()`，一轮对话可包含多次状态推进。
+> **版本 4.0.1 · 状态结构 v4。** 情绪是 Russell 效价–唤醒平面上的八个独立 Plutchik 强度，采用双相衰减、双过程睡眠、心境漂移与 Big Five 人格。每次 `advance()` 调用只执行一次内核 `step()`，一轮对话可包含多次状态推进。
 
 ---
 
@@ -49,7 +49,7 @@ openclaw plugins inspect psyche-flow --runtime --json   # loaded 表示成功
 
 ```bash
 npm install && npm run build && npm pack
-openclaw plugins install npm-pack:./openclaw-psyche-flow-4.0.0.tgz --force --accept-capabilities
+openclaw plugins install npm-pack:./openclaw-psyche-flow-4.0.1.tgz --force --accept-capabilities
 openclaw plugins enable psyche-flow
 ```
 
