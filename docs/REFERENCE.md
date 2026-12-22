@@ -23,6 +23,7 @@ the [main README](../README.md). [中文版](REFERENCE.zh-CN.md)
 | `loadEnabled` | `false` | Opt-in: enable stress reports in `psyche_report` and cumulative allostatic stress load. Global only; the model cannot change it. |
 | `traceEnabled` | `false` | Keep a local replay window for each agent. Only the administrator can enable it. |
 | `randomEventsEnabled` | `true` | Master switch for cron events |
+| `scheduleItems` | sleep 23:00–06:00 + 3 meals | Global daily routine; an explicit list replaces the defaults. |
 
 ### 1.2 Scientific core fields
 

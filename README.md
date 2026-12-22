@@ -150,6 +150,8 @@ parameters and relational dynamics. Keep them private. See [replay semantics](do
 | `psyche_config` | `action=query/set` — inspect or change safe settings; `scope=global` writes new-agent defaults. |
 | `psyche_state_reset` | Reset all dynamic state or one subsystem (`emotions`, `sleepiness`, `friction`, `schedule`, `events`, `config`, `relations`). |
 
+The global schedule defaults to daily sleep 23:00–06:00 and three meals (07:30, 12:00, 18:00); edit it with `psyche_schedule`, or set `scheduleItems: []` in the plugin config to disable.
+
 The mechanism guide — loop, tool roles, normal-looking values, hard boundaries, full persona id list — is
 a bundled skill (`skills/psyche-flow/SKILL.md`), loaded on demand rather than resident in every tool
 description. The one thing tools can never change is the whitelist.

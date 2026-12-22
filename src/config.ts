@@ -33,6 +33,26 @@ function systemTimezone(): string {
   try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch { return 'UTC'; }
 }
 
+/** Daily sleep (23:00–06:00, crossing midnight) and three meals, on all seven weekdays. */
+function defaultScheduleItems(): ScheduleItem[] {
+  const slots = [
+    { key: 'sleep', title: 'Sleep', start: '23:00', end: '06:00', kind: 'sleep' },
+    { key: 'breakfast', title: 'Breakfast', start: '07:30', end: '08:00', kind: 'meal' },
+    { key: 'lunch', title: 'Lunch', start: '12:00', end: '12:30', kind: 'meal' },
+    { key: 'dinner', title: 'Dinner', start: '18:00', end: '18:30', kind: 'meal' },
+  ] as const;
+  return Array.from({ length: 7 }, (_, i) => i + 1).flatMap((weekday) =>
+    slots.map((slot) => ({
+      id: `${slot.key}-${weekday}`,
+      title: slot.title,
+      weekday,
+      start: slot.start,
+      end: slot.end,
+      note: '',
+      kind: slot.kind,
+    })));
+}
+
 export const DEFAULTS = deepFreeze({
   allSessions: false,
   trustHostSender: true,
@@ -66,7 +86,7 @@ export const DEFAULTS = deepFreeze({
       exclusiveGroup: '', emotionDelta: { joy: 0.2, sadness: -0.2 }, sleepinessDelta: 0,
     },
   ] as RandomEvent[],
-  scheduleItems: [] as ScheduleItem[],
+  scheduleItems: defaultScheduleItems(),
 });
 
 export interface ResolvedConfig {
@@ -161,7 +181,9 @@ export function resolveConfig(raw: unknown): ResolvedConfig {
     hostSignalsEnabled: typeof r.hostSignalsEnabled === 'boolean' ? r.hostSignalsEnabled : DEFAULTS.hostSignalsEnabled,
     traceEnabled: r.traceEnabled === true,
     loadEnabled: typeof r.loadEnabled === 'boolean' ? r.loadEnabled : DEFAULTS.loadEnabled,
-    scheduleItems: sanitizeScheduleItems(r.scheduleItems),
+    scheduleItems: Array.isArray(r.scheduleItems)
+      ? sanitizeScheduleItems(r.scheduleItems)
+      : sanitizeScheduleItems(DEFAULTS.scheduleItems),
     randomEventsEnabled: typeof r.randomEventsEnabled === 'boolean' ? r.randomEventsEnabled : DEFAULTS.randomEventsEnabled,
     randomEvents,
     core,

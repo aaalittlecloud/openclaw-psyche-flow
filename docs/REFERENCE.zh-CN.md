@@ -23,6 +23,7 @@
 | `loadEnabled` | `false` | 可选：启用 `psyche_report` 中的压力上报与累积压力负荷。仅全局；模型无法修改。 |
 | `traceEnabled` | `false` | 为每个智能体保留本地回放记录。仅管理员可开启。 |
 | `randomEventsEnabled` | `true` | cron 事件总开关 |
+| `scheduleItems` | 睡眠 23:00–06:00 + 三餐 | 全局日常日程；显式指定列表即覆盖默认值。 |
 
 ### 1.2 科学内核字段
 

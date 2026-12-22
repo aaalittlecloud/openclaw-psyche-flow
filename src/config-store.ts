@@ -74,7 +74,11 @@ export function mergeTemplateConfig(
     ? Object.fromEntries(Object.entries(persisted).filter(([k]) => !modelKeys.includes(k)))
     : persisted ?? {};
   const merged: Record<string, unknown> = { ...base, ...pluginRaw };
-  if (!('scheduleItems' in merged) && persistedSchedule) merged.scheduleItems = persistedSchedule.items;
+  // An empty persisted schedule means "no custom schedule yet": fall back to
+  // the built-in daily defaults rather than suppressing them.
+  if (!('scheduleItems' in merged) && persistedSchedule?.items.length) {
+    merged.scheduleItems = persistedSchedule.items;
+  }
   return merged;
 }
 

@@ -6,6 +6,7 @@ import {
   TemplateStore, ScheduleStore,
 } from '../src/config-store.ts';
 import { resolveConfig } from '../src/config.ts';
+import { currentActivity } from '../src/schedule.ts';
 
 test('templateFromConfig writes a v3 template with all model fields', () => {
   const t = templateFromConfig(resolveConfig({ timezone: 'UTC', initialSleepiness: 20 }));
@@ -36,14 +37,39 @@ test('sanitizeTemplateState falls back to defaults for invalid fields', () => {
   assert.equal(sanitizeTemplateState(null), null);
 });
 
-test('mergeTemplateConfig: admin personality wins, persisted schedule fills missing field', () => {
+test('mergeTemplateConfig: admin personality wins, empty persisted schedule keeps defaults', () => {
   const persisted = { personality: 'steady', dynamics: { joy: { baseline: 0.9 } }, timezone: 'UTC' };
   const schedule = { version: 2, items: [] };
   const merged = mergeTemplateConfig({ personality: 'reactive' }, persisted, schedule);
   assert.equal(merged.personality, 'reactive');
   assert.equal(merged.dynamics, undefined, 'stale model groups are dropped');
   assert.equal(merged.timezone, 'UTC');
-  assert.deepEqual(merged.scheduleItems, []);
+  assert.equal(merged.scheduleItems, undefined, 'empty persisted schedule falls back to defaults');
+
+  const custom = { version: 2, items: [{ id: 'x', title: 'Work', start: '09:00', end: '10:00', weekday: 1, kind: 'work' }] };
+  assert.equal(mergeTemplateConfig({}, persisted, custom).scheduleItems, custom.items,
+    'non-empty persisted schedule still wins');
+});
+
+test('default schedule covers sleep 23:00–06:00 and three meals every weekday', () => {
+  const cfg = resolveConfig({ timezone: 'UTC' });
+  const items = cfg.scheduleItems;
+  assert.equal(items.length, 28, '7 weekdays × 4 slots');
+  assert.equal(items.filter((i) => i.kind === 'sleep').length, 7);
+  assert.equal(items.filter((i) => i.kind === 'meal').length, 21);
+  for (const item of items) {
+    assert.match(item.id, /^(sleep|breakfast|lunch|dinner)-[1-7]$/);
+  }
+  const at = (iso) => currentActivity(items, Date.parse(iso), 'UTC');
+  assert.equal(at('2026-12-22T23:30:00Z').item?.kind, 'sleep', 'asleep after 23:00');
+  assert.equal(at('2026-12-23T02:00:00Z').item?.kind, 'sleep', 'still asleep after midnight');
+  assert.equal(at('2026-12-23T06:00:00Z').kind, 'free', 'awake at 06:00');
+  assert.equal(at('2026-12-23T07:45:00Z').item?.title, 'Breakfast');
+  assert.equal(at('2026-12-23T12:10:00Z').item?.title, 'Lunch');
+  assert.equal(at('2026-12-23T18:10:00Z').item?.title, 'Dinner');
+
+  const explicit = resolveConfig({ timezone: 'UTC', scheduleItems: [] });
+  assert.deepEqual(explicit.scheduleItems, [], 'explicit empty schedule disables defaults');
 });
 
 test('template and schedule stores serialize writes; flush waits for the tail', async () => {

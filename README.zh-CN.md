@@ -123,6 +123,8 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 | `psyche_config` | `action=query/set` — 查看/修改安全配置，`scope=global` 写新智能体默认值。 |
 | `psyche_state_reset` | 重置全部动态状态或单个子系统（`emotions`、`sleepiness`、`friction`、`schedule`、`events`、`config`、`relations`）。 |
 
+全局日程默认包含每日睡眠 23:00–次日 06:00 与三餐（07:30、12:00、18:00），可用 `psyche_schedule` 修改；在插件配置中显式设 `scheduleItems: []` 可关闭默认。
+
 机制说明——循环、工具职责、看似异常但合法的值、硬边界、完整人格 id 列表——是插件自带的 skill（`skills/psyche-flow/SKILL.md`），按需读取而非常驻于每个工具描述。工具唯一无法修改的是白名单。
 
 ---
