@@ -40,37 +40,22 @@ clawhub-scan-*/
 clawhub-scan-*.zip
 reports/
 
-# local simulation / showcase, not part of the plugin source
+# local exploration instruments and their outputs (not part of the plugin source)
 showcase/
 showcase.html
+prompt-explorer.html
+persona-compare.html
+persona-compare-data.json
 scripts/simulate-3days.mjs
-scripts/validate-behavior.mjs
-scripts/validate-direct.mts
+scripts/validate-*
+scripts/compare-personas.mts
 scripts/capture-context.mjs
+scripts/build-persona-page.py
 captured-openclaw-request.jsonl
-openclaw-runtime-context.txt
-openclaw-workspace-context.txt
-openclaw-system-prompt.txt
-openclaw-runtime-message.txt
+openclaw-*.txt
 openclaw-tools.json
 ab-*.jsonl
 direct-*.jsonl
+direct-*.txt
 diag-*.jsonl
 diag-*.txt
-direct-*.txt
-
-prompt-explorer.html
-
-scripts/compare-personas.mts
-persona-compare-data.json
-persona-compare.html
-scripts/build-persona-page.py
-
-# persona blind experiment (local instrument)
-scripts/validate-persona-blind.mts
-scripts/validate-persona-long.mts
-diag-persona-long.jsonl
-scripts/validate-mood-rule.mts
-diag-mood-rule.jsonl
-scripts/validate-dynamic-trait.mts
-diag-dynamic-trait.jsonl
