@@ -41,6 +41,25 @@ function fixture(over = {}) {
 
 const run = (tool, params = {}) => tool.execute('call-1', params);
 
+test('all tool writes convert async failures to structured errors', async () => {
+  const f = fixture({ loadEnabled: true });
+  f.store.withAgentLock = async () => { throw new Error('write unavailable'); };
+  for (const [name, params] of [
+    ['psyche_schedule', { action: 'add', entries: [{ title: 'Rest', weekday: 1, start: '22:00', end: '23:00', kind: 'rest' }] }],
+    ['psyche_event', { action: 'add', entries: [{ name: 'Test', text: 'x', cron: '0 12 * * *' }] }],
+    ['psyche_config', { action: 'set', patch: { personality: 'reactive' } }],
+    ['psyche_state_reset', { scope: 'emotions' }],
+    ['psyche_report', { kind: 'affect', deltas: { joy: 0.3 } }],
+    ['psyche_report', { kind: 'stress', level: 0.5 }],
+    ['psyche_report', { kind: 'regulation', strategy: 'suppression' }],
+    ['psyche_report', { kind: 'relation', action: 'define', partnerId: 'alice' }],
+  ]) {
+    const result = await runTool(f, name, params);
+    assert.equal(result.details.ok, false, name);
+    assert.match(result.content[0].text, /write unavailable/, name);
+  }
+});
+
 function runTool(f, name, params) {
   return run(f.byName(name), params);
 }
@@ -86,7 +105,6 @@ test('affect report applies mood deltas through the facade and auto-eases the op
   const f = fixture();
   const before = await f.store.get('main');
   assert.equal(before.version, 4);
-  // Snapshot values: the store reuses the cached object, so capture scalars first.
   const joyBefore = before.core.logits.joy;
   const sadnessBefore = before.core.logits.sadness;
   const result = await runTool(f, 'psyche_report', { kind: 'affect', deltas: { joy: 1 } });

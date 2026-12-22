@@ -185,7 +185,7 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
           const idNote = result.ids.length > 0 ? `; ids: ${result.ids.join(', ')}` : '';
           return ok(`Wrote the global schedule: ${result.changed} changed${idNote}${result.errors.length > 0 ? `; ${result.errors.join('; ')}` : ''}`);
         }
-        return store.mutate(agentId, (s) => {
+        return await store.mutate(agentId, (s) => {
           const tz = resolveForAgent(cfg, s.overrides).timezone;
           const v = validateScheduleEntries(entries, action, tz);
           if (v.error) return fail(v.error);
@@ -245,7 +245,7 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
         if (action !== 'add' && action !== 'update' && action !== 'remove') return fail('action must be "query", "add", "update" or "remove". Example: { action: "add", entries: [{ name, text, cron, probability }] }. No change was made.');
         const { entries, error } = parseEntryList(params);
         if (error) return fail(error);
-        return store.mutate(agentId, (agent) => {
+        return await store.mutate(agentId, (agent) => {
           const problems: string[] = [];
           const cleaned: Array<Partial<RandomEvent>> = [];
           for (const raw of entries) {
@@ -395,7 +395,7 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
           return ok(`Updated global defaults: ${updated.join(', ') || '(none)'}${skippedNote}${ignoredNote}`);
         }
 
-        return store.mutate(agentId, (st) => {
+        return await store.mutate(agentId, (st) => {
           const o: AgentOverrides = { ...st.overrides };
           if ('personality' in filtered) o.personality = filtered.personality;
           if ('timezone' in filtered) o.timezone = String(filtered.timezone).trim();
@@ -432,7 +432,7 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
         const agentId = authorizedAgentId();
         if (!agentId) return fail(NOT_WHITELISTED);
         const scope = ['all', 'emotions', 'sleepiness', 'irritation', 'schedule', 'events', 'config'].includes(String(params.scope)) ? String(params.scope) : 'all';
-        return store.withAgentLock(agentId, async () => {
+        return await store.withAgentLock(agentId, async () => {
           const st = await store.get(agentId);
           const fresh = defaultAgentState(agentId, cfg);
           if (scope === 'all') { await store.set(agentId, fresh); return ok("Reset this agent's full state to template initial values."); }
@@ -491,8 +491,8 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
       ]);
       st.core = outcome.state.core;
       st.bridge = outcome.state.bridge;
-      diagnostics?.noteStressDose(agentId, clean, 'self', now);
       await store.set(agentId, st);
+      diagnostics?.noteStressDose(agentId, clean, 'self', now);
       const load = Math.round(Math.max(0, Math.min(1, Number(outcome.state.bridge?.load) || 0)) * 100) / 100;
       return ok(`Recorded a stressor at level ${clean}; cumulative load is now ${load}. This shifts negative baselines slightly over the next days, not this turn's mood.`);
     });
@@ -612,10 +612,10 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
         const agentId = authorizedAgentId();
         if (!agentId) return fail(NOT_WHITELISTED);
         const kind = String(params.kind ?? '');
-        if (kind === 'affect') return reportAffect(agentId, params);
-        if (kind === 'stress') return reportStress(agentId, params);
-        if (kind === 'regulation') return reportRegulation(agentId, params);
-        if (kind === 'relation') return reportRelation(agentId, params);
+        if (kind === 'affect') return await reportAffect(agentId, params);
+        if (kind === 'stress') return await reportStress(agentId, params);
+        if (kind === 'regulation') return await reportRegulation(agentId, params);
+        if (kind === 'relation') return await reportRelation(agentId, params);
         return fail('kind must be "affect", "stress", "regulation" or "relation". Example: { kind: "affect", deltas: { joy: 0.3 } }. No change was made.');
       } catch (error) {
         return fail(`Report failed: ${errText(error)}`);

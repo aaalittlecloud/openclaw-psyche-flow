@@ -126,3 +126,61 @@ test('mutate serializes concurrent read-modify-write operations', async () => {
   await store.flush('main', 500);
   assert.equal((await store.get('main')).core.S, 3);
 });
+
+test('slow persistence stays serialized after flush times out and keeps the newest pending state', async () => {
+  const backend = memoryBackend();
+  const gate = Promise.withResolvers();
+  const started = [];
+  backend.register = async (key, value) => {
+    started.push(value.core.S);
+    if (value.core.S === 1) await gate.promise;
+    backend.data.set(key, value);
+  };
+  const store = new AgentStateStore(backend, undefined, 5);
+  const put = (S) => {
+    const state = defaultAgentState('main');
+    state.core.S = S;
+    return store.set('main', state);
+  };
+  await put(1);
+  await put(2);
+  await store.flush('main', 30);
+  await put(3);
+  await store.flush('main', 30);
+  gate.resolve();
+  await store.flushAll(500);
+  assert.deepEqual(started, [1, 3]);
+  assert.equal(backend.data.get('agent:main').core.S, 3);
+});
+
+test('a failed edit cannot leak into cache or a previous write', async () => {
+  const backend = memoryBackend();
+  const store = new AgentStateStore(backend);
+  await store.commit('main', defaultAgentState('main'));
+  const fail = (state) => {
+    state.core.S = 99;
+    state.bridge.load = 1;
+    throw new Error('edit failed');
+  };
+  await assert.rejects(store.mutate('main', fail), /edit failed/);
+  await assert.rejects(store.commitWithRun('main', 'retry', fail), /edit failed/);
+  for (const state of [await store.get('main'), backend.data.get('agent:main')]) {
+    assert.equal(state.core.S, 0);
+    assert.equal(state.bridge.load, 0);
+    assert.deepEqual(state.recentRuns, []);
+  }
+});
+
+test('a read started before a write cannot put an old record back in the cache', async () => {
+  const backend = memoryBackend();
+  const lookup = Promise.withResolvers();
+  backend.lookup = () => lookup.promise;
+  const store = new AgentStateStore(backend);
+  const reading = store.get('main');
+  const next = defaultAgentState('main');
+  next.core.S = 33;
+  await store.set('main', next);
+  lookup.resolve(undefined);
+  assert.equal((await reading).core.S, 33);
+  assert.equal((await store.get('main')).core.S, 33);
+});

@@ -243,8 +243,10 @@ computed by the host from output counts; the core never sees text/voice/sticker/
 ## 5. Persistence
 
 `AgentState` v4 lives at `agent:<agentId>` in the host's keyed store. Writes are cached, coalesced and
-serialized per agent; `agent_end` waits for the final write. Run ids are claimed atomically. Stored
-records are normalized at load. Bridge runtime v4 stores phase (offset + decay anchor), repeat counts,
+serialized per agent. `agent_end` waits up to 1.5 seconds. If the backend takes longer, the newest
+pending snapshot waits behind that write while other agents continue independently. A run id and
+its output costs enter the cache together. Deduplication across restarts depends on the write
+succeeding. Records are normalized at load. Bridge runtime v4 stores phase (offset + decay anchor), repeat counts,
 support availability and per-partner relations so all gates survive restarts.
 
 ---

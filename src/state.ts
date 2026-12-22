@@ -40,7 +40,7 @@ function sanitizeOverrides(raw: unknown): AgentOverrides {
   // Model overrides are validated by the core at resolve time; keep only plain shapes here.
   for (const key of ['personality', 'dynamics', 'affect', 'sleep', 'friction'] as const) {
     if (r[key] !== undefined && r[key] !== null && typeof r[key] === 'object' && !Array.isArray(r[key])) {
-      (o as Record<string, unknown>)[key] = r[key];
+      (o as Record<string, unknown>)[key] = structuredClone(r[key]);
     } else if (key === 'personality' && typeof r[key] === 'string') {
       o.personality = r[key];
     }

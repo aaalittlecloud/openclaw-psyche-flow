@@ -6,7 +6,7 @@
  */
 import { resolveConfig, type ResolvedConfig } from './config.js';
 import { sanitizeScheduleItems, type ScheduleItem } from './schedule.js';
-import type { KeyedStoreBackend } from './state-store.js';
+import { waitForWrites, type KeyedStoreBackend } from './state-store.js';
 import { noopLog, type Logger } from './log.js';
 
 export type TemplateState = Record<string, unknown>;
@@ -92,7 +92,7 @@ function serializedWriter<T>(
       return run;
     },
     async flush(timeoutMs = 1500): Promise<void> {
-      await Promise.race([tail, new Promise<void>((resolve) => setTimeout(resolve, timeoutMs))]);
+      await waitForWrites(tail, timeoutMs);
     },
   };
 }
