@@ -6,15 +6,15 @@ import {
 } from "./src/config-store.js";
 import { authorizeInjection, authorizeTool, type AgentContextLike } from "./src/whitelist.js";
 import { applyTurn } from "./src/turn.js";
-import { extractOutputs } from "./src/adapters/outputs.js";
+import { extractTurnOutputs } from "./src/adapters/outputs.js";
 import {
-  hostSignalInputs, isSignalFresh, markSignal, signalDose,
+  hostSignalInputs, partitionSignals, signalDose,
   type HostSignalFact,
 } from "./src/host-signals.js";
 import { renderInjection } from "./src/injection.js";
 import { createDiagnostics } from "./src/diagnostics.js";
 import { INJECTION_LIMITS } from "./src/config.js";
-import { createTools } from "./src/tools.js";
+import { createTools, TOOL_NAMES } from "./src/tools.js";
 import { createPsycheCommand } from "./src/commands.js";
 import { createLog } from "./src/log.js";
 import type { AgentState } from "./src/types.js";
@@ -24,11 +24,12 @@ const errText = (error: unknown): string =>
 
 const SHUTDOWN_FLUSH_MS = 8000;
 const PROMPT_FLUSH_MS = 250;
+const OWN_TOOLS = new Set<string>(Object.values(TOOL_NAMES));
 
 export default definePluginEntry({
   id: "psyche-flow",
   name: "PsycheFlow",
-  description: "Living inner state for OpenClaw agents: Plutchik emotions, two-process sleepiness, friction, a schedule, cron events and partner-specific relational style, injected each turn and driven by eight model tools.",
+  description: "Living inner state for OpenClaw agents: Plutchik emotions, two-process sleepiness, friction, a schedule, cron events and partner-specific relational style, injected each turn and driven by five model tools.",
   register(api) {
     const log = createLog(api.logger);
     try {
@@ -90,12 +91,13 @@ export default definePluginEntry({
       // Opt-in producer hooks: buffer STRUCTURAL outcome facts only. No message
       // text, tool params or results are read. These never write state directly.
       api.on("after_tool_call", async (event, ctx) => {
-        if (!config.hostSignalsEnabled) return;
+        // Reporting a feeling or inspecting settings is not an external outcome.
+        if (!config.hostSignalsEnabled || OWN_TOOLS.has(event.toolName)) return;
         const decision = authorizeTool(ctx as AgentContextLike, config);
         if (!decision.allowed || !decision.agentId) return;
         const failed = typeof event.error === 'string' && event.error.trim() !== '';
-        const id = typeof ctx.toolCallId === 'string' && ctx.toolCallId !== ''
-          ? `tool:${ctx.toolCallId}` : '';
+        const callId = ctx.toolCallId || event.toolCallId;
+        const id = typeof callId === 'string' && callId !== '' ? `tool:${callId}` : '';
         enqueueSignal(decision.agentId, {
           kind: failed ? 'toolFailure' : 'toolSuccess', id, at: Date.now(),
         });
@@ -133,37 +135,32 @@ export default definePluginEntry({
         log.debug(`before_prompt_build: admitted via ${decision.reason}`);
 
         try {
-          const now = Date.now();
-          const view = await store.withAgentLock(key, async () => {
+          const { view, now } = await store.withAgentLock(key, async () => {
             const base = await store.get(key);
+            const now = Date.now();
             // Consume the opt-in host-outcome queue: dedupe → translate → inputs.
             // These join the SAME batch as cron events, so there is still only
             // one facade step and no parallel mutation path.
             const queued = pendingSignals.get(key) ?? [];
-            pendingSignals.delete(key);
             const seen = seenSignals.get(key) ?? {};
-            const fresh = queued.filter((f) => isSignalFresh(seen, f.id, now));
-            diagnostics.noteConsumed(key, fresh.length, queued.length - fresh.length);
+            const { fresh, deduped, nextSeen } = partitionSignals(seen, queued, now);
+            const hostInputs = hostSignalInputs(fresh, now);
+            const outcome = applyTurn(base, config, now, hostInputs, { roll: true });
+            pendingSignals.delete(key);
+            await store.set(key, outcome.state);
+            if (queued.length > 0) seenSignals.set(key, nextSeen);
+            diagnostics.noteConsumed(key, fresh.length, deduped.length);
             // Audit trail: kind + mapped dose + outcome only, no ids or text.
             for (const f of fresh) {
               diagnostics.noteSignalOutcome(key, f.kind, signalDose(f), 'consumed', now);
             }
-            for (const f of queued) {
-              if (!fresh.includes(f)) diagnostics.noteSignalOutcome(key, f.kind, signalDose(f), 'deduped', now);
+            for (const f of deduped) {
+              diagnostics.noteSignalOutcome(key, f.kind, signalDose(f), 'deduped', now);
             }
-            let nextSeen = seen;
-            for (const f of fresh) if (f.id) nextSeen = markSignal(nextSeen, f.id, now);
-            if (fresh.length > 0) seenSignals.set(key, nextSeen);
-            const hostInputs = hostSignalInputs(fresh, now);
-
-            // One host-side chain: event roll → input translation → facade step
-            // → next state. Nothing here writes core or event bookkeeping on its own.
-            const outcome = applyTurn(base, config, now, hostInputs, { roll: true });
-            await store.set(key, outcome.state);
             // Event consumption is not recomputable from clocks; give the
             // write a short bounded chance to settle before returning.
             await store.flush(key, PROMPT_FLUSH_MS);
-            return outcome;
+            return { view: outcome, now };
           });
 
           const dynamic = renderInjection(
@@ -198,12 +195,11 @@ export default definePluginEntry({
         log.debug(`agent_end: admitted via ${decision.reason}`);
 
         const runId = event.runId ?? ctx.runId;
-        const outputs = extractOutputs(event.messages);
+        const outputs = extractTurnOutputs(event.messages);
         if (outputs.textLength + outputs.voiceChars + outputs.stickerCount + outputs.mediaCount <= 0) return;
 
         try {
-          const now = Date.now();
-          const recorded = await store.commitWithRun(key, runId, (base) => applyTurn(base, config, now, [{
+          const recorded = await store.commitWithRun(key, runId, (base) => applyTurn(base, config, Date.now(), [{
             kind: 'output', runId: String(runId ?? ''),
             text: outputs.textLength, voice: outputs.voiceChars,
             sticker: outputs.stickerCount, media: outputs.mediaCount,

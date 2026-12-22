@@ -80,6 +80,13 @@ test('dedupe ledger is bounded and prunes stale ids', () => {
   assert.equal(Object.prototype.hasOwnProperty.call(seen, '__proto__'), false);
 });
 
+test('the newest id wins when a full dedupe ledger has equal timestamps', () => {
+  let seen = {};
+  for (let i = 0; i <= MAX_SEEN_SIGNALS; i++) seen = markSignal(seen, 'tool:' + i, NOW);
+  assert.equal(isSignalFresh(seen, 'tool:0', NOW), true);
+  assert.equal(isSignalFresh(seen, 'tool:' + MAX_SEEN_SIGNALS, NOW), false);
+});
+
 test('host signals flow through applyTurn into the single state transition', () => {
   const cfg = resolveConfig({ personality: 'reactive', hostSignalsEnabled: true, whitelist: ['main'] });
   const base = defaultAgentState('main', cfg);

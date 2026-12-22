@@ -105,6 +105,19 @@ export const genericAdapter: OutputAdapter = {
 /** Built-in registry, most specific first. */
 export const DEFAULT_ADAPTERS: readonly OutputAdapter[] = Object.freeze([openClawAdapter, genericAdapter]);
 
+/**
+ * agent_end can include conversation history. Match OpenClaw's turn boundary
+ * while retaining all assistant iterations around tool calls. A host that
+ * supplies only the output batch has no user envelope to trim.
+ */
+export function extractTurnOutputs(messages: unknown): OutputCounts {
+  if (!Array.isArray(messages)) return zero();
+  for (let i = messages.length - 1; i >= 0; i--) {
+    if (messages[i]?.role === 'user') return extractOutputs(messages.slice(i + 1));
+  }
+  return extractOutputs(messages);
+}
+
 /** Extract normalized counts from a host message list. Never throws. */
 export function extractOutputs(messages: unknown, adapters: readonly OutputAdapter[] = DEFAULT_ADAPTERS): OutputCounts {
   const total = zero();

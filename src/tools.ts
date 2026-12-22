@@ -27,6 +27,13 @@ import type { AgentStateStore } from './state-store.js';
 import { authorizeTool, type AgentContextLike } from './whitelist.js';
 
 const MAX_TOOL_ENTRIES = 50;
+export const TOOL_NAMES = {
+  schedule: 'psyche_schedule',
+  event: 'psyche_event',
+  config: 'psyche_config',
+  reset: 'psyche_state_reset',
+  report: 'psyche_report',
+} as const;
 const NOT_WHITELISTED =
   'You are not on the psyche-flow whitelist. Ask the admin to add you to the whitelist in openclaw.json, or remove the psyche-flow tools from your tool allowlist.';
 
@@ -118,7 +125,7 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
 
   /* ---------------------------- psyche_schedule */
   const scheduleSet: AnyTool = {
-    name: 'psyche_schedule',
+    name: TOOL_NAMES.schedule,
     description: TOOL_DESCRIPTIONS.scheduleSet,
     parameters: {
       type: 'object',
@@ -202,7 +209,7 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
 
   /* ---------------------------- psyche_event */
   const eventSet: AnyTool = {
-    name: 'psyche_event',
+    name: TOOL_NAMES.event,
     description: TOOL_DESCRIPTIONS.eventSet,
     parameters: {
       type: 'object',
@@ -347,7 +354,7 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
   }
 
   const configSet: AnyTool = {
-    name: 'psyche_config',
+    name: TOOL_NAMES.config,
     description: TOOL_DESCRIPTIONS.configSet,
     parameters: {
       type: 'object',
@@ -419,7 +426,7 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
 
   /* ---------------------------- psyche_state_reset */
   const stateReset: AnyTool = {
-    name: 'psyche_state_reset',
+    name: TOOL_NAMES.reset,
     description: TOOL_DESCRIPTIONS.stateReset,
     parameters: {
       type: 'object',
@@ -585,7 +592,7 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
 
   /* ---------------------------- psyche_report: one entry for all self-reports */
   const report: AnyTool = {
-    name: 'psyche_report',
+    name: TOOL_NAMES.report,
     description: TOOL_DESCRIPTIONS.report,
     parameters: {
       type: 'object',

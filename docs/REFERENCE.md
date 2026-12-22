@@ -181,8 +181,15 @@ linguistic style matching is deliberately absent (Niederhoffer & Pennebaker 2002
 | `regulation` | `reappraisal`/`suppression`, `strength` | Gate this turn's impulses or relax formed stress / expression only. |
 | `relationDefine`/`Event`/`Select`/`Remove` | `partnerId`, model, orientation, event | Per-partner state; yields only legal pulses. |
 
-There is deliberately **no text→emotion inference** — a product boundary, not an empirical claim.
-Mood changes are reported explicitly or supplied by cron events.
+Each call to `applyTurn()` runs one `step()`. A conversation turn can contain several calls.
+Prompt construction batches cron events and optional host signals. Each state-changing report
+applies immediately. At `agent_end`, output costs cover assistant messages after the last user
+message, including replies around tool calls. With no user envelope, the entire batch counts.
+
+With `hostSignalsEnabled`, tool and delivery outcomes contribute structural signals. PsycheFlow's
+own tools are excluded. The first occurrence of a tool call or message id wins within and across
+prompt builds (up to 128 ids per agent for six hours, in memory). Outcomes without ids count
+individually. Message text is never used to infer emotion.
 
 `adapt()` applies four gates: **normalization** (clean deltas, ≤3 keys, explicit self-report only);
 **repeat de-duplication** (same emotion within 2 h discounted by ρ^(n−1), ρ=.6; varied turns exempt —

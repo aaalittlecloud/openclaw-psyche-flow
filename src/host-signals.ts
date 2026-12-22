@@ -101,21 +101,40 @@ export function isSignalFresh(
   return !(Number.isFinite(t) && Number.isFinite(now) && now - t < SIGNAL_DEDUPE_MS);
 }
 
-/** Record a dedupe id, returning a new bounded ledger with stale entries pruned. */
+/** Prune and bound once per batch. Stable sorting preserves FIFO on ties. */
+function pruneSignals(seen: Record<string, number>, now: number): Record<string, number> {
+  const entries = Object.entries(seen).filter(([key, t]) =>
+    key !== '' && key !== '__proto__' && key !== 'constructor' && key !== 'prototype'
+    && Number.isFinite(t) && Number.isFinite(now) && now - t < SIGNAL_DEDUPE_MS);
+  entries.sort((a, b) => a[1] - b[1]);
+  return Object.fromEntries(entries.slice(-MAX_SEEN_SIGNALS));
+}
+
+/** Count the first occurrence only, even when a retry arrives before the next prompt. */
+export function partitionSignals(
+  seen: Readonly<Record<string, number>>,
+  queued: readonly HostSignalFact[],
+  now: number,
+) {
+  const fresh: HostSignalFact[] = [];
+  const deduped: HostSignalFact[] = [];
+  const next = { ...seen };
+  for (const fact of queued) {
+    if (!isSignalFresh(next, fact.id, now)) {
+      deduped.push(fact);
+      continue;
+    }
+    fresh.push(fact);
+    if (fact.id) next[fact.id] = now;
+  }
+  return { fresh, deduped, nextSeen: pruneSignals(next, now) };
+}
+
+/** Record a single id using the same retention rules as a prompt batch. */
 export function markSignal(
   seen: Readonly<Record<string, number>>,
   id: string,
   now: number,
 ): Record<string, number> {
-  const next: Record<string, number> = {};
-  for (const [k, v] of Object.entries(seen ?? {})) {
-    if (k === '' || k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
-    const t = Number(v);
-    if (Number.isFinite(t) && Number.isFinite(now) && now - t < SIGNAL_DEDUPE_MS) next[k] = t;
-  }
-  if (id) next[id] = now;
-  const keys = Object.keys(next).sort((a, b) => next[b] - next[a]);
-  const bounded: Record<string, number> = {};
-  for (const k of keys.slice(0, MAX_SEEN_SIGNALS)) bounded[k] = next[k];
-  return bounded;
+  return pruneSignals({ ...seen, [id]: now }, now);
 }
