@@ -147,7 +147,7 @@ parameters and relational dynamics. Keep them private. See [replay semantics](do
 | `psyche_schedule` | `action=query/add/update/remove` — weekly or one-off schedule with an observable activity `kind`. |
 | `psyche_event` | `action=query/add/update/remove` — cron events that fire at most once per matching minute. |
 | `psyche_config` | `action=query/set` — inspect or change safe settings; `scope=global` writes new-agent defaults. |
-| `psyche_state_reset` | Reset all dynamic state or one subsystem. |
+| `psyche_state_reset` | Reset all dynamic state or one subsystem (`emotions`, `sleepiness`, `friction`, `schedule`, `events`, `config`, `relations`). |
 
 The mechanism guide — loop, tool roles, normal-looking values, hard boundaries, full persona id list — is
 a bundled skill (`skills/psyche-flow/SKILL.md`), loaded on demand rather than resident in every tool

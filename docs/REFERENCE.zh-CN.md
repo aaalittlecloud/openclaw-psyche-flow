@@ -137,7 +137,7 @@
 ### 状态与配置名称
 
 - v4 存档中的 `habituation` 记录各输入来源、各情绪的重复报告历史。工具分别返回提交的增量和内核接受的脉冲数。轮环耦合可能同时改变其他情绪。
-- `psyche_state_reset` 用 `friction` 重置输出成本，旧名称 `irritation` 仍然有效。情绪重置同时清除重复历史并重启心境漂移时钟。局部核心重置及 `/psyche mood reset` 沿用当前智能体的有效参数。全量重置还会清除关系和覆盖配置。
+- `psyche_state_reset` 用 `friction` 重置输出成本，旧名称 `irritation` 仍然有效。情绪重置同时清除重复历史并重启心境漂移时钟。局部核心重置及 `/psyche mood reset` 沿用当前智能体的有效参数。`relations` 清空所有对象与当前对象，不动核心状态、日程、事件与覆盖配置；只删单个对象用 `psyche_report(kind=relation, action=remove)`。全量重置还会清除关系和覆盖配置。
 - `initialSleepiness` 决定初始睡眠压力 S，受睡眠上下限约束。显示困倦还包含昼夜觉醒与即时警觉效应。日程中光照、运动、进餐和社交的 `intensity` 同时缩放相位变化与适用的即时警觉效应。零强度不消耗触发机会。旧版 trace-2 活动计划缺少 `cueIntensity` 时仍按原满强度回放。
 - `psyche_config` 按参数合并局部更新，包括每种情绪的动态参数。更换全局人格时重新推导默认参数。自定义向量可以有显示名，不继承上一个预设的 ID。
 

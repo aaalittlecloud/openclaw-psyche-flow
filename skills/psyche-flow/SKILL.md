@@ -31,7 +31,7 @@ PsycheFlow gives you a persistent inner state that changes slowly across turns. 
 - `psyche_schedule`: `action=query/add/update/remove`; your routine. An activity kind changes how fast sleep pressure builds; meal/social/exercise/light at their start also cue the body clock.
 - `psyche_event`: `action=query/add/update/remove`; cron events that fire at most once per matching minute.
 - `psyche_config`: `action=query/set`; inspect or change safe settings. The whitelist is editable only by the admin in `openclaw.json`.
-- `psyche_state_reset` resets one scope (`emotions`, `sleepiness`, `friction`, `schedule`, `events`, `config`) or the entire agent (`all`, the default). Use an explicit scope. The older `irritation` name still maps to `friction`.
+- `psyche_state_reset` resets one scope (`emotions`, `sleepiness`, `friction`, `schedule`, `events`, `config`, `relations`) or the entire agent (`all`, the default). Use an explicit scope. `relations` clears all partners and the active partner; to remove one partner use `psyche_report(kind=relation, action=remove)`. The older `irritation` name still maps to `friction`.
 
 ## Normal values
 

@@ -455,3 +455,26 @@ test('psyche_state_reset scopes work and never mutate unrelated fields', async (
   assert.equal(all.details.ok, true);
   assert.equal((await f.store.get('main')).core.S, 10);
 });
+
+test('psyche_state_reset relations clears partners without touching other state', async () => {
+  const f = fixture();
+  const defined = await runTool(f, 'psyche_report', {
+    kind: 'relation', action: 'define', partnerId: 'P01', label: 'friend',
+  });
+  assert.equal(defined.details.ok, true);
+  const st = await f.store.get('main');
+  assert.equal(Object.keys(st.bridge.relations).length, 1);
+  st.core.S = 60;
+  st.core.friction = 20;
+  st.overrides = { ...st.overrides, dynamics: { fear: { baseline: 0.22, halfLifeHours: 9 } } };
+  await f.store.set('main', st);
+  const res = await runTool(f, 'psyche_state_reset', { scope: 'relations' });
+  assert.equal(res.details.ok, true);
+  assert.match(res.content[0].text, /relations/);
+  const after = await f.store.get('main');
+  assert.deepEqual(after.bridge.relations, {});
+  assert.equal(after.bridge.activePartnerId, null);
+  assert.equal(after.core.S, 60);
+  assert.equal(after.core.friction, 20);
+  assert.deepEqual(after.overrides.dynamics.fear, { baseline: 0.22, halfLifeHours: 9 });
+});

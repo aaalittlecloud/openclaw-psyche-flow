@@ -208,7 +208,10 @@ and the count of accepted impulses separately. Coupling can change additional em
 
 - `psyche_state_reset` accepts `friction` for output cost. The legacy alias `irritation` still works.
   Resetting emotions clears repeat history and restarts mood drift. Partial core resets and
-  `/psyche mood reset` use effective agent settings. Only the full reset also clears relationships and overrides.
+  `/psyche mood reset` use effective agent settings. `relations` clears all partners and the
+  active partner without touching core state, schedule, events or overrides; to remove one
+  partner use `psyche_report(kind=relation, action=remove)`. Only the full reset also clears
+  relationships and overrides.
 - `initialSleepiness` sets initial pressure S within the configured bounds. The displayed value also
   includes circadian alerting and cue effects. For light, exercise, meals and social cues, schedule
   `intensity` scales the phase shift and any immediate alerting effect. Zero consumes no cue.

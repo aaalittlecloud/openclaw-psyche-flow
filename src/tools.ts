@@ -414,7 +414,7 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
   };
 
   /* ---------------------------- psyche_state_reset */
-  const resetScopes = ['all', 'emotions', 'sleepiness', 'friction', 'irritation', 'schedule', 'events', 'config'];
+  const resetScopes = ['all', 'emotions', 'sleepiness', 'friction', 'irritation', 'schedule', 'events', 'config', 'relations'];
   const stateReset: AnyTool = {
     name: TOOL_NAMES.reset,
     description: TOOL_DESCRIPTIONS.stateReset,
@@ -445,8 +445,9 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
           else if (scope === 'schedule') st.scheduleItems = [];
           else if (scope === 'events') { st.activeEffects = []; st.eventLastHit = {}; st.eventLastMinute = {}; }
           else if (scope === 'config') st.overrides = {};
+          else if (scope === 'relations') st.bridge = { ...st.bridge, relations: {}, activePartnerId: null };
           await store.set(agentId, st);
-          if (resetDynamics) {
+          if (resetDynamics || scope === 'relations') {
             deps.traces?.clear(agentId);
           }
           return ok(`Reset this agent's ${scope}.`);

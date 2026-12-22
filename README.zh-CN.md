@@ -121,7 +121,7 @@ openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --js
 | `psyche_schedule` | `action=query/add/update/remove` — 维护/查询日程，使用可观察的活动 `kind`。 |
 | `psyche_event` | `action=query/add/update/remove` — cron 事件，每个匹配分钟最多触发一次。 |
 | `psyche_config` | `action=query/set` — 查看/修改安全配置，`scope=global` 写新智能体默认值。 |
-| `psyche_state_reset` | 重置全部动态状态或单个子系统。 |
+| `psyche_state_reset` | 重置全部动态状态或单个子系统（`emotions`、`sleepiness`、`friction`、`schedule`、`events`、`config`、`relations`）。 |
 
 机制说明——循环、工具职责、看似异常但合法的值、硬边界、完整人格 id 列表——是插件自带的 skill（`skills/psyche-flow/SKILL.md`），按需读取而非常驻于每个工具描述。工具唯一无法修改的是白名单。
 

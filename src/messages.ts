@@ -141,7 +141,7 @@ export const TOOL_DESCRIPTIONS = Object.freeze({
     `personality: exactly ONE lowercase English id (see the psyche-flow skill or psyche_config action=query for the closed list), or a custom five-dimension vector (O,C,E,A,N or full names, each -1..1) with optional display name. Never invent an id or infer a real person\'s numbers from a name.`,
     'Optional: age (1..120), voiceOutput, stickersOutput, randomEventsEnabled, dynamics, affect, sleep, friction. Leaving age unset is normal — never guess it. To change mood use psyche_report(kind=affect); state is not writable here. The whitelist is admin-only.',
   ].join(' '),
-  stateReset: "Reset all agent state to global defaults, or select emotions, sleepiness, friction, schedule, events or config. Partial core resets keep this agent's overrides.",
+  stateReset: "Reset all agent state to global defaults, or select emotions, sleepiness, friction, schedule, events, config or relations. Partial core resets keep this agent's overrides.",
 });
 
 /**
