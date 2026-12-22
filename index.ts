@@ -30,7 +30,7 @@ const OWN_TOOLS = new Set<string>(Object.values(TOOL_NAMES));
 export default definePluginEntry({
   id: "psyche-flow",
   name: "PsycheFlow",
-  description: "Living inner state for OpenClaw agents: Plutchik emotions, two-process sleepiness, friction, a schedule, cron events and partner-specific relational style, injected each turn and driven by five model tools.",
+  description: "Living inner state for OpenClaw agents: appraisal-driven Plutchik emotions, two-process sleepiness, friction, a schedule, cron events and evolving partner-specific relationships with repair, injected each turn and driven by five model tools.",
   register(api) {
     const log = createLog(api.logger);
     try {

@@ -108,7 +108,8 @@ In the 180-day demos, compare an apology, completed restitution and subsequent r
 Only the latest rupture is eligible for targeted relief.
 
 The viewer replays both 4.0 and 4.1 traces. Use the 3.7 viewer for 3.7. See the
-[model notes](docs/REFERENCE.md#7-appraisal-and-relationships).
+[model notes](docs/REFERENCE.md#7-appraisal-and-relationships) and the
+[appraisal, regulation and repair study](docs/APPRAISAL.md).
 
 ### Longitudinal dialogue study
 
