@@ -136,7 +136,7 @@ slows recovery, Agreeableness mildly biases trust/anger. Sleep constants are spe
 
 ## 2. Research and calibration
 
-Published work informs the form and direction of some mechanisms. Weights, bounds and time scales reflect the needs of this simulation. 🟢 marks a direction or constant supported by the cited literature. 🟡 and 🔴 flag engineering choices or extrapolations.
+Published work informs the form and direction of some mechanisms. Weights, bounds and time scales reflect the needs of this simulation. 🟢 marks a direction or constant supported by the cited literature, 🟡 a weaker literature link, and 🔴 an engineering value or cross-setting extrapolation. Marks highlight key entries only; unmarked entries may still contain engineering choices.
 
 | Construct | Location | Anchor | Calibrated part |
 | --- | --- | --- | --- |
