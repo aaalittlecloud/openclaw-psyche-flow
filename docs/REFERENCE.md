@@ -2,11 +2,11 @@
 
 [Quick start](../README.md) · [Appraisal and relationships](APPRAISAL.md) · [Persistence](#5-persistence) · [Replay](#6-replay) · [中文版](REFERENCE.zh-CN.md)
 
-**By task**　[Grant permissions](#injection-modes-and-permissions) · [Check for duplicate snapshots](#check-injection) · [Choose a personality](#13-personality) · [Review calibration](#2-research-and-calibration)
+**By task:** [Grant permissions](#11-injection-modes-and-permissions) · [Check for duplicate snapshots](#13-check-injection) · [Choose a personality](#16-personality) · [Review calibration](#2-research-and-calibration)
 
 ## 1. Configuration
 
-### Injection modes and permissions
+### 1.1 Injection modes and permissions
 
 Administrators set permissions under `plugins.entries.psyche-flow.hooks`. Model tools cannot change them. These keys apply to OpenClaw 2026.12.17. See the [host hook reference](https://docs.openclaw.ai/plugins/hooks/prompt-and-session).
 
@@ -22,7 +22,7 @@ Retries and tool calls reuse the frozen snapshot. Changes made through tools app
 
 **Combined mode** applies without the final request grant. The host receives the entire block via `appendSystemContext` and may retain multiple copies in long sessions. Start a fresh session after changing modes or prompt tiers. Existing history stays intact.
 
-### How the snapshot shapes a reply
+### 1.2 How the snapshot shapes a reply
 
 - **Mood** combines overall valence and activation with individual emotions. Strength and direction are separate. For example, `Joy faint (below usual)` means less joy than this agent's baseline. It says nothing about the previous turn. Mixed feelings can coexist.
 - **Energy** sets pace. An alert reply can still be subdued or cautious. **Friction** represents output effort and should never sound like impatience.
@@ -31,7 +31,7 @@ Retries and tool calls reuse the frozen snapshot. Changes made through tools app
 
 Emotion candidates must differ from their personal baseline by at least 0.04. Overall valence and activation use magnitude thresholds of 0.04, 0.12 and 0.25, so a diffuse shift can appear even when each emotion falls below its threshold. The three tiers show up to 3, 5 or 8 emotions. When space is tight, the strongest deviation and elevated emotions on both sides of the valence axis take priority. The two larger tiers add short wording cues for elevated emotions. These thresholds are engineering choices.
 
-### Check injection
+### 1.3 Check injection
 
 **No visible change after praise?** Look for a successful `psyche_report` call with `kind=appraisal` in the tool history, then check `/psyche mood`. The plugin does not scan chat for keywords. The model can report specific praise even when calm and skip routine courtesy or repeated quotes. The next prompt reflects the updated state. The size of the change depends on the appraisal and personality settings.
 
@@ -47,7 +47,7 @@ Emotion candidates must differ from their personal baseline by at least 0.04. Ov
 
 Local integration tests use OpenAI-compatible Chat Completions. Unit tests also cover `instructions`, system messages in `input`, string or text-block `system` fields and `systemInstruction.parts`. If `unmatched` keeps increasing, check whether the provider splits or rewrites the rules.
 
-### 1.1 Host fields
+### 1.4 Host fields
 
 | Field | Default | Meaning |
 | --- | --- | --- |
@@ -65,7 +65,7 @@ Local integration tests use OpenAI-compatible Chat Completions. Unit tests also 
 | `randomEventsEnabled` | `true` | Master switch for cron events |
 | `scheduleItems` | sleep 23:00–06:00 + 3 meals | Global daily routine; an explicit list replaces the defaults. |
 
-### 1.2 Scientific core fields
+### 1.5 Scientific core fields
 
 | Field | Default | Meaning |
 | --- | --- | --- |
@@ -91,7 +91,7 @@ Default half-lives (h): surprise .20 · fear .50 · disgust .60 · anger 1.20 ·
 `ResolvedConfig.outputRates`; `src/output-rates.ts` converts output counts to abstract `sleep`/`friction`
 doses, so the core sees only `outputDose`.
 
-### 1.3 Personality
+### 1.6 Personality
 
 `personality` is a parameter preset, not extra state or a personality "type". One persona at a time;
 a new value replaces the active one and only its resolved Big-Five vector reaches the core. Switching
@@ -230,7 +230,7 @@ that window gives a mixed report full weight once. Repeating the pair then incur
 The `habituation` storage key holds this discount history. The tool reports submitted deltas
 and the count of accepted impulses separately. Coupling can change additional emotion channels.
 
-### State and configuration names
+### 3.1 State and configuration names
 
 - `psyche_state_reset` accepts `friction` for output cost. Resetting emotions clears repeat history
   and restarts mood drift. Partial core resets and `/psyche reset core` use effective agent settings.
@@ -260,7 +260,7 @@ state that buffers negative pulses now and later, never a mood lift; avoidance i
 
 Emotions — fast/slow deviation from a static baseline, independent damped pulses, wheel coupling:
 
-```
+```text
 fᵢ = lᵢ − logit(bᵢ) − sᵢ ;  λ_fast = ln2/(hᵢ·fastRatio), λ_slow = ln2/(hᵢ·slowRatio)
 fᵢ ← relax(fᵢ,0,λ_fast,Δt) ;  sᵢ ← relax(sᵢ,0,λ_slow,Δt)
 g(u) = tanh(k·u)/tanh(k) ;  Wᵢᵢ=1, Wᵢⱼ=coupling·cos(θᵢ−θⱼ) ;  Δlⱼ=gain·g(uᵢ)·Wᵢⱼ
@@ -268,7 +268,7 @@ g(u) = tanh(k·u)/tanh(k) ;  Wᵢᵢ=1, Wᵢⱼ=coupling·cos(θᵢ−θⱼ) ;  
 
 Mood drift is a bounded read-out projection (never a changing logit baseline), state-dependent:
 
-```
+```text
 awake:  drift ← clamp(drift − driftPerHour·driftFactor·Δt, driftFloor, 0)
 asleep: drift ← drift · 2^(−Δt / sleepRecoveryHalfLifeHours)
 both:   drift ← clamp(drift + moodRecovery·Σ g(uᵢ)·valenceᵢ, driftFloor, 0)
@@ -288,7 +288,7 @@ neutral point. No extra V-shape term.
 
 Sleepiness / friction:
 
-```
+```text
 S ← relax(S, target, 1/τ, Δt) ;  sleepiness = clamp(S − amplitude·cos(2π(hour−peak)/24), floor, ceiling)
 friction ← relax(friction,0,ln2/halfLife,Δt) ;  friction ← saturate(friction,dose,100,scale)
 ```
