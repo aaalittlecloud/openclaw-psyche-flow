@@ -94,7 +94,7 @@
 `personality` 选择一组参数预设。一次只选一个人格，新值替换当前值，只有解析后的 Big Five 向量进入内核。切换不会改动当前 logit、慢相、`S` 或烦躁值——已有状态只是改为向新基线松弛。每个字符串人格只有**一个唯一的小写英文 id**；中文名、多词拼写和显示标签都不是 id。完整封闭列表通过自带的 `psyche-flow` skill、`psyche_config action=query` 和校验错误暴露给模型。
 
 - **基础人格（18）**——六个整包坐标，加 12 个形容词标记词（`optimistic`、`calm`、`bold`、`gentle`、`curious`、`diligent`、`sociable`、`withdrawn`、`emotional`、`fiery`、`composed`、`adventurous`）。每个形容词有一个 🟢 词汇学主因子（Goldberg 1990；Digman 1990）、最多两个 🟡 较弱关联、🔴 工程数值；没有文献支持的维度精确为 0。
-- **角色人格（45）**——向量固化在代码里，离线按形容词加权均值算出（Σw·v / Σw），再增益放大（×2.5，截断到 ±1），或自定义 `{ "name": "…", "O":…, "C":…, "E":…, "A":…, "N":… }`。预设覆盖中外经典名著：`sherlock`、`hermione`、`hamlet`、`wukong`、`daiyu`、`spiderman`、`data`、`zelda`；红楼梦 `baoyu`/`baochai`/`xifeng`；傲慢与偏见 `elizabeth`/`darcy`；悲惨世界 `valjean`/`javert`；三国演义 `caocao`/`liubei`/`zhugeliang`/`guanyu`；水浒传 `wusong`/`luzhishen`；西游记 `tangseng`/`bajie`；金庸 `guojing`/`yangguo`；阿Q/祥子/繁漪/觉慧 `aq`/`xiangzi`/`fanyi`/`juehui`；简爱/呼啸山庄 `jane`/`rochester`/`heathcliff`/`catherine`；莎士比亚 `macbeth`/`othello`/`romeo`/`juliet`；堂吉诃德 `donquixote`/`sancho`；罪与罚/安娜·卡列尼娜 `raskolnikov`/`anna`；飘/了不起的盖茨比 `scarlett`/`gatsby`；1984/巴黎圣母院 `winston`/`quasimodo`。
+- **角色人格（135）**——向量固化在代码里，离线按形容词加权均值算出（Σw·v / Σw），再增益放大（×2.5，截断到 ±1），或自定义 `{ "name": "…", "O":…, "C":…, "E":…, "A":…, "N":… }`。预设覆盖文学、影视、动画、游戏与虚拟形象；完整封闭 id 列表通过自带的 `psyche-flow` skill、`psyche_config action=query` 和校验错误暴露给模型。
 
 **角色人格仅供参考。** 设置人格只是加载一组 Big Five 向量、重新推导内核参数，本身不会生成"你是某某"这类角色扮演文本。人格由用户自行设置，当前标签只在只读的 `psyche_config action=query` 结果里可见；注入块只有状态读数与由 Big Five 推导的气质风格提示。要扮演某个角色，请另外给 agent 系统提示词——本插件只塑造内在状态动力学，人格是一组参考参数，不是经过验证的档案。
 
