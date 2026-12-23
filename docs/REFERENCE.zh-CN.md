@@ -105,7 +105,7 @@
 | `steady` | −.2 | .8 | .1 | .6 | −.4 | 稳定、低波动 |
 | `sensitive` | .8 | −.2 | −.3 | .7 | .6 | 开放、情感敏感 |
 
-全部 63 个向量写在 `src/persona.ts` 的一张 `PERSONAS` 表里；🟢/🟡/🔴 证据等级写在注释里。`name` 只是显示标签、在内核中没有权重——插件绝不从名字推断真人的 Big Five。角色权重与完整形容词证据表见 `src/persona.ts`。
+`src/persona.ts` 的 `PERSONAS` 表包含 18 个基础预设和 135 个创作角色预设。配置使用小写 ID。中英文名称仅用于显示，插件不会根据姓名推断真人特质。
 
 方向性映射：Extraversion 抬高正性基线，Neuroticism 抬高负性基线并减慢恢复，Agreeableness 轻微偏置 trust/anger。睡眠时间常数是物种典型值，**不**随人格重参数化。
 

@@ -129,10 +129,7 @@ reference, not a verified profile.
 | `steady` | −.2 | .8 | .1 | .6 | −.4 | Consistent, low noise |
 | `sensitive` | .8 | −.2 | −.3 | .7 | .6 | Open, affect-sensitive |
 
-All 63 vectors live in one hardcoded `PERSONAS` table in `src/persona.ts`; the 🟢/🟡/🔴 evidence grades
-are written in comments, not encoded as runtime categories. `name` is a display label with no weight —
-the plugin never infers a real person's Big Five from a name. Character weights and the full adjective
-evidence table are documented in `src/persona.ts`.
+The `PERSONAS` table in `src/persona.ts` contains 18 basic profiles and 135 creative character profiles. Use the lowercase ID in configuration. Localized names are display labels only. The plugin never estimates a real person's traits from their name.
 
 Directional mapping: Extraversion raises pleasant baselines, Neuroticism raises unpleasant baselines and
 slows recovery, Agreeableness mildly biases trust/anger. Sleep constants are species-typical and are

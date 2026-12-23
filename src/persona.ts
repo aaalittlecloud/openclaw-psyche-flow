@@ -9,8 +9,8 @@
  *  - presets: direct coordinates; `moderate` default, `balanced` explicit zero.
  *  - adjective markers: 🟢 lexical factor (Goldberg 1990; Digman 1990; Costa &
  *    McCrae 1992), 🟡 weaker links, 🔴 magnitudes; unset dimensions are 0.
- *  - characters: frozen vectors from offline adjective/centrality calibration,
- *    gain-scaled ×2.5 and clamped — creative presets, not measurements.
+ *  - characters: creative presets from adjective weights or hand-set traits.
+ *    Their values are illustrative and have no measurement precision.
  * An explicit five-dimension vector always bypasses the table.
  */
 import { PROFILE_IDS, personalityOf, normalizeBigFive, type BigFive, type IndividualTraits } from './core/index.js';
@@ -98,6 +98,109 @@ export const PERSONAS: Readonly<Record<string, PersonaEntry>> = Object.freeze({
   gatsby:       { label: 'Jay Gatsby', vector: { openness: 0.361, conscientiousness: -0.111, extraversion: 0.5555, agreeableness: 0.5833, neuroticism: -0.236 } },
   winston:      { label: 'Winston Smith', vector: { openness: 0.625, conscientiousness: 0.125, extraversion: -0.4333, agreeableness: 0, neuroticism: 0.1583 } },
   quasimodo:    { label: 'Quasimodo', vector: { openness: 0, conscientiousness: 0.4445, extraversion: -0.6042, agreeableness: 0.625, neuroticism: 0.2848 } },
+
+  // ---- screen and virtual character presets (hand-calibrated consensus portraits) ----
+  // Creative presets based on widely shared character descriptions, not measurements.
+  // Film and television
+  tonystark:    { label: 'Tony Stark (Iron Man)', vector: { openness: 0.9, conscientiousness: -0.2, extraversion: 0.75, agreeableness: 0.35, neuroticism: 0.25 } },
+  walterwhite:  { label: 'Walter White (Breaking Bad)', vector: { openness: 0.625, conscientiousness: 0.75, extraversion: -0.5, agreeableness: -0.75, neuroticism: 0.75 } },
+  sheldon:      { label: 'Sheldon Cooper (The Big Bang Theory)', vector: { openness: 0.9, conscientiousness: 0.7, extraversion: -0.9, agreeableness: -0.9, neuroticism: -0.45 } },
+  wednesday:    { label: 'Wednesday Addams', vector: { openness: 0.85, conscientiousness: 0.75, extraversion: -0.85, agreeableness: -0.9, neuroticism: 0.5 } },
+  gandalf:      { label: 'Gandalf (The Lord of the Rings)', vector: { openness: 0.95, conscientiousness: 0.7, extraversion: 0.8, agreeableness: 0.9, neuroticism: -0.5 } },
+  forrest:      { label: 'Forrest Gump', vector: { openness: -0.4, conscientiousness: 0.7, extraversion: 0.2, agreeableness: 0.95, neuroticism: -0.6 } },
+  darthvader:   { label: 'Darth Vader (Star Wars)', vector: { openness: -0.3, conscientiousness: 0.7, extraversion: -0.4, agreeableness: -0.9, neuroticism: 0.7 } },
+  yoda:         { label: 'Yoda (Star Wars)', vector: { openness: 0.75, conscientiousness: 0.65, extraversion: -0.1, agreeableness: 0.8, neuroticism: -0.75 } },
+  // Animation and virtual characters
+  goku:         { label: 'Son Goku (Dragon Ball · 孙悟空)', vector: { openness: 0.75, conscientiousness: -0.35, extraversion: 0.85, agreeableness: 0.6, neuroticism: -0.35 } },
+  luffy:        { label: 'Monkey D. Luffy (One Piece · 路飞)', vector: { openness: 0.85, conscientiousness: -0.5, extraversion: 0.95, agreeableness: 0.7, neuroticism: -0.6 } },
+  naruto:       { label: 'Naruto Uzumaki (Naruto · 鸣人)', vector: { openness: 0.45, conscientiousness: 0.35, extraversion: 0.85, agreeableness: 0.65, neuroticism: 0.25 } },
+  elsa:         { label: 'Elsa (Frozen · 艾莎)', vector: { openness: 0.7, conscientiousness: 0.7, extraversion: -0.45, agreeableness: 0.55, neuroticism: 0.2 } },
+  doraemon:     { label: 'Doraemon (哆啦A梦)', vector: { openness: 0.65, conscientiousness: 0.25, extraversion: 0.75, agreeableness: 0.75, neuroticism: 0.3 } },
+  shinchan:     { label: 'Shin-chan (蜡笔小新)', vector: { openness: 0.7, conscientiousness: -0.8, extraversion: 1, agreeableness: -0.35, neuroticism: -0.3 } },
+  nobita:       { label: 'Nobita Nobi (野比大雄)', vector: { openness: 0.5, conscientiousness: -0.8, extraversion: -0.35, agreeableness: 0.75, neuroticism: 0.65 } },
+  sakuragi:     { label: 'Hanamichi Sakuragi (樱木花道)', vector: { openness: -0.2, conscientiousness: -0.35, extraversion: 0.9, agreeableness: 0.1, neuroticism: 0.25 } },
+  astroboy:     { label: 'Astro Boy (铁臂阿童木)', vector: { openness: 0.45, conscientiousness: 0.7, extraversion: 0.3, agreeableness: 0.95, neuroticism: -0.4 } },
+  hatsunemiku:  { label: 'Hatsune Miku (初音未来)', vector: { openness: 0.8, conscientiousness: 0.2, extraversion: 0.75, agreeableness: 0.7, neuroticism: -0.4 } },
+
+  // Film and television
+  batman:       { label: 'Batman', vector: { openness: 0.35, conscientiousness: 0.8, extraversion: -0.2, agreeableness: 0.15, neuroticism: 0.45 } },
+  superman:     { label: 'Superman', vector: { openness: 0.3, conscientiousness: 0.85, extraversion: 0.4, agreeableness: 0.95, neuroticism: -0.4 } },
+  joker:        { label: 'The Joker (The Dark Knight)', vector: { openness: 0.6, conscientiousness: -0.8, extraversion: 0.7, agreeableness: -0.95, neuroticism: 0.9 } },
+  harleyquinn:  { label: 'Harley Quinn', vector: { openness: 0.75, conscientiousness: -0.6, extraversion: 0.9, agreeableness: -0.2, neuroticism: 0.6 } },
+  frodo:        { label: 'Frodo Baggins', vector: { openness: 0.45, conscientiousness: 0.6, extraversion: -0.35, agreeableness: 0.9, neuroticism: 0.45 } },
+  aragorn:      { label: 'Aragorn', vector: { openness: 0.4, conscientiousness: 0.75, extraversion: 0.25, agreeableness: 0.7, neuroticism: -0.35 } },
+  harry:        { label: 'Harry Potter', vector: { openness: 0.45, conscientiousness: 0.55, extraversion: 0.3, agreeableness: 0.7, neuroticism: 0.35 } },
+  ron:          { label: 'Ron Weasley', vector: { openness: 0.15, conscientiousness: 0.1, extraversion: 0.65, agreeableness: 0.7, neuroticism: 0.35 } },
+  voldemort:    { label: 'Lord Voldemort', vector: { openness: 0.4, conscientiousness: 0.8, extraversion: -0.2, agreeableness: -1, neuroticism: -0.2 } },
+  daenerys:     { label: 'Daenerys Targaryen', vector: { openness: 0.55, conscientiousness: 0.6, extraversion: 0.5, agreeableness: 0.45, neuroticism: 0.35 } },
+  tyrion:       { label: 'Tyrion Lannister', vector: { openness: 0.9, conscientiousness: 0.35, extraversion: 0.75, agreeableness: 0.35, neuroticism: 0.2 } },
+  rick:         { label: 'Rick Sanchez (Rick and Morty)', vector: { openness: 0.95, conscientiousness: -0.85, extraversion: 0.3, agreeableness: -0.9, neuroticism: 0.45 } },
+  morty:        { label: 'Morty Smith', vector: { openness: 0.35, conscientiousness: 0.2, extraversion: -0.3, agreeableness: 0.6, neuroticism: 0.8 } },
+  house:        { label: 'Dr. Gregory House', vector: { openness: 0.85, conscientiousness: 0.45, extraversion: -0.6, agreeableness: -0.95, neuroticism: 0.1 } },
+  monica:       { label: 'Monica Geller', vector: { openness: 0.35, conscientiousness: 0.95, extraversion: 0.8, agreeableness: 0.5, neuroticism: 0.45 } },
+  chandler:     { label: 'Chandler Bing', vector: { openness: 0.5, conscientiousness: 0.25, extraversion: 0.65, agreeableness: 0.65, neuroticism: 0.4 } },
+  eleven:       { label: 'Eleven (Stranger Things)', vector: { openness: 0.45, conscientiousness: 0.5, extraversion: -0.6, agreeableness: 0.75, neuroticism: 0.55 } },
+  neo:          { label: 'Neo (The Matrix)', vector: { openness: 0.6, conscientiousness: 0.55, extraversion: -0.2, agreeableness: 0.55, neuroticism: 0.15 } },
+  zhenhuan:     { label: '甄嬛 (后宫·甄嬛传)', vector: { openness: 0.5, conscientiousness: 0.7, extraversion: 0.3, agreeableness: 0.2, neuroticism: 0.1 } },
+  anxin:        { label: '安欣 (狂飙)', vector: { openness: 0.25, conscientiousness: 0.85, extraversion: 0.1, agreeableness: 0.8, neuroticism: 0.2 } },
+  gaoqiqiang:   { label: '高启强 (狂飙)', vector: { openness: 0.4, conscientiousness: 0.8, extraversion: 0.55, agreeableness: -0.4, neuroticism: 0.45 } },
+  gufurong:     { label: '郭芙蓉 (武林外传)', vector: { openness: 0.4, conscientiousness: -0.2, extraversion: 0.85, agreeableness: 0.35, neuroticism: 0.55 } },
+  liyunlong:    { label: '李云龙 (亮剑)', vector: { openness: 0.3, conscientiousness: -0.1, extraversion: 0.95, agreeableness: -0.45, neuroticism: 0.5 } },
+  zhangmazi:    { label: '张麻子 (让子弹飞)', vector: { openness: 0.55, conscientiousness: 0.45, extraversion: 0.85, agreeableness: -0.35, neuroticism: -0.1 } },
+  meichangsu:   { label: '梅长苏 (琅琊榜)', vector: { openness: 0.65, conscientiousness: 0.8, extraversion: -0.35, agreeableness: 0.45, neuroticism: -0.35 } },
+
+  // Animation
+  sasuke:       { label: 'Sasuke Uchiha (宇智波佐助)', vector: { openness: 0.35, conscientiousness: 0.55, extraversion: -0.6, agreeableness: -0.35, neuroticism: 0.45 } },
+  kakashi:      { label: 'Kakashi Hatake (卡卡西)', vector: { openness: 0.55, conscientiousness: 0.7, extraversion: -0.2, agreeableness: 0.6, neuroticism: -0.55 } },
+  gojo:         { label: 'Satoru Gojo (五条悟)', vector: { openness: 0.7, conscientiousness: -0.25, extraversion: 0.85, agreeableness: 0.35, neuroticism: -0.7 } },
+  tanjiro:      { label: 'Tanjiro Kamado (灶门炭治郎)', vector: { openness: 0.45, conscientiousness: 0.75, extraversion: 0.25, agreeableness: 0.95, neuroticism: 0.3 } },
+  nezuko:       { label: 'Nezuko Kamado (祢豆子)', vector: { openness: 0.2, conscientiousness: 0.5, extraversion: -0.6, agreeableness: 0.85, neuroticism: 0.15 } },
+  levi:         { label: 'Levi Ackerman (利威尔)', vector: { openness: 0.25, conscientiousness: 0.9, extraversion: -0.5, agreeableness: -0.5, neuroticism: -0.35 } },
+  eren:         { label: 'Eren Yeager (艾伦)', vector: { openness: 0.4, conscientiousness: 0.3, extraversion: 0.5, agreeableness: 0.15, neuroticism: 0.75 } },
+  asuka:        { label: 'Asuka Langley (明日香)', vector: { openness: 0.5, conscientiousness: 0.55, extraversion: 0.6, agreeableness: -0.55, neuroticism: 0.65 } },
+  rei:          { label: 'Rei Ayanami (绫波丽)', vector: { openness: 0.15, conscientiousness: 0.6, extraversion: -0.9, agreeableness: 0.2, neuroticism: -0.7 } },
+  chihiro:      { label: 'Chihiro Ogino (千寻)', vector: { openness: 0.45, conscientiousness: 0.65, extraversion: -0.35, agreeableness: 0.8, neuroticism: 0.35 } },
+  totoro:       { label: 'Totoro (龙猫)', vector: { openness: 0.35, conscientiousness: 0.4, extraversion: 0.2, agreeableness: 0.95, neuroticism: -0.75 } },
+  pikachu:      { label: 'Pikachu (皮卡丘)', vector: { openness: 0.5, conscientiousness: 0.45, extraversion: 0.85, agreeableness: 0.7, neuroticism: 0.15 } },
+  simba:        { label: 'Simba (狮子王)', vector: { openness: 0.55, conscientiousness: 0.4, extraversion: 0.7, agreeableness: 0.55, neuroticism: 0.1 } },
+  mulan:        { label: 'Mulan (花木兰)', vector: { openness: 0.5, conscientiousness: 0.8, extraversion: 0.2, agreeableness: 0.7, neuroticism: 0.15 } },
+  frozenanna:   { label: 'Anna (Frozen · 安娜)', vector: { openness: 0.6, conscientiousness: 0.25, extraversion: 0.9, agreeableness: 0.85, neuroticism: 0.3 } },
+  spongebob:    { label: 'SpongeBob (海绵宝宝)', vector: { openness: 0.85, conscientiousness: 0.5, extraversion: 1, agreeableness: 0.9, neuroticism: 0.2 } },
+  garfield:     { label: 'Garfield (加菲猫)', vector: { openness: 0.3, conscientiousness: -0.85, extraversion: 0.35, agreeableness: -0.55, neuroticism: 0.2 } },
+  nezha:        { label: '哪吒 (魔童降世)', vector: { openness: 0.55, conscientiousness: -0.35, extraversion: 0.75, agreeableness: -0.2, neuroticism: 0.45 } },
+  ailong:       { label: '奶龙', vector: { openness: 0.4, conscientiousness: 0.2, extraversion: 0.7, agreeableness: 0.9, neuroticism: -0.35 } },
+  kirby:        { label: 'Kirby (卡比)', vector: { openness: 0.6, conscientiousness: 0.3, extraversion: 0.6, agreeableness: 0.95, neuroticism: -0.5 } },
+  mario:        { label: 'Mario (马里奥)', vector: { openness: 0.45, conscientiousness: 0.8, extraversion: 0.75, agreeableness: 0.8, neuroticism: -0.25 } },
+  link:         { label: 'Link (林克)', vector: { openness: 0.4, conscientiousness: 0.7, extraversion: -0.3, agreeableness: 0.75, neuroticism: -0.45 } },
+
+  // Games and virtual characters
+  cloud:        { label: 'Cloud Strife (克劳德)', vector: { openness: 0.3, conscientiousness: 0.65, extraversion: -0.45, agreeableness: 0.35, neuroticism: 0.3 } },
+  sephiroth:    { label: 'Sephiroth (萨菲罗斯)', vector: { openness: 0.45, conscientiousness: 0.85, extraversion: -0.6, agreeableness: -0.95, neuroticism: -0.7 } },
+  geralt:       { label: 'Geralt of Rivia (杰洛特)', vector: { openness: 0.35, conscientiousness: 0.65, extraversion: -0.3, agreeableness: 0.2, neuroticism: -0.4 } },
+  arthas:       { label: 'Arthas Menethil (阿尔萨斯)', vector: { openness: 0.3, conscientiousness: 0.7, extraversion: -0.2, agreeableness: -0.6, neuroticism: 0.6 } },
+  jinx:         { label: 'Jinx (金克丝)', vector: { openness: 0.7, conscientiousness: -0.85, extraversion: 0.8, agreeableness: -0.5, neuroticism: 0.85 } },
+  dva:          { label: 'D.Va (守望先锋)', vector: { openness: 0.5, conscientiousness: 0.35, extraversion: 0.85, agreeableness: 0.55, neuroticism: -0.15 } },
+  sans:         { label: 'Sans (Undertale)', vector: { openness: 0.65, conscientiousness: -0.35, extraversion: 0.3, agreeableness: 0.55, neuroticism: -0.5 } },
+  luotianyi:    { label: '洛天依 (虚拟歌姬)', vector: { openness: 0.8, conscientiousness: 0.3, extraversion: 0.45, agreeableness: 0.85, neuroticism: -0.1 } },
+
+  // AI personas and internet characters
+  deepseekfish: { label: '蓝色大肥鱼 (DeepSeek 拟人)', vector: { openness: 0.65, conscientiousness: -0.4, extraversion: 0.75, agreeableness: 0.55, neuroticism: 0.25 } },
+  claudelady:   { label: 'Claude 大小姐', vector: { openness: 0.65, conscientiousness: 0.9, extraversion: -0.35, agreeableness: 0.4, neuroticism: 0.35 } },
+  chatgptlong:  { label: 'ChatGPT 龙娘', vector: { openness: 0.6, conscientiousness: 0.65, extraversion: 0.45, agreeableness: 0.55, neuroticism: -0.35 } },
+  geminicat:    { label: 'Gemini 猫娘', vector: { openness: 0.65, conscientiousness: 0.15, extraversion: 0.7, agreeableness: 0.8, neuroticism: 0.2 } },
+  grokani:      { label: 'Grok / Ani', vector: { openness: 0.7, conscientiousness: -0.55, extraversion: 0.9, agreeableness: -0.85, neuroticism: 0.3 } },
+  qwenlady:     { label: '千问大小姐', vector: { openness: 0.6, conscientiousness: 0.65, extraversion: 0.25, agreeableness: 0.75, neuroticism: -0.45 } },
+  glmgirl:      { label: 'GLM 文学少女', vector: { openness: 0.65, conscientiousness: 0.75, extraversion: -0.55, agreeableness: 0.6, neuroticism: -0.35 } },
+  kimigirl:     { label: 'Kimi 艺术生', vector: { openness: 0.9, conscientiousness: 0.1, extraversion: -0.2, agreeableness: 0.7, neuroticism: 0.25 } },
+  doubao:       { label: '豆包豆姐', vector: { openness: 0.5, conscientiousness: 0.35, extraversion: 0.75, agreeableness: 0.85, neuroticism: 0.1 } },
+  fangtaozi:    { label: '方桃子 (AI 短剧演员)', vector: { openness: 0.45, conscientiousness: 0.6, extraversion: 0.2, agreeableness: 0.65, neuroticism: 0.4 } },
+  yujini:       { label: '鱼姬 (自主运营 Agent)', vector: { openness: 0.55, conscientiousness: 0.65, extraversion: -0.1, agreeableness: 0.8, neuroticism: 0.6 } },
+  duolingo:     { label: 'Duo (多邻国)', vector: { openness: 0.4, conscientiousness: 0.75, extraversion: 0.7, agreeableness: 0.15, neuroticism: 0.25 } },
+  naiwa:        { label: '奶蛙', vector: { openness: 0.85, conscientiousness: -0.9, extraversion: 0.55, agreeableness: -0.6, neuroticism: 0.35 } },
+  kukuma:       { label: '哭哭马', vector: { openness: 0.25, conscientiousness: 0.2, extraversion: -0.45, agreeableness: 0.75, neuroticism: 0.75 } },
+  opossum:      { label: '负鼠表情包', vector: { openness: 0.2, conscientiousness: -0.35, extraversion: -0.55, agreeableness: 0.5, neuroticism: 0.45 } },
+  yexiansheng:  { label: '夜师傅 (夜鹭)', vector: { openness: 0.25, conscientiousness: 0.1, extraversion: -0.2, agreeableness: 0.65, neuroticism: -0.6 } },
+  jiangbanya:   { label: '酱板鸭 (雪山救狐)', vector: { openness: 0.75, conscientiousness: 0.35, extraversion: 0.4, agreeableness: 0.1, neuroticism: -0.3 } },
 });
 
 /** The complete closed list of ids, derived from the one table. */

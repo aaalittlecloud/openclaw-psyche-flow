@@ -13,7 +13,7 @@ const fmt = (p) => DIMS.map((k) => p[k]).join(',');
 test('every persona is a direct hardcoded entry in the one table', () => {
   assert.equal(PERSONA_IDS.length, Object.keys(PERSONAS).length);
   assert.equal(PERSONA_IDS.length, new Set(PERSONA_IDS).size, 'ids are unique');
-  assert.equal(PERSONA_IDS.length, 63, 'closed list: 18 basic + 45 character');
+  assert.equal(PERSONA_IDS.length, 153, 'closed list: 18 basic + 135 character');
   for (const id of PERSONA_IDS) {
     assert.match(id, /^[a-z][a-z0-9_]*$/, `${id} is a lowercase English id`);
     const entry = PERSONAS[id];
@@ -36,24 +36,17 @@ test('a string id resolves through one lookup with no category dispatch', () => 
   assert.equal(resolvePersona('moderate').label, 'moderate');
 });
 
-test('labels are English-first; Chinese appears only in parentheses for Chinese-origin characters', () => {
-  const CJK = /[\u4e00-\u9fff]/;
-  const chineseOrigin = new Set([
-    'wukong', 'daiyu', 'baoyu', 'baochai', 'xifeng',
-    'caocao', 'liubei', 'zhugeliang', 'guanyu', 'wusong', 'luzhishen',
-    'tangseng', 'bajie', 'guojing', 'yangguo', 'aq', 'xiangzi', 'fanyi', 'juehui',
-  ]);
+test('localized display labels remain distinct from machine-readable ids', () => {
+  const seen = new Set();
   for (const id of PERSONA_IDS) {
     const label = PERSONAS[id].label ?? id;
-    // The part before any parenthesis must be pure English (ASCII).
-    const head = label.split(' (')[0];
-    assert.match(head, /^[\x20-\x7e]+$/, `${id}: label head is English`);
-    assert.equal(CJK.test(head), false, `${id}: no CJK in the label head`);
-    // CJK is allowed only inside parentheses, and only for Chinese-origin characters.
-    const hasCjk = CJK.test(label);
-    assert.equal(hasCjk, chineseOrigin.has(id), `${id}: CJK only for Chinese-origin characters`);
-    if (hasCjk) assert.match(label, /\([^)]*[\u4e00-\u9fff][^)]*\)$/, `${id}: CJK sits in parentheses`);
+    assert.equal(label, personaName(label), id);
+    assert.ok(!seen.has(label), 'duplicate label: ' + label);
+    seen.add(label);
+    if (label !== id) assert.equal(isPersonaInput(label), false, id);
   }
+  assert.match(PERSONAS.wukong.label, /孙悟空/);
+  assert.match(PERSONAS.zhenhuan.label, /甄嬛/);
 });
 
 test('unknown ids, Chinese names and multi-word spellings are rejected', () => {

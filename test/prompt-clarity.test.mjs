@@ -17,7 +17,7 @@ const manifest = JSON.parse(readFileSync(
 ));
 const SKILL_TEXT = readFileSync(
   fileURLToPath(new URL('../skills/psyche-flow/SKILL.md', import.meta.url)), 'utf8',
-);
+).replaceAll('\r\n', '\n');
 
 function memoryBackend(initial = new Map()) {
   return {
