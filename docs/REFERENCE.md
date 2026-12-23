@@ -22,6 +22,15 @@ Retries and tool calls reuse the frozen snapshot. Changes made through tools app
 
 **Combined mode** applies without the final request grant. The host receives the entire block via `appendSystemContext` and may retain multiple copies in long sessions. Start a fresh session after changing modes or prompt tiers. Existing history stays intact.
 
+### How the snapshot shapes a reply
+
+- **Mood** combines overall valence and activation with individual emotions. Strength and direction are separate. For example, `Joy faint (below usual)` means less joy than this agent's baseline. It says nothing about the previous turn. Mixed feelings can coexist.
+- **Energy** sets pace. An alert reply can still be subdued or cautious. **Friction** represents output effort and should never sound like impatience.
+- **Rapport** guides boundaries for the active relationship. Momentary trust and learned reliability have separate roles. An apology and concrete repair give different cues while strain remains. Neither automatically restores trust. Partner identifiers and labels stay out of the snapshot.
+- The task and the user's boundaries take priority. These cues confer no host permissions. Start a new session after changes to static rules so the host caches the updated text.
+
+Emotion candidates must differ from their personal baseline by at least 0.04. Overall valence and activation use magnitude thresholds of 0.04, 0.12 and 0.25, so a diffuse shift can appear even when each emotion falls below its threshold. The three tiers show up to 3, 5 or 8 emotions. When space is tight, the strongest deviation and elevated emotions on both sides of the valence axis take priority. The two larger tiers add short wording cues for elevated emotions. These thresholds are engineering choices.
+
 ### Check injection
 
 `/psyche verbose` previews the character counts for `lean`, `standard` and `max` using the same state and the current injection path. It does not save state or call a model. Compare `lean` with the default if space is tight. Token counts depend on the model and request.

@@ -9,7 +9,7 @@ import { resetCore } from './state.js';
 import { applyTurn, type TurnResult } from './turn.js';
 import { EMOTION_IDS as EMOTION_ID_ARRAY } from './core/index.js';
 import { formatItem, formatScheduleText, upcoming, type CurrentActivity } from './schedule.js';
-import { energyLine, moodPhrase, renderInjection, renderSplitInjection } from './injection.js';
+import { energyLine, moodBaselines, moodPhrase, renderInjection, renderSplitInjection } from './injection.js';
 import type { Diagnostics } from './diagnostics.js';
 import { verifyTrace, type TraceFrame } from './trace.js';
 import { exportTrace, type TraceStore } from './trace-store.js';
@@ -83,6 +83,9 @@ const whitelistLabel = (c: ResolvedConfig): string =>
 
 function renderStatus(state: AgentState, config: ResolvedConfig, now: number): string {
   const s = snapshot(state, config, now);
+  const mood = moodPhrase(s.intensities, moodBaselines(s.cfg), {
+    mode: s.cfg.injectionMode, point: s.outcome.output.core.coreAffect,
+  });
   const items = [...s.cfg.scheduleItems, ...state.scheduleItems];
   const [next] = upcoming(items, now, s.cfg.timezone, 1, false);
   const nextText = next
@@ -91,7 +94,7 @@ function renderStatus(state: AgentState, config: ResolvedConfig, now: number): s
   return [
     'PsycheFlow status:',
     `  agent: ${state.agentId} · whitelist: ${whitelistLabel(config)} · timezone: ${s.cfg.timezone}`,
-    `  mood: ${moodPhrase(s.intensities)}`,
+    `  mood: ${mood}`,
     `  sleepiness: ${s.sleepiness.toFixed(2)}/${s.cfg.core.sleep.ceiling} (S ${s.S.toFixed(1)} · includes circadian and cue effects) · ${energyLine(s.sleepiness, config.injectionMode, s.cfg.core.sleep)}`,
     `  friction: ${s.friction.toFixed(1)}/100`,
     `  activity: ${s.act.kind === 'item' ? formatItem(s.act.item) : 'no scheduled activity at this time'}`,

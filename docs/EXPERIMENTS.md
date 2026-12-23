@@ -24,6 +24,17 @@ The test uses embedded OpenClaw 2026.12.17 in [split mode](REFERENCE.md#1-config
 
 The script extracts the `npm pack` archive with `tar` and writes a separate configuration and `block-counts.json` under `reports/local-host-*/`. Coverage is limited to the embedded runtime. The installation command, gateway and remote providers are outside this test.
 
+## Prompt fidelity
+
+`npm run experiment:fidelity` compares archived prompts with current renders for 264 requests from the dialogue study below. It feeds back the same recorded replies, scripted inputs and events. Each snapshot counts separately, including repeated turns within a conversation.
+
+| Tier | Requests | Named emotion deviations, archived → current | Overall shift labeled near baseline | Mean characters |
+| --- | ---: | ---: | ---: | ---: |
+| lean | 132 | 160 → 160 of 192 | 58 → 0 | 955.2 → 833.7 |
+| standard | 132 | 160 → 192 of 192 | 58 → 0 | 1340.7 → 1158.6 |
+
+Each individual deviation needs an absolute difference of at least 0.04 from the personal baseline. Overall shift uses the same cutoff on either centered valence or activation. Each tier had 50 snapshots with at least one eligible below-baseline emotion. The new wording marked at least one decrease relative to baseline in all 50. Character counts include rules, separator and snapshot. This offline check measures text coverage only. It cannot establish response preference or token costs.
+
 ## Blinded three-turn dialogues
 
 [Results and reproduction in Chinese](../experiments/2026-12-23-dialogue/README.md) · [Prespecified protocol](../experiments/2026-12-23-dialogue/PROTOCOL.md)

@@ -89,7 +89,9 @@ export interface RelationalExpression {
   closeness: number;
   trust: number;
   strain: number;
-  /** Disclosure band derived from closeness x (1 - avoidance). */
+  /** Qualitative repair cue while the active rupture still contributes strain. */
+  repair?: 'words' | 'action';
+  /** Disclosure band derived from effective closeness. */
   disclosure: 'surface' | 'personal' | 'intimate';
   /** Expression-layer suppression weight, 0..1. Never enters core state. */
   suppression: number;
@@ -339,6 +341,9 @@ export function expressionFor(state: RelationalState | undefined): RelationalExp
     closeness: state.closeness,
     trust: state.trust ?? 0.5,
     strain: state.strain ?? 0,
+    ...(state.repair && state.repair.remaining >= 0.04 && state.repair.relief > 0
+      ? { repair: state.repair.restitutionUsed ? 'action' as const : 'words' as const }
+      : {}),
     disclosure,
     suppression: clamp(state.orientation.avoidance, 0, 1),
     inclusive: state.model === 'communal' && eff >= INCLUSIVE_CLOSENESS,

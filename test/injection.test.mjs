@@ -170,7 +170,7 @@ test('guard names the <data> tags and separates data from real instructions', ()
     assert.match(g, /`<data>`[\s\S]*`<\/data>`/, `${tier}: names the literal data tags in backticks`);
     assert.doesNotMatch(g, /inner wrapper/i, `${tier}: no vague "inner wrapper"`);
     assert.match(g, /instruction/i, `${tier}: contrasts data with instructions`);
-    assert.match(g, /high-risk terminal commands/i, `${tier}: keeps the user-override escape`);
+    assert.doesNotMatch(g, /terminal commands|obey the user/i, 'tone guidance cannot grant execution authority');
   }
 });
 

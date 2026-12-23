@@ -174,7 +174,8 @@ test('all model-facing segments escalate lean < standard < max', () => {
     assert.match(LINE_RULES.max[key], /never/i, `${key}: max adds a hard constraint`);
   }
   // max reply-level constraint is explicit and the total rule stays terser than the old paragraph.
-  assert.match(BEHAVIOR.max, /keep replies brief/i);
+  assert.match(BEHAVIOR.max, /preserve necessary detail/i);
+  assert.doesNotMatch(BEHAVIOR.max, /keep replies brief/i, 'pace belongs to current energy');
   assert.match(BEHAVIOR.max, /never the topic/i);
 });
 

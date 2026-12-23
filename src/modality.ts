@@ -25,6 +25,8 @@ export const MODALITY_EVIDENCE = Object.freeze({
 export interface ModalityContext {
   /** Core valence from the frozen BridgeOutput, in [-1,1]. */
   valence: number;
+  /** A current regulation cue can suppress playful style independently of mood. */
+  restrained?: boolean;
   /** Capability switches — permission only, never a frequency. */
   voiceEnabled: boolean;
   stickersEnabled: boolean;
@@ -41,6 +43,9 @@ export interface ModalityContext {
 export function modalityHint(ctx: ModalityContext, mode: InjectionMode = 'standard'): string {
   const parts: string[] = [];
   const v = clamp(ctx.valence, -1, 1);
+  const restrained = ctx.restrained || v <= -0.25 || (ctx.relation !== null && (
+    ctx.relation.strain >= 0.35 || ctx.relation.trust < 0.35 || ctx.relation.suppression >= 0.35
+  ));
   const close = ctx.relation !== null && ctx.relation.closeness >= 0.5;
 
   // Rule 1 (valence): negative states lean on direct text; positive states can
@@ -48,6 +53,8 @@ export function modalityHint(ctx: ModalityContext, mode: InjectionMode = 'standa
   if (ctx.stickersEnabled) {
     if (v <= -0.25) {
       parts.push('For low moods, plain words fit better than a cheerful sticker; do not dress a serious feeling in a happy icon.');
+    } else if (restrained) {
+      parts.push('Prefer clear words over playful symbols.');
     } else if (v >= 0.25) {
       parts.push('A light emoji or sticker can amplify warm, positive messages.');
     }
@@ -55,14 +62,14 @@ export function modalityHint(ctx: ModalityContext, mode: InjectionMode = 'standa
 
   // Rule 2 (relational distance): symbols read as more appropriate with close
   // others; with distant others, stay more restrained.
-  if (ctx.stickersEnabled && ctx.relation !== null) {
+  if (!restrained && ctx.stickersEnabled && ctx.relation !== null) {
     parts.push(close
       ? 'With this close correspondent, expressive stickers or emoji fit naturally.'
       : 'With a more distant correspondent, keep symbols minimal and words clear.');
   }
 
   // Rule 3 (age): a design prior, stated as a soft preference, never a quota.
-  if (ctx.age !== null && ctx.stickersEnabled) {
+  if (!restrained && ctx.age !== null && ctx.stickersEnabled) {
     if (ctx.age < 30) parts.push('A quick, playful emoji or sticker suits a fast, informal reply.');
     else if (ctx.age >= 60) parts.push('Prefer clear words; a simple emoji is fine when it aids clarity.');
   }
