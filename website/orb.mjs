@@ -15,7 +15,8 @@ export function initOrb() {
   if (!ctx) return;
   const { sin, cos, PI } = Math;
   let active = 0;
-  const steps = 112;
+  const steps = 96;
+  const bands = 108;
   const angles = Array.from({length:steps},(_,i) => {
     const a = i/steps*PI*2;
     return [cos(a),sin(a),sin(2*a),cos(2*a),cos(3*a),sin(3*a)];
@@ -52,8 +53,8 @@ export function initOrb() {
     const p=sin(phase), q=cos(phase);
     const lift=.6;
     // Tilt changes across the shell to create folded, intersecting bands.
-    for (let j=0;j<=156;j++) {
-      const u = j/156, f=u*2-1;
+    for (let j=0;j<=bands;j++) {
+      const u = j/bands, f=u*2-1;
       const tilt = f*1.15 + .22*sin(phase*1.2) + .27;
       const r=316 - 58*f*f;
       const h=154*f;
@@ -69,7 +70,7 @@ export function initOrb() {
       }
       ctx.closePath();
       const shine=Math.pow(.5+.5*cos(PI*6*u+phase),6);
-      ctx.globalAlpha=.11 + .085*(1-f*f);
+      ctx.globalAlpha=.15 + .12*(1-f*f);
       ctx.lineWidth=7.8;
       ctx.strokeStyle=tint;
       ctx.stroke();
@@ -90,7 +91,7 @@ export function initOrb() {
   });
   let pending, initialized = false;
   function resize() {
-    const size=Math.min(1120,Math.round(canvas.clientWidth*Math.min(devicePixelRatio,1.7)));
+    const size=Math.min(960,Math.round(canvas.clientWidth*Math.min(devicePixelRatio,1.5)));
     if(size && (!initialized || canvas.width!==size)) {
       initialized = true;
       canvas.width=canvas.height=size;
@@ -102,8 +103,8 @@ export function initOrb() {
     pending=setTimeout(resize,120);
   }).observe(canvas);
   new IntersectionObserver(([entry])=>{
-    canvas.style.animationPlayState=entry.isIntersecting?'running':'paused';
-  }).observe(canvas);
+    canvas.style.animationPlayState=entry.intersectionRatio >= .25 ?'running':'paused';
+  }, { threshold: .25 }).observe(canvas);
   let theme = document.documentElement.dataset.theme;
   addEventListener('themechange', () => {
     if (theme === document.documentElement.dataset.theme) return;

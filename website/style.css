@@ -38,7 +38,7 @@ p{max-width:27em;font-size:clamp(16px,1.32vw,19px);line-height:1.88;letter-spaci
 .btn.primary{background:linear-gradient(120deg,#267aff,#5151e9);color:white;box-shadow:0 11px 25px -7px #3658ee70,inset 0 1px 1px #ffffff69;border-color:#435ff579}
 .primary:hover{filter:brightness(1.1)}
 .art{position:relative;display:grid;place-items:center;min-width:0;aspect-ratio:1;width:100%}
-#orb{position:absolute;width:122%;height:auto;top:46%;left:50%;transform:translate(-50%,-50%);mask-image:radial-gradient(circle,#000 62%,transparent 71%)}
+#orb{position:absolute;width:122%;height:auto;top:46%;left:50%;transform:translate(-50%,-50%)}
 figcaption{position:absolute;top:91%;padding:5px;border-radius:40px;gap:2px;background:var(--glass)}
 figcaption button{color:var(--sub);border-radius:30px;gap:8px;white-space:nowrap;font-size:14px;padding:10px 18px;justify-content:center}
 figcaption button:nth-child(2) i{background:#ff8c7a}
@@ -105,9 +105,15 @@ figcaption{backdrop-filter:none;background:linear-gradient(140deg,#ffffffdf,#fff
 .chat-head span{color:var(--sub);font-size:15px}
 .chat-head select{min-width:0;max-width:70%;color:var(--accent);background:var(--incoming);border:1px solid var(--edge);border-radius:13px;font:inherit;font-size:15px;font-weight:560;padding:9px;cursor:pointer}
 .chat-head option{background:var(--ground);color:var(--ink)}
-.log{height:clamp(540px,78svh,752px);padding:18px 22px 26px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--sub) transparent}
+.log{height:clamp(280px,48svh,420px);padding:18px 22px 26px;overflow-y:auto;contain:layout paint;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:var(--sub) var(--edge)}
 .log:not([hidden]){display:flex;flex-direction:column;align-items:flex-start;gap:10px}
 .log>*{flex:none}
+@supports selector(::-webkit-scrollbar){
+ .log{scrollbar-width:auto;scrollbar-color:auto}
+ .log::-webkit-scrollbar{width:10px}
+ .log::-webkit-scrollbar-thumb{border:2px solid transparent;background:var(--sub);background-clip:padding-box;border-radius:10px}
+ .log::-webkit-scrollbar-track{background:var(--edge);border-radius:10px}
+}
 .log:focus-visible{outline-offset:-4px}
 .simulation .takeaway{margin-top:24px;padding-top:18px;border-top:1px solid var(--edge);font-size:16px}
 .log h4{display:flex;align-items:center;gap:14px;font-size:14px;font-weight:500;color:var(--sub);margin:10px 0;width:100%;text-align:center}
@@ -143,7 +149,7 @@ figcaption{backdrop-filter:none;background:linear-gradient(140deg,#ffffffdf,#fff
  .moments{grid-template-columns:1fr;gap:20px}
  .chat-head{padding:12px 16px;min-height:64px}
  .chat-head h3{font-size:18px}
- .log{padding:14px;height:clamp(440px,69svh,620px)}
+ .log{padding:14px;height:clamp(230px,40svh,340px)}
  .simulation{margin-top:36px}
  .plot{font-size:12px}
 }
