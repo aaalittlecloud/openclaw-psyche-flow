@@ -139,8 +139,9 @@ test('product pages are standalone and link to the matching lab locale', () => {
     const read = id => readFileSync(new URL('../dist/site/' + id + '.html',import.meta.url),'utf8');
     const home = read(name);
     assert.match(home, /<canvas id="orb"/);
-    assert.match(home, /id="playerTemplate"/);
-    assert.match(home, /id="sliders"/);
+    assert.match(home, /class="moments"/);
+    assert.doesNotMatch(home, /id="sliders"|playerTemplate|id="plot"/);
+    assert.match(read(lab), /id="sliders"/);
     assert.match(home, /href="#experience"/);
     assert.match(home, /id="copy"/);
     assert.ok(home.includes('href="' + lab + '.html"'));

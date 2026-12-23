@@ -2,6 +2,8 @@
 
 [中文](EXPERIMENTS.zh-CN.md) · [Usage](../README.md) · [Experiment charts](https://aaalittlecloud.github.io/openclaw-psyche-flow/lab-en.html#research)
 
+**What the checks show**　Host tests count injected snapshots. Blinded comparisons measure preferences. The evidence is still insufficient to claim more natural conversation.
+
 ## Run the checks
 
 Install the locked dependencies with `npm ci` in a source checkout. These checks require no model API key.
@@ -70,7 +72,7 @@ Learned trust is a simulation variable. The forecast comes from the model's answ
 
 ### Offline reproduction
 
-- `npm run experiment` generates `reports/trust.html` from the recorded observations.
+- `npm run experiment` generates `reports/trust.json` from the recorded observations.
 - `npm run experiment:score --silent` recomputes the errors.
 
 [Protocol](../experiments/2026-12-22-trust/README.md) · [Per-project results in Chinese](../experiments/2026-12-22-trust/RESULTS.zh-CN.md) · [Transfer study](../experiments/2026-12-22-trust/TRANSFER.md)

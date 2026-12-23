@@ -1,12 +1,9 @@
-import './lab/app.mjs';
 import { initOrb } from './orb.mjs';
 
 const $ = selector => document.querySelector(selector);
 const en = document.documentElement.lang === 'en';
 function legacyLinks() {
-  if (location.hash === '#replay') {
-    location.replace('#experience');
-  } else if (location.hash === '#research') {
+  if (['#replay','#research'].includes(location.hash)) {
     location.replace($('[data-lab]').getAttribute('href')+location.hash);
   }
 }

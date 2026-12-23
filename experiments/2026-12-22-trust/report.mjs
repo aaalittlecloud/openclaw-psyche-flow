@@ -66,11 +66,7 @@ const data = {
   scale,
   median: stats.median,
 };
-const html = read('viewer.html').replace(/\/\*DATA\*\/\s*null/, () =>
-  JSON.stringify(data).replaceAll('<', '\\u003c'),
-);
-if (html.includes('/*DATA*/')) throw Error('Could not populate viewer');
 mkdirSync('reports', { recursive: true });
-const out = 'reports/trust' + (raw ? '-local' : '') + '.html';
-writeFileSync(out, html);
+const out = 'reports/trust' + (raw ? '-local' : '') + '.json';
+writeFileSync(out, JSON.stringify(data, null, 2) + '\n');
 console.log(out);

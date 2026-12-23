@@ -4,7 +4,7 @@
 
 [查看正式结果、增补实验和反例](RESULTS.zh-CN.md) · [增补评分方案](TRANSFER.md)
 
-运行 `npm run experiment` 后打开 `reports/trust.html`。它使用已提交的逐轮观测，不联网。运行 `npm run experiment:score --silent` 可重算各项误差。
+运行 `npm run experiment` 后打开 `reports/trust.json`。它使用已提交的逐轮观测，不联网。运行 `npm run experiment:score --silent` 可重算各项误差。
 
 ## 采样方案
 

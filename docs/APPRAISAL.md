@@ -2,6 +2,10 @@
 
 [中文](APPRAISAL.zh-CN.md) · [Input contract](#input-contract) · [Research](#research-anchors-and-engineering-choices) · [Reproduction](#reproduction)
 
+How an event affects a goal, who caused it and what the agent can do all influence its response. Mood and trust change at different rates.
+
+[Compare trajectories](#trust-after-a-broken-commitment) · [Report an event](#input-contract) · [Evidence](#research-anchors-and-engineering-choices)
+
 ## Trust after a broken commitment
 
 The same person breaks a commitment and later apologizes. Over the next five contacts, one trajectory records five kept commitments while the other has only routine contact. Contact times, personality, sleep, all other events and the appraisal of the final disagreement are identical. Open the [interactive charts](https://aaalittlecloud.github.io/openclaw-psyche-flow/lab-en.html) and switch between the two 180-day scenarios to keep the current frame.

@@ -1,5 +1,5 @@
 * {box-sizing:border-box}
-:root, #replay {
+:root {
   --ink:#132340; --muted:#50607b; --blue:#215de9; --rim:rgba(255,255,255,.86);
   --line:#455d8a24; --glass:rgba(255,255,255,.56);
   font:15px/1.54 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
@@ -180,7 +180,7 @@ footer {text-align:center;font-size:13px;color:var(--muted);padding:26px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* The same persisted preference drives both the product page and the lab. */
-:root[data-theme=dark],#replay[data-theme=dark] {
+:root[data-theme=dark] {
   --ground:#0c1226; --ink:#eff4ff; --muted:#b9c9e3; --blue:#9dbaff;
   --rim:#dbe8ff26; --glass:#161f3cc7; --line:#a8bde42e;
 }
@@ -230,9 +230,9 @@ footer {text-align:center;font-size:13px;color:var(--muted);padding:26px}
 #trial span{border-radius:12px;border:1px solid var(--rim)}
 @media(max-width:800px){#sliders{gap:13px 21px}}
 
-:host .player-title{font-size:clamp(24px,4vw,32px);margin:0;letter-spacing:-.04em}
-.deep{margin:20px 0}
-.deep>summary{display:list-item}
+
+
+
 .panel{position:relative;isolation:isolate}
 .panel:before{content:"";position:absolute;pointer-events:none;inset:0;z-index:-1;border-radius:inherit;
  background:linear-gradient(125deg,#fff2,transparent 45%,#ffffff0a),

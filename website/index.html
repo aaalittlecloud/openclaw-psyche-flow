@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>PsycheFlow · {{让情绪在对话中流动|An emotional rhythm for OpenClaw}}</title>
+<title>PsycheFlow · {{让陪伴少一点套话|More personal conversations}}</title>
 <meta name="description" content="{{为 OpenClaw 智能体模拟随时间和互动变化的情绪、精力与关系。|PsycheFlow simulates emotions, energy and relationships for OpenClaw agents over time.}}">
 <script>/* THEME */</script>
 <style>/* CSS */</style>
@@ -15,7 +15,7 @@
 <header class="wrap">
   <a class="brand" href="#home"><svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="icon" x2=".8" y2="1"><stop stop-color="#53ceff"/><stop offset=".49" stop-color="#356bff"/><stop offset="1" stop-color="#945bee"/></linearGradient></defs><rect x="1" y="1" width="38" height="38" rx="12" fill="url(#icon)"/><path d="M7 21Q11 6 16 21T26 21T34 20M7 24Q12 34 16 19T26 19T34 16" fill="none" stroke="white" stroke-linecap="round" stroke-width="2.1"/></svg>PsycheFlow</a>
   <nav aria-label="{{导航|Navigation}}">
-    <a class="wide" href="#experience">{{状态回放|Replay}}</a>
+    <a class="wide" href="#experience">{{看示例|Example}}</a>
     <a class="wide" href="https://github.com/aaalittlecloud/openclaw-psyche-flow/blob/main/docs/REFERENCE{{.zh-CN.md|.md}}">{{文档|Docs}}</a>
     <a href="https://github.com/aaalittlecloud/openclaw-psyche-flow" class="github">GitHub ↗</a>
   </nav>
@@ -24,11 +24,11 @@
 <section class="hero wrap" aria-labelledby="headline">
   <div class="copy">
     <div class="overline"><i></i>{{OpenClaw 插件|OpenClaw plugin}} <span>v{{version}}</span></div>
-    <h1 id="headline">{{让情绪在<br><em>对话中流动。</em>|Let emotions<br><em>flow through<br>conversation.</em>}}</h1>
-    <p>{{PsycheFlow 为智能体模拟情绪、精力和关系。<br>每一次互动，都能影响下一次回应的语气与节奏。|Give your agent a changing emotional state. Energy, mood and trust shape how it responds over time.}}</p>
+    <h1 id="headline">{{同一句话，<br><em>不同的牵挂。</em>|Same words.<br><em>A different<br>moment.</em>}}</h1>
+    <p>{{让 AI 陪伴少一点套话。<br>情绪、精力和信任，随你们的相处而变。|Give your OpenClaw companion more to go on than a familiar phrase. Mood, energy and trust evolve over time.}}</p>
     <div class="actions">
       <a class="btn primary" href="#start">{{开始使用|Get started}} <svg viewBox="0 0 20 20"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></a>
-      <a class="btn" href="#experience"><svg viewBox="0 0 20 20"><path d="M1 11h4l3-8 4 14 3-8 2 2h2"/></svg>{{体验状态回放|Explore demo}}</a>
+      <a class="btn" href="#experience"><svg viewBox="0 0 20 20"><path d="M1 11h4l3-8 4 14 3-8 2 2h2"/></svg>{{看看区别|See how}}</a>
     </div>
   </div>
   <figure class="art">
@@ -42,19 +42,29 @@
 </section>
 <a class="down" href="#experience" aria-label="{{继续浏览|Scroll down}}"><svg viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg></a>
 </div>
-<section id="experience" aria-label="{{状态回放|State replay}}">
-  <div class="wrap player-tools"><a data-lab href="{{lab.html|lab-en.html}}">{{独立打开回放|Open full replay}} ↗</a></div>
-  <div id="player"></div>
-  <template id="playerTemplate">/* REPLAY */</template>
+<section id="experience">
+  <div class="wrap">
+    <h2>{{「我到家了。」|“I’m home.”}}</h2>
+    <div class="moments">
+      <article class="glass"><h3>{{平常的晚上|An ordinary evening}}</h3><p>{{好，鞋一踢，今天就算收工啦。|Shoes off. You’re officially off the clock.}}</p></article>
+      <article class="glass"><h3>{{上次忘了报平安，今晚如约发来消息|Last time you forgot to check in. Tonight you kept your word.}}</h3><p>{{这次你真记得。好啦，我放心了。|You remembered this time. I’m glad you’re safe.}}</p></article>
+    </div>
+    <p class="note">{{情境示例 · 前情来自对话，实际措辞由模型生成。|Illustration with conversation history. Actual replies depend on the model.}}</p>
+    <div class="features">
+      <article><h3>{{情绪有余韵|Moods linger}}</h3><p>{{惊喜和疲惫可以同时存在，睡一觉，精力也会慢慢恢复。|Excitement can coexist with fatigue. Sleep helps energy return.}}</p></article>
+      <article><h3>{{关系有来往|Trust takes time}}</h3><p>{{每段关系分别记录。道歉能缓和紧张，兑现承诺让信任逐步回来。|Each relationship evolves separately. Apologies ease tension. Follow-through helps rebuild trust.}}</p></article>
+      <article><h3>{{变化有迹可循|Replay the change}}</h3><p>{{重算同一段经历，看看兑现承诺和日常联系有什么不同。|Replay the same history and see how keeping a promise changes trust.}}</p></article>
+    </div>
+    <a data-lab class="more" href="{{lab.html|lab-en.html}}">{{探索状态回放|Explore state replay}} ↗</a>
+  </div>
 </section>
 <section id="start" class="wrap">
  <h2>{{接入 OpenClaw|Add to OpenClaw}}</h2>
- <p>{{安装后，按指南启用插件并设置访问权限。|After installation, enable the plugin and configure access with the setup guide.}}</p>
  <div class="terminal glass"><code>openclaw plugins install npm:openclaw-psyche-flow --accept-capabilities</code><button id="copy" aria-label="{{复制命令|Copy command}}"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5a2 2 0 0 0-2-2H6a3 3 0 0 0-3 3v7a2 2 0 0 0 2 2"/></svg></button><output id="feedback"></output></div>
  <a class="more" href="https://github.com/aaalittlecloud/openclaw-psyche-flow/blob/main/README{{.zh-CN.md#快速开始|.md#quick-start}}">{{安装与权限指南|Setup and permissions}} ↗</a>
 </section>
 </main>
-<footer class="wrap"><span>PsycheFlow · MIT</span><a href="{{lab.html|lab-en.html}}#research">{{实验图表|Charts}}</a><a href="https://github.com/aaalittlecloud/openclaw-psyche-flow/tree/main/experiments/2026-12-23-injection">{{对话盲评|Dialogue study}} ↗</a><a href="#home">{{回到顶部|Back to top}} ↑</a></footer>
+<footer class="wrap"><span>PsycheFlow · MIT</span><a href="#home">{{回到顶部|Back to top}} ↑</a></footer>
 <script>/* JS */</script>
 </body>
 </html>

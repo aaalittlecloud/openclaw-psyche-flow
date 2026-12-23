@@ -2,6 +2,8 @@
 
 [English](EXPERIMENTS.md) · [使用指南](../README.zh-CN.md) · [实验图表](https://aaalittlecloud.github.io/openclaw-psyche-flow/lab.html#research)
 
+**先看结论**　宿主测试检查状态是否重复注入。盲评检查人们可能更喜欢哪种回复。两者分开报告，当前证据不足以断言陪伴对话更自然。
+
 ## 运行检查
 
 在源码目录执行 `npm ci` 安装锁定的依赖。下列检查无需模型密钥。
@@ -70,7 +72,7 @@
 
 ### 离线复算
 
-- `npm run experiment` 根据仓库中的逐轮观测生成 `reports/trust.html`。
+- `npm run experiment` 根据仓库中的逐轮观测生成 `reports/trust.json`。
 - `npm run experiment:score --silent` 重新计算误差。
 
 [采样方法](../experiments/2026-12-22-trust/README.md) · [逐项目结果](../experiments/2026-12-22-trust/RESULTS.zh-CN.md) · [补充实验](../experiments/2026-12-22-trust/TRANSFER.md)

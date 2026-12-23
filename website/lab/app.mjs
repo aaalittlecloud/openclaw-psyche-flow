@@ -6,15 +6,7 @@ import { demo, relationshipDemo } from './demo.mjs';
 
 // Each standalone build embeds only its own language.
 const ui = __DASHBOARD_MESSAGES__;
-const player = __INLINE__ ? document.getElementById('player') : null;
-const root = player ? player.attachShadow({mode:'open'}) : document;
-if (__INLINE__) {
-  root.append(document.getElementById('playerTemplate').content.cloneNode(true));
-  const sync = () => { root.getElementById('replay').dataset.theme = document.documentElement.dataset.theme; };
-  sync();
-  window.addEventListener('themechange',sync);
-}
-const $ = id => root.getElementById(id);
+const $ = id => document.getElementById(id);
 const text = (id, value) => {
   $(id).textContent = value;
 };
@@ -680,20 +672,6 @@ $('download').onclick = () => {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
-function start() {
-  switchDemo();
-  new ResizeObserver(draw).observe($('plot'));
-}
-if (__INLINE__) {
-  const observer = new IntersectionObserver(([entry]) => {
-    if (!entry.isIntersecting) return;
-    observer.disconnect();
-    start();
-    player.removeAttribute('inert');
-  }, {rootMargin:'40px'});
-  player.setAttribute('inert','');
-  observer.observe(player);
-} else {
-  start();
-  initSite();
-}
+switchDemo();
+initSite();
+new ResizeObserver(draw).observe($('plot'));

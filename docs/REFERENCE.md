@@ -2,7 +2,7 @@
 
 [Quick start](../README.md) · [Appraisal and relationships](APPRAISAL.md) · [Persistence](#5-persistence) · [Replay](#6-replay) · [中文版](REFERENCE.zh-CN.md)
 
----
+**By task**　[Grant permissions](#injection-modes-and-permissions) · [Check for duplicate snapshots](#check-injection) · [Choose a personality](#13-personality) · [Review calibration](#2-research-and-calibration)
 
 ## 1. Configuration
 
@@ -315,6 +315,15 @@ succeeding. Records are normalized at load. Bridge runtime v4 stores phase (offs
 support availability and per-partner relations so all gates survive restarts.
 
 ## 6. Replay
+
+Enable `plugins.entries.psyche-flow.config.traceEnabled`, reload the plugin and exchange a message before running these commands.
+
+| Command | Action |
+| --- | --- |
+| `/psyche trace` | Inspect recent changes |
+| `/psyche replay` | Recompute the trace |
+| `/psyche trace export` | Export JSON for local use in the [viewer](https://aaalittlecloud.github.io/openclaw-psyche-flow/lab-en.html) |
+| `/psyche trace clear` | Clear the in-memory trace |
 
 One frame corresponds to one transition accepted into the cache. Prompt construction, reports
 and output settlement can each add a frame. Read-only views and duplicate run ids add none.
