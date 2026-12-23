@@ -1,10 +1,10 @@
 # PsycheFlow
 
-[English](README.md) · [交互演示](https://aaalittlecloud.github.io/openclaw-psyche-flow/) · [配置参考](docs/REFERENCE.zh-CN.md) · [实验图表](https://aaalittlecloud.github.io/openclaw-psyche-flow/#research)
+[English](README.md) · [产品主页](https://aaalittlecloud.github.io/openclaw-psyche-flow/) · [交互演示](https://aaalittlecloud.github.io/openclaw-psyche-flow/lab.html) · [配置参考](docs/REFERENCE.zh-CN.md) · [实验图表](https://aaalittlecloud.github.io/openclaw-psyche-flow/lab.html#research)
 
 PsycheFlow 为 [OpenClaw](https://docs.openclaw.ai) 智能体模拟情绪、精力和关系变化。状态随时间和互动演化，影响回复的语气与节奏。插件不会主动发消息或截断回复。
 
-例如，一次失约可能降低信任并增加紧张感。道歉可以缓和紧张，之后的实际履约才为恢复信任提供证据。在[两个 180 天的模拟场景](https://aaalittlecloud.github.io/openclaw-psyche-flow/)里，可以对照失约后的持续履约与普通接触。
+例如，一次失约可能降低信任并增加紧张感。道歉可以缓和紧张，之后的实际履约才为恢复信任提供证据。在[两个 180 天的模拟场景](https://aaalittlecloud.github.io/openclaw-psyche-flow/lab.html)里，可以对照失约后的持续履约与普通接触。
 
 ## 快速开始
 
@@ -63,7 +63,7 @@ openclaw plugins inspect psyche-flow --runtime --json
 
 追踪默认关闭。管理员启用 `plugins.entries.psyche-flow.config.traceEnabled` 并重新加载后，可用 `/psyche trace` 查看最近的推进，用 `/psyche replay` 重算保留的轨迹。`/psyche trace export` 导出 JSON，`/psyche trace clear` 清空内存记录。
 
-导出文件包含时间、人格参数和关系变化，请妥善保管。[交互演示](https://aaalittlecloud.github.io/openclaw-psyche-flow/)在浏览器内处理导入文件。[回放与隐私](docs/REFERENCE.zh-CN.md#6-回放)
+导出文件包含时间、人格参数和关系变化，请妥善保管。[交互演示](https://aaalittlecloud.github.io/openclaw-psyche-flow/lab.html)在浏览器内处理导入文件。[回放与隐私](docs/REFERENCE.zh-CN.md#6-回放)
 
 ## 从源码验证
 

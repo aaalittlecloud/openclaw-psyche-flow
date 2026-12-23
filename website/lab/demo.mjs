@@ -1,7 +1,7 @@
 // A scripted 24 h day. Same clock and events for each profile.
-import { initialState, coreConfigFor } from '../src/core/index.ts';
-import { emptyBridgeRuntime, advance, activityPlan } from '../src/bridge/index.ts';
-import { TRACE_FORMAT } from '../src/trace.ts';
+import { initialState, coreConfigFor } from '../../src/core/index.ts';
+import { emptyBridgeRuntime, advance, activityPlan } from '../../src/bridge/index.ts';
+import { TRACE_FORMAT } from '../../src/trace.ts';
 
 export function demo(profile = 'balanced') {
   const start = Date.UTC(2026, 0, 1, 7);

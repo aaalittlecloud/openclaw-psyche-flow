@@ -1,10 +1,10 @@
 # PsycheFlow
 
-[中文](README.zh-CN.md) · [Interactive demo](https://aaalittlecloud.github.io/openclaw-psyche-flow/en.html) · [Configuration](docs/REFERENCE.md) · [Experiment charts](https://aaalittlecloud.github.io/openclaw-psyche-flow/en.html#research)
+[中文](README.zh-CN.md) · [Website](https://aaalittlecloud.github.io/openclaw-psyche-flow/en.html) · [Interactive demo](https://aaalittlecloud.github.io/openclaw-psyche-flow/lab-en.html) · [Configuration](docs/REFERENCE.md) · [Experiment charts](https://aaalittlecloud.github.io/openclaw-psyche-flow/lab-en.html#research)
 
 PsycheFlow simulates emotion, energy and relationships for [OpenClaw](https://docs.openclaw.ai) agents. Time and interactions shape how an agent responds. The plugin guides tone and pacing without sending messages or cutting replies short.
 
-For example, a broken commitment can reduce trust and raise tension. An apology may ease that tension. Keeping later commitments gives the agent evidence to rebuild trust. Compare the effects of follow-through and ordinary contact in the [two 180-day simulations](https://aaalittlecloud.github.io/openclaw-psyche-flow/en.html).
+For example, a broken commitment can reduce trust and raise tension. An apology may ease that tension. Keeping later commitments gives the agent evidence to rebuild trust. Compare the effects of follow-through and ordinary contact in the [two 180-day simulations](https://aaalittlecloud.github.io/openclaw-psyche-flow/lab-en.html).
 
 ## Quick start
 
@@ -63,7 +63,7 @@ PsycheFlow stores state per agent. It counts characters, stickers and media in t
 
 Tracing is off by default. After an administrator enables `plugins.entries.psyche-flow.config.traceEnabled` and reloads the plugin, use `/psyche trace` to inspect recent transitions and `/psyche replay` to recompute the retained sequence. Use `/psyche trace export` to save JSON and `/psyche trace clear` to clear the in-memory record.
 
-Treat exports as private. They include timestamps, personality parameters and relationship changes. The [interactive demo](https://aaalittlecloud.github.io/openclaw-psyche-flow/en.html) processes imported files in your browser. [Replay and privacy](docs/REFERENCE.md#6-replay)
+Treat exports as private. They include timestamps, personality parameters and relationship changes. The [interactive demo](https://aaalittlecloud.github.io/openclaw-psyche-flow/lab-en.html) processes imported files in your browser. [Replay and privacy](docs/REFERENCE.md#6-replay)
 
 ## Verify from source
 

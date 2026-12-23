@@ -1,6 +1,6 @@
 # Verification and experiments
 
-[中文](EXPERIMENTS.zh-CN.md) · [Usage](../README.md) · [Experiment charts](https://aaalittlecloud.github.io/openclaw-psyche-flow/en.html#research)
+[中文](EXPERIMENTS.zh-CN.md) · [Usage](../README.md) · [Experiment charts](https://aaalittlecloud.github.io/openclaw-psyche-flow/lab-en.html#research)
 
 ## Run the checks
 

@@ -180,3 +180,28 @@ footer {text-align:center;font-size:13px;color:var(--muted);padding:26px}
   #plot{height:187px}#legend{gap:0 10px}.bars{font-size:11px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* The same persisted preference drives both the product page and the lab. */
+:root[data-theme=dark] {
+  --ground:#0c1226; --ink:#eff4ff; --muted:#b9c9e3; --blue:#9dbaff;
+  --rim:#dbe8ff26; --glass:#161f3cc7; --line:#a8bde42e; background:var(--ground)
+}
+[data-theme=dark] .links a {color:var(--ink)}
+[data-theme=dark] nav,[data-theme=dark] .switches {background:var(--glass)}
+[data-theme=dark] .sky {background:linear-gradient(135deg,#0a1e3d,#0e142c 48%,#251e44)}
+[data-theme=dark] .aurora {opacity:.19}
+[data-theme=dark] #waves {opacity:.15}
+[data-theme=dark] #plane:before {opacity:.4}
+[data-theme=dark] .panel {box-shadow:inset 0 1px 1px #ffffff0a,0 12px 36px #0002}
+[data-theme=dark] :is(.switches label,#legend button,#sliders label) {color:var(--muted)}
+[data-theme=dark] :is(.brand small,.readouts span,#coords span,#bias,.switches select,#mode) {background:#ffffff0e}
+[data-theme=dark] :is(nav a:hover,.links a:hover,select:hover,button:hover:not(.primary),nav [aria-current=page]) {background:#ffffff21}
+[data-theme=dark] option {background:var(--ground);color:var(--ink)}
+[data-theme=dark] #match {color:#a3f7e0;background:#14675a66;border-color:#5ae9c344}
+[data-theme=dark] svg text {fill:var(--muted)}
+[data-theme=dark] svg .tip {fill:white}
+[data-theme=dark] :is(.bar,.track) {background:#b2b8e221}
+[data-theme=dark] .pos,[data-theme=dark] #trial .pos {color:#7decd6}
+[data-theme=dark] .neg,[data-theme=dark] #trial .neg {color:#ff9fbc}
+@media(max-width:970px) {header .repo{display:none}}
+@media(max-width:380px) {.brand small{display:none}}

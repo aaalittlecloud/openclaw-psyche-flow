@@ -1,6 +1,6 @@
 # 验证与实验
 
-[English](EXPERIMENTS.md) · [使用指南](../README.zh-CN.md) · [实验图表](https://aaalittlecloud.github.io/openclaw-psyche-flow/#research)
+[English](EXPERIMENTS.md) · [使用指南](../README.zh-CN.md) · [实验图表](https://aaalittlecloud.github.io/openclaw-psyche-flow/lab.html#research)
 
 ## 运行检查
 

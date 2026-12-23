@@ -13,7 +13,7 @@ import { resolveConfig, resolveForAgent } from '../src/config.ts';
 import { templateFromConfig } from '../src/config-store.ts';
 import { turnContext } from '../src/turn.ts';
 import { defaultAgentState, resetCore } from '../src/state.ts';
-import { messagesFor } from '../dashboard/i18n.mjs';
+import { messagesFor } from '../website/lab/i18n.mjs';
 import { verifyTrace, TRACE_FORMAT } from '../src/trace.ts';
 
 const H = 3600000;
@@ -118,8 +118,8 @@ test('both Pages locales embed their own labels and current version', () => {
   for (const lang of ['en', 'zh-CN']) {
     const labels = messagesFor(lang);
     assert.notEqual(labels.trust, labels.learnedTrust);
-    for (const [, key] of read('dashboard/app.mjs').matchAll(/\bui\.(\w+)/g)) assert.ok(labels[key], key);
-    const html = read('dist/site/' + (lang === 'en' ? 'en' : 'index') + '.html');
+    for (const [, key] of read('website/lab/app.mjs').matchAll(/\bui\.(\w+)/g)) assert.ok(labels[key], key);
+    const html = read('dist/site/' + (lang === 'en' ? 'lab-en' : 'lab') + '.html');
     assert.ok(!html.includes('{{') && !html.includes('raw.jsonl'));
     assert.ok(html.includes('id="research"') && html.includes("connect-src 'none'"));
     assert.doesNotMatch(html, /id="(?:play|speed|seek|sample|prev|next)"|setInterval\(/);
@@ -131,5 +131,24 @@ test('both Pages locales embed their own labels and current version', () => {
       .replace(/\\u([\da-f]{4})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
     assert.ok(script.includes(labels.breach) && script.includes(labels.learnedTrust));
     assert.ok(!script.includes(messagesFor(lang === 'en' ? 'zh-CN' : 'en').breach));
+  }
+});
+
+test('product pages are standalone and link to the matching lab locale', () => {
+  for (const [name,lab] of [['index','lab'],['en','lab-en']]) {
+    const read = id => readFileSync(new URL('../dist/site/' + id + '.html',import.meta.url),'utf8');
+    const home = read(name);
+    assert.match(home, /<canvas id="orb"/);
+    assert.match(home, /id="graph"/);
+    assert.match(home, /id="copy"/);
+    assert.ok(home.includes('href="' + lab + '.html"'));
+    assert.ok(read(lab).includes('href="' + name + '.html"'));
+    for (const page of [home,read(lab)]) {
+      assert.match(page, /prefers-color-scheme: dark/);
+      assert.match(page, /prefers-reduced-motion/);
+      assert.match(page, /id="theme"/);
+      assert.match(page, /connect-src 'none'/);
+      assert.doesNotMatch(page, /<script src=|\{\{|observations\.jsonl|journal\.jsonl|human\.json/);
+    }
   }
 });

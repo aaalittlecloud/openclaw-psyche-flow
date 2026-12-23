@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { demo } from '../dashboard/demo.mjs';
+import { demo } from '../website/lab/demo.mjs';
 import { MAX_FRAMES, parseTrace, verifyTrace, withoutInputs } from '../src/trace.ts';
 import { TraceStore } from '../src/trace-store.ts';
 import { advance, replay } from '../src/bridge/index.ts';

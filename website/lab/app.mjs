@@ -1,7 +1,7 @@
 import { initSite } from './site.mjs';
-import { EMOTION_IDS, sleepModeFor } from '../src/core/index.ts';
-import { verifyTrace, withoutInputs, MAX_TRACE_BYTES, LEGACY_TRACE_FORMAT } from '../src/trace.ts';
-import { advance } from '../src/bridge/index.ts';
+import { EMOTION_IDS, sleepModeFor } from '../../src/core/index.ts';
+import { verifyTrace, withoutInputs, MAX_TRACE_BYTES, LEGACY_TRACE_FORMAT } from '../../src/trace.ts';
+import { advance } from '../../src/bridge/index.ts';
 import { demo, relationshipDemo } from './demo.mjs';
 
 // Each standalone build embeds only its own language.

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>PsycheFlow · {{让情绪在对话中流动|An emotional rhythm for OpenClaw}}</title>
+<meta name="description" content="{{为 OpenClaw 智能体模拟随时间和互动变化的情绪、精力与关系。|PsycheFlow simulates emotions, energy and relationships for OpenClaw agents over time.}}">
+<script>/* THEME */</script>
+<style>/* CSS */</style>
+</head>
+<body>
+<main>
+<div class="cover" id="home">
+<header class="wrap">
+  <a class="brand" href="#home"><svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="icon" x2=".8" y2="1"><stop stop-color="#53ceff"/><stop offset=".49" stop-color="#356bff"/><stop offset="1" stop-color="#945bee"/></linearGradient></defs><rect x="1" y="1" width="38" height="38" rx="12" fill="url(#icon)"/><path d="M7 21Q11 6 16 21T26 21T34 20M7 24Q12 34 16 19T26 19T34 16" fill="none" stroke="white" stroke-linecap="round" stroke-width="2.1"/></svg>PsycheFlow</a>
+  <nav aria-label="{{导航|Navigation}}">
+    <a class="wide" href="#experience">{{工作原理|How it works}}</a>
+    <a class="wide" href="https://github.com/aaalittlecloud/openclaw-psyche-flow/blob/main/docs/REFERENCE{{.zh-CN.md|.md}}">{{文档|Docs}}</a>
+    <a href="https://github.com/aaalittlecloud/openclaw-psyche-flow" class="github">GitHub ↗</a>
+  </nav>
+  <div class="tools"><a id="language" href="{{en.html|index.html}}" lang="{{en|zh-CN}}">{{EN|中文}}</a>/* SWITCH */</div>
+</header>
+<section class="hero wrap" aria-labelledby="headline">
+  <div class="copy">
+    <div class="overline"><i></i>{{OpenClaw 插件|OpenClaw plugin}} <span>v{{version}}</span></div>
+    <h1 id="headline">{{让情绪在<br><em>对话中流动。</em>|Let emotions<br><em>flow through<br>conversation.</em>}}</h1>
+    <p>{{PsycheFlow 为智能体模拟情绪、精力和关系。<br>每一次互动，都能影响下一次回应的语气与节奏。|Give your agent a changing emotional state. Energy, mood and trust shape how it responds over time.}}</p>
+    <div class="actions">
+      <a class="btn primary" href="#start">{{开始使用|Get started}} <svg viewBox="0 0 20 20"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></a>
+      <a class="btn" data-lab href="{{lab.html|lab-en.html}}"><svg viewBox="0 0 20 20"><path d="M1 11h4l3-8 4 14 3-8 2 2h2"/></svg>{{体验状态回放|Explore demo}}</a>
+    </div>
+  </div>
+  <figure class="art">
+    <canvas id="orb" width="960" height="960" aria-hidden="true"></canvas>
+    <figcaption role="group" aria-label="{{切换封面氛围|Cover palette}}">
+      <button aria-pressed="true"><i></i>{{平静|Calm}}</button>
+      <button aria-pressed="false"><i></i>{{喜悦|Joy}}</button>
+      <button aria-pressed="false"><i></i>{{期待|Anticipation}}</button>
+    </figcaption>
+  </figure>
+</section>
+<a class="down" href="#experience" aria-label="{{继续浏览|Scroll down}}"><svg viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg></a>
+</div>
+<section class="wrap story" id="experience">
+ <div>
+  <div class="eyebrow">{{关系模拟|Relationship model}}</div>
+  <h2>{{一次道歉之后|After an apology}}</h2>
+  <p>{{道歉能缓和紧张，但信任的恢复需要后续行动。看看同一次失约之后，五次如约而至和五次日常联系有什么不同。|An apology can ease tension. Rebuilding trust takes follow-through. Compare five kept promises with five ordinary check-ins after the same broken promise.}}</p>
+  <a class="more" href="{{lab.html|lab-en.html}}">{{查看完整的 180 天模拟|See the full 180-day simulation}} ↗</a>
+ </div>
+ <figure class="chart glass">
+   <h3>{{关系信任|Learned trust}} <small>{{模拟值 · 0–1|Simulated · 0–1}}</small></h3>
+   <div class="legend"><span>{{持续履约|Kept promises}}</span><span>{{日常联系|Check-ins}}</span></div>
+   <svg id="graph" viewBox="0 0 440 172" role="img" aria-label="{{失约后信任降至 0.34，五次履约后约为 0.71，日常联系下约为 0.34。|Trust falls to 0.34 and recovers to 0.71 after five kept promises. With ordinary contact it stays at 0.34.}}"></svg>
+   <div class="axis"><span>{{失约|Breach}}</span><span>{{道歉|Apology}}</span><span>{{五次互动后|After five interactions}}</span></div>
+ </figure>
+</section>
+<section id="start" class="wrap">
+ <h2>{{接入 OpenClaw|Add to OpenClaw}}</h2>
+ <p>{{安装后，按指南启用插件并设置访问权限。|After installation, enable the plugin and configure access with the setup guide.}}</p>
+ <div class="terminal glass"><code>openclaw plugins install npm:openclaw-psyche-flow --accept-capabilities</code><button id="copy" aria-label="{{复制命令|Copy command}}"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5a2 2 0 0 0-2-2H6a3 3 0 0 0-3 3v7a2 2 0 0 0 2 2"/></svg></button><output id="feedback"></output></div>
+ <a class="more" href="https://github.com/aaalittlecloud/openclaw-psyche-flow/blob/main/README{{.zh-CN.md#快速开始|.md#quick-start}}">{{安装与权限指南|Setup and permissions}} ↗</a>
+</section>
+</main>
+<footer class="wrap"><span>PsycheFlow · MIT</span><a href="{{lab.html|lab-en.html}}#research">{{实验图表|Charts}}</a><a href="https://github.com/aaalittlecloud/openclaw-psyche-flow/tree/main/experiments/2026-12-23-injection">{{对话盲评|Dialogue study}} ↗</a><a href="#home">{{回到顶部|Back to top}} ↑</a></footer>
+<script>/* JS */</script>
+</body>
+</html>

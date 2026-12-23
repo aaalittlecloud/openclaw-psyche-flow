@@ -19,7 +19,7 @@ import { applyTurn } from '../src/turn.ts';
 import { defaultAgentState } from '../src/state.ts';
 import { TraceStore } from '../src/trace-store.ts';
 import { verifyTrace } from '../src/trace.ts';
-import { relationshipDemo } from '../dashboard/demo.mjs';
+import { relationshipDemo } from '../website/lab/demo.mjs';
 
 const day = 86_400_000;
 const dims = {
