@@ -47,20 +47,9 @@ figcaption button[aria-pressed=true]{background:var(--control);color:var(--ink);
 figcaption button:hover{color:var(--accent)}
 .down{position:absolute;bottom:18px;left:calc(50% - 21px);display:grid;place-items:center;width:42px;height:42px;color:var(--sub)}
 .down:hover{transform:translateY(3px)}
-.story{display:grid;grid-template-columns:42% 50%;justify-content:space-between;align-items:center;padding:105px 0}
-.eyebrow{color:var(--accent);font-size:15px;letter-spacing:.06em;font-weight:600;margin-bottom:14px}
 h2{font-size:clamp(34px,3.5vw,52px);line-height:1.2;letter-spacing:-.036em;margin-bottom:20px}
 .more{display:inline-block;margin-top:22px;color:var(--accent);font-size:16px;font-weight:550}
 .more:hover{text-decoration:underline}
-.chart{border-radius:32px;padding:clamp(18px,3vw,40px);background:linear-gradient(150deg,var(--glass),var(--haze))}
-h3{font-size:19px;display:flex;justify-content:space-between;align-items:center}
-h3 small,.legend,.axis{font-size:13px;color:var(--sub);font-weight:400}
-.legend{margin:17px 0 5px;gap:18px}
-.legend span:before{content:"";display:inline-block;background:#3776ff;border-radius:9px;width:12px;height:4px;margin-right:6px;vertical-align:middle}
-.legend span+span:before{background:#b673d7}
-#graph{width:100%;overflow:visible;font:600 15px system-ui;fill:var(--ink)}
-.axis{display:grid;grid-template-columns:20% auto 1fr}
-.axis :last-child{text-align:right}
 #start{text-align:center;border-top:1px solid var(--edge);padding:100px 0}
 #start p{margin:auto;max-width:44em}
 .terminal{margin:28px auto 0;position:relative;gap:12px;justify-content:space-between;text-align:left;border-radius:20px;padding:14px 16px 14px 25px;max-width:100%;width:fit-content}
@@ -79,9 +68,28 @@ h1,:lang(en) h1{font-size:clamp(46px,9.5vw,70px);margin:18px 0 15px}
 .copy{width:100%;min-width:0}.copy p{margin:auto}
 .copy p{max-width:26em;line-height:1.7}.hero p br{display:initial}.actions{margin:23px 0 0;gap:12px}
 .art{width:min(98%,450px);margin-top:18px}.btn{font-size:15px;min-height:48px}.down{display:none}
-.story{padding:60px 0;gap:34px;grid-template-columns:1fr}.story p{max-width:34em}
 #start{padding:64px 0}.chart{max-width:570px;width:100%;margin:auto}footer{gap:15px;flex-wrap:wrap;font-size:13px}
 }
 @media(max-width:500px){.hero{padding:28px 0 54px}.brand{font-size:18px}.tools,.github{font-size:13px}.brand svg{width:30px}.hero p br{display:none}.copy p{max-width:22em;font-size:15px}.art{width:100%}.btn{padding:0 16px;font-size:14px;gap:6px}.actions{gap:10px}figcaption button{padding:9px 13px;font-size:13px}footer span{width:100%}code{font-size:13px}.overline{font-size:13px}}
 @media(max-width:365px){header{gap:8px}.tools{padding-left:8px;gap:8px}.btn{padding:0 12px}.btn svg{width:16px}.brand{font-size:16px}figcaption button{padding:8px 10px}}
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*{transition:none!important}}
+
+/* Keep blur away from the moving surface. Acrylic inherits the fixed background. */
+#orb{animation:breathe 17s ease-in-out infinite alternate;transform-origin:50% 50%}
+@keyframes breathe{
+  0%{transform:translate(-50%,-50%) rotate(-9deg) scale(.96)}
+  52%{transform:translate(-50%,-50%) rotate(6deg) scale(1.015,.975)}
+  100%{transform:translate(-50%,-50%) rotate(18deg) scale(.97,1)}
+}
+@media(prefers-reduced-motion:reduce){#orb{animation:none}}
+#experience{position:relative;isolation:isolate;padding:50px 0 0;background:
+  radial-gradient(ellipse 41% 44% at 0% 32%,var(--bloom),transparent),
+  radial-gradient(ellipse 48% 44% at 95% 24%,var(--haze),transparent),
+  radial-gradient(ellipse 40% 32% at 66% 72%,var(--blush),transparent)}
+.player-tools{text-align:right;font-size:14px;color:var(--accent)}
+#player{min-height:660px}
+:root{--glass:linear-gradient(145deg,#ffffffb0,#ffffff50)}
+[data-theme=dark] .glass,[data-theme=dark] figcaption{background:linear-gradient(140deg,#e2eaff21,#6778bd18)}
+.glass,.btn,figcaption{box-shadow:inset 0 1px 0 var(--highlight),inset 1px 0 1px #ffffff40,0 6px 24px #222c6812,0 2px 5px #2533640a}
+figcaption{backdrop-filter:none;background:linear-gradient(140deg,#ffffffdf,#ffffff8c)}
+@media(max-width:800px){#experience{padding-top:24px}#player{min-height:1000px}}

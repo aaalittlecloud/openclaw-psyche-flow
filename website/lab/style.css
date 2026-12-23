@@ -1,10 +1,11 @@
 * {box-sizing:border-box}
-:root {
+:root, #replay {
   --ink:#132340; --muted:#50607b; --blue:#215de9; --rim:rgba(255,255,255,.86);
   --line:#455d8a24; --glass:rgba(255,255,255,.56);
   font:15px/1.54 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
-  color:var(--ink); background:#ebf0fe; font-variant-numeric:tabular-nums;
+  color:var(--ink); font-variant-numeric:tabular-nums;
 }
+:root {background:#ebf0fe}
 body {margin:0; min-height:100vh}
 [hidden] {display:none!important}
 .sky,.aurora,#waves {position:fixed; inset:0; width:100%; height:100%; pointer-events:none}
@@ -16,11 +17,8 @@ body {margin:0; min-height:100vh}
     radial-gradient(ellipse 38% 44% at 97% 70%,#ffb6c9a6,transparent),
     radial-gradient(ellipse 34% 38% at 46% 84%,#8aabf898,transparent),
     radial-gradient(ellipse 47% 38% at 28% 5%,#beccff,transparent);
-  animation:float 21s ease-in-out infinite alternate
 }
-#waves {stroke:url(#silk);stroke-width:1.4;opacity:.53; fill:none;animation:silk 18s ease-in-out infinite alternate}
-@keyframes float {to {transform:translate(5%,3%) scale(1.09) rotate(-7deg)}}
-@keyframes silk {from{transform:scale(1.09)}to{transform:scale(1.2) translateY(-9%)}}
+#waves {stroke:url(#silk);stroke-width:1.4;opacity:.53; fill:none}
 .wrap {width:min(1200px,92%);margin:auto}
 header,.row,.links,.actions,.brand,.intro,.title,nav,.switches,.switches label,.key,.readouts,.bar {display:flex;align-items:center;gap:12px}
 header,.row,.intro,.switches {justify-content:space-between}
@@ -65,7 +63,7 @@ button.primary:hover:not(:disabled) {background:#225aec;box-shadow:0 5px 22px #2
 .panel {
   border-radius:26px;padding:24px;min-width:0;
   box-shadow:inset 0 1px 2px #ffffffa6,0 12px 36px #36568f0e,0 2px 5px #37578e08;
-  backdrop-filter:blur(28px) saturate(148%);-webkit-backdrop-filter:blur(28px) saturate(148%);
+  background:linear-gradient(140deg,#ffffffae,#ffffff57);
 }
 .switches {padding:12px 21px;border-radius:22px;margin-bottom:18px;gap:0;background:#ffffff6b}
 .switches label {flex:1;min-width:0;color:#475978;font-size:13px;font-weight:550;gap:14px}
@@ -182,17 +180,18 @@ footer {text-align:center;font-size:13px;color:var(--muted);padding:26px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* The same persisted preference drives both the product page and the lab. */
-:root[data-theme=dark] {
+:root[data-theme=dark],#replay[data-theme=dark] {
   --ground:#0c1226; --ink:#eff4ff; --muted:#b9c9e3; --blue:#9dbaff;
-  --rim:#dbe8ff26; --glass:#161f3cc7; --line:#a8bde42e; background:var(--ground)
+  --rim:#dbe8ff26; --glass:#161f3cc7; --line:#a8bde42e;
 }
+:root[data-theme=dark]{background:var(--ground)}
 [data-theme=dark] .links a {color:var(--ink)}
 [data-theme=dark] nav,[data-theme=dark] .switches {background:var(--glass)}
 [data-theme=dark] .sky {background:linear-gradient(135deg,#0a1e3d,#0e142c 48%,#251e44)}
 [data-theme=dark] .aurora {opacity:.19}
 [data-theme=dark] #waves {opacity:.15}
 [data-theme=dark] #plane:before {opacity:.4}
-[data-theme=dark] .panel {box-shadow:inset 0 1px 1px #ffffff0a,0 12px 36px #0002}
+[data-theme=dark] .panel {background:linear-gradient(140deg,#263553c9,#151e39b3);box-shadow:inset 0 1px 1px #ffffff0a,0 12px 36px #0002}
 [data-theme=dark] :is(.switches label,#legend button,#sliders label) {color:var(--muted)}
 [data-theme=dark] :is(.brand small,.readouts span,#coords span,#bias,.switches select,#mode) {background:#ffffff0e}
 [data-theme=dark] :is(nav a:hover,.links a:hover,select:hover,button:hover:not(.primary),nav [aria-current=page]) {background:#ffffff21}
@@ -205,3 +204,36 @@ footer {text-align:center;font-size:13px;color:var(--muted);padding:26px}
 [data-theme=dark] .neg,[data-theme=dark] #trial .neg {color:#ff9fbc}
 @media(max-width:970px) {header .repo{display:none}}
 @media(max-width:380px) {.brand small{display:none}}
+
+/* A fine specular rim over a lightly frosted, translucent surface. */
+.panel{border-color:#ffffffc4;box-shadow:0 12px 36px -12px #314b9130,inset 0 1px 0 #fffe,inset 1px 0 1px #ffffff82}
+[data-theme=dark] .panel{border-color:#d8e6ff29;box-shadow:inset 0 1px 0 #e1eeff25,0 14px 38px -16px #03072077}
+#assessment{border-radius:28px}
+#sliders{gap:22px 32px;margin-top:24px}
+#sliders label{font-weight:550;line-height:22px}
+#sliders output{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+#sliders input[type=range]{
+  --rail:linear-gradient(90deg,#568dfd,#8463ed var(--fill),var(--line) var(--fill));
+  appearance:none;-webkit-appearance:none;display:block;height:28px;cursor:pointer;
+  padding:0;border:none;margin:5px 0 0;background:transparent;touch-action:pan-y
+}
+#sliders input::-webkit-slider-runnable-track{height:5px;border-radius:9px;background:var(--rail)}
+#sliders input::-moz-range-track{height:5px;border-radius:9px;background:var(--rail)}
+#sliders input::-webkit-slider-thumb{
+  appearance:none;width:18px;height:18px;margin-top:-6.5px;border:1px solid #ffffffbd;
+  background:linear-gradient(#fff,#f5f8ff);border-radius:50%;box-shadow:0 1px 4px #1d2e6554,0 0 0 1px #7394cc23;
+  transition:box-shadow .15s
+}
+#sliders input::-moz-range-thumb{width:17px;height:17px;background:#fff;border:none;border-radius:50%;box-shadow:0 1px 5px #17254f54}
+#sliders input:active::-webkit-slider-thumb{box-shadow:0 0 0 6px #637aff25,0 1px 4px #1d2e6554}
+#sliders input:disabled{opacity:.45;cursor:default}
+#trial span{border-radius:12px;border:1px solid var(--rim)}
+@media(max-width:800px){#sliders{gap:13px 21px}}
+
+:host .player-title{font-size:clamp(24px,4vw,32px);margin:0;letter-spacing:-.04em}
+.deep{margin:20px 0}
+.deep>summary{display:list-item}
+.panel{position:relative;isolation:isolate}
+.panel:before{content:"";position:absolute;pointer-events:none;inset:0;z-index:-1;border-radius:inherit;
+ background:linear-gradient(125deg,#fff2,transparent 45%,#ffffff0a),
+ url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' opacity='.18' d='M0 0h120v120H0z'/%3E%3C/svg%3E");opacity:.42}

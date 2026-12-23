@@ -8,12 +8,14 @@ const palettes = [
 
 export function initOrb() {
   const canvas = document.querySelector('#orb');
-  const ctx = canvas.getContext('2d');
+  // Prefer a CPU bitmap for the one-off path raster. On Chrome the GPU
+  // path stalled compositing during the first second of the animation.
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
   const buttons = document.querySelectorAll('.art button');
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  if (!ctx) return;
   const { sin, cos, PI } = Math;
-  let active = 0, time = 0, frame = 0, last = 0, visible = false;
-  const steps = 144;
+  let active = 0;
+  const steps = 112;
   const angles = Array.from({length:steps},(_,i) => {
     const a = i/steps*PI*2;
     return [cos(a),sin(a),sin(2*a),cos(2*a),cos(3*a),sin(3*a)];
@@ -36,7 +38,7 @@ export function initOrb() {
     halo(-136,-102,290,colors[0]+'6f',colors[0]+'00');
     halo(168,112,258,colors[4]+'8a',colors[4]+'00');
 
-    const rotation = -.52+.22*sin(time*.54);
+    const rotation = -.52;
     ctx.rotate(rotation);
     const tint = ctx.createLinearGradient(-300,-280,260,310);
     colors.forEach((color,i) => tint.addColorStop([0,.31,.57,.78,1][i],color));
@@ -46,9 +48,9 @@ export function initOrb() {
     light.addColorStop(.53,'#ffffff');
     light.addColorStop(.89,colors[4]);
     light.addColorStop(1,'#ffffff');
-    const phase = time*.39 + active*1.9;
+    const phase = active*1.9;
     const p=sin(phase), q=cos(phase);
-    const lift=.6+.11*sin(time*.77);
+    const lift=.6;
     // Tilt changes across the shell to create folded, intersecting bands.
     for (let j=0;j<=156;j++) {
       const u = j/156, f=u*2-1;
@@ -80,34 +82,33 @@ export function initOrb() {
     halo(0,0,215,dark?'#bcd0ff52':'#ffffffa8','#ffffff00');
   }
 
-  function loop(now) {
-    if(now-last>48) {
-      time+=Math.min(.06,(now-last)/1000);
-      last=now;
-      draw();
-    }
-    frame=requestAnimationFrame(loop);
-  }
-  function sync() {
-    cancelAnimationFrame(frame);
-    draw();
-    if(visible && !document.hidden && !reduced.matches) frame=requestAnimationFrame(loop);
-  }
+  // Rasterize once per visual change. Only the compositor animates the surface.
   buttons.forEach((btn,i) => btn.onclick=()=>{
     active=i;
     buttons.forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)));
     draw();
   });
-  new ResizeObserver(()=>{
-    const size=Math.min(1400,Math.round(canvas.clientWidth*Math.min(devicePixelRatio,2)));
-    if(size && canvas.width!==size) {
+  let pending, initialized = false;
+  function resize() {
+    const size=Math.min(1120,Math.round(canvas.clientWidth*Math.min(devicePixelRatio,1.7)));
+    if(size && (!initialized || canvas.width!==size)) {
+      initialized = true;
       canvas.width=canvas.height=size;
       draw();
     }
+  }
+  new ResizeObserver(()=>{
+    clearTimeout(pending);
+    pending=setTimeout(resize,120);
   }).observe(canvas);
-  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()}).observe(canvas);
-  reduced.addEventListener('change',sync);
-  document.addEventListener('visibilitychange',sync);
-  addEventListener('themechange',draw);
-  sync();
+  new IntersectionObserver(([entry])=>{
+    canvas.style.animationPlayState=entry.isIntersecting?'running':'paused';
+  }).observe(canvas);
+  let theme = document.documentElement.dataset.theme;
+  addEventListener('themechange', () => {
+    if (theme === document.documentElement.dataset.theme) return;
+    theme = document.documentElement.dataset.theme;
+    draw();
+  });
+  resize();
 }

@@ -3,7 +3,7 @@ const data = __STUDY__;
 const ui = __DASHBOARD_MESSAGES__;
 const fmt = n => n.toFixed(2);
 
-// Wave lines share one composited animation. No pointer tracking or canvas loop.
+// Draw the static backdrop once.
 function sky() {
   let lines = '<defs><linearGradient id="silk"><stop stop-color="#ffffff"/><stop offset="0.56" stop-color="#6486ff"/><stop offset="1" stop-color="#fff"/></linearGradient></defs>';
   for (let i = 0; i < 54; i++) {

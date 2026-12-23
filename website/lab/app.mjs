@@ -6,7 +6,15 @@ import { demo, relationshipDemo } from './demo.mjs';
 
 // Each standalone build embeds only its own language.
 const ui = __DASHBOARD_MESSAGES__;
-const $ = (id) => document.getElementById(id);
+const player = __INLINE__ ? document.getElementById('player') : null;
+const root = player ? player.attachShadow({mode:'open'}) : document;
+if (__INLINE__) {
+  root.append(document.getElementById('playerTemplate').content.cloneNode(true));
+  const sync = () => { root.getElementById('replay').dataset.theme = document.documentElement.dataset.theme; };
+  sync();
+  window.addEventListener('themechange',sync);
+}
+const $ = id => root.getElementById(id);
 const text = (id, value) => {
   $(id).textContent = value;
 };
@@ -289,7 +297,9 @@ function framesSpan() {
   return archive.frames.at(-1).input.now - archive.frames[0].input.now;
 }
 
+let pendingTrial;
 function renderAppraisal(frame, original) {
+  cancelAnimationFrame(pendingTrial);
   const pos = frame.input.inputs.findIndex((item) => item.appraisal);
   const item = frame.input.inputs[pos];
   const dimensions = item?.appraisal;
@@ -365,16 +375,22 @@ function renderAppraisal(frame, original) {
       field.step = '0.01';
       field.min = key === 'goalImpact' ? '-1' : '0';
       field.max = '1';
-      value.textContent = num(trialFields[key], 2);
       label.append(value);
     }
     field.name = key;
     field.value = trialFields[key];
+    const updateFill = () => {
+      if (choice) return;
+      const fill = (Number(field.value) - Number(field.min)) / (Number(field.max) - Number(field.min));
+      field.style.setProperty('--fill', (fill * 100) + '%');
+      value.textContent = num(Number(field.value), 2);
+    };
+    updateFill();
     field.oninput = () => {
-
       trialFields[key] = choice ? field.value : Number(field.value);
-      if (!choice) value.textContent = num(trialFields[key], 2);
-      compare();
+      updateFill();
+      cancelAnimationFrame(pendingTrial);
+      pendingTrial = requestAnimationFrame(compare);
     };
     label.append(field);
     $('sliders').append(label);
@@ -558,9 +574,11 @@ function jump(i) {
   index = Math.min(frames.length - 1, Math.max(0, i));
   render();
 }
-function load(data, imported = false) {
+let currentScenario;
+function load(data, imported = false, selected) {
   const results = verifyTrace(data);
 
+  currentScenario = imported ? null : $('scenario').value;
   archive = data;
   frames = results;
   // Use elapsed time when clocks increase. Preserve every selectable frame
@@ -586,7 +604,7 @@ function load(data, imported = false) {
   $('jumpEvent').disabled = $('jumpEvent').options.length === 1;
   $('mode').selectedIndex = long ? 2 : 0;
   setupSeries();
-  jump(imported ? frames.length - 1 : long ? 60 : 14);
+  jump(selected ?? (imported ? frames.length - 1 : long ? 60 : 14));
 }
 $('omit').onchange = () => {
 
@@ -597,10 +615,9 @@ function switchDemo() {
   const scenario = $('scenario').value || 'repair';
   $('scenario').value = scenario;
   $('profile').value = profile;
-  const preserve = frames?.length === (scenario === 'day' ? 49 : 361);
+  const preserve = currentScenario && ((currentScenario === 'day') === (scenario === 'day'));
   const prev = index;
-  load(scenario === 'day' ? demo(profile) : relationshipDemo(profile, scenario === 'repair'));
-  if (preserve) jump(prev);
+  load(scenario === 'day' ? demo(profile) : relationshipDemo(profile, scenario === 'repair'), false, preserve ? prev : undefined);
 }
 $('profile').onchange = switchDemo;
 $('scenario').onchange = switchDemo;
@@ -618,7 +635,7 @@ $('plot').onclick = (e) => {
   const fraction = (px - plotBounds.left) / (plotBounds.right - plotBounds.left);
   jump(fractions.reduce((best, v, i) => Math.abs(v - fraction) < Math.abs(fractions[best] - fraction) ? i : best, 0));
 };
-window.addEventListener('keydown', (e) => {
+$('plot').addEventListener('keydown', (e) => {
   if ($('replay').hidden || e.target.matches('input,select')) return;
   if (e.target.id === 'plot' && ['Home','End'].includes(e.key)) {
     e.preventDefault();
@@ -631,6 +648,7 @@ window.addEventListener('keydown', (e) => {
 $('open').onclick = () => $('file').click();
 $('file').onchange = async (e) => {
   const file = e.target.files[0];
+  e.target.value = '';
   if (!file) return;
 
   try {
@@ -643,7 +661,6 @@ $('file').onchange = async (e) => {
       $('scenario').add(option);
     }
     $('scenario').value = '';
-    $('profile').value = '';
     if (!$('profile').querySelector('[disabled]')) {
       const option = new Option(ui.localRecord, '');
       option.disabled = true;
@@ -653,8 +670,6 @@ $('file').onchange = async (e) => {
   } catch (err) {
     $('error').hidden = false;
     text('error', ui.importFailure + err.message.slice(0, 160));
-  } finally {
-    e.target.value = '';
   }
 };
 $('download').onclick = () => {
@@ -665,6 +680,20 @@ $('download').onclick = () => {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
-switchDemo();
-initSite();
-new ResizeObserver(draw).observe($('plot'));
+function start() {
+  switchDemo();
+  new ResizeObserver(draw).observe($('plot'));
+}
+if (__INLINE__) {
+  const observer = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    observer.disconnect();
+    start();
+    player.removeAttribute('inert');
+  }, {rootMargin:'40px'});
+  player.setAttribute('inert','');
+  observer.observe(player);
+} else {
+  start();
+  initSite();
+}

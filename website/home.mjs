@@ -1,9 +1,12 @@
+import './lab/app.mjs';
 import { initOrb } from './orb.mjs';
 
 const $ = selector => document.querySelector(selector);
 const en = document.documentElement.lang === 'en';
 function legacyLinks() {
-  if (['#research','#replay'].includes(location.hash)) {
+  if (location.hash === '#replay') {
+    location.replace('#experience');
+  } else if (location.hash === '#research') {
     location.replace($('[data-lab]').getAttribute('href')+location.hash);
   }
 }
@@ -28,16 +31,4 @@ copy.onclick=async()=>{
   timer=setTimeout(()=>{feedback.textContent=''},2500);
 };
 
-const [repair,contact]=__TRUST__;
-function trace(points,color,dashed) {
-  const x=i=>12+i*61, y=v=>164-v*196;
-  const path=points.map((v,i)=>(i?'L':'M')+x(i)+' '+y(v)).join(' ');
-  const last=points.at(-1);
-  return '<path fill="none" stroke-linejoin="round" stroke-linecap="round" d="'+path+
-    '" stroke="'+color+'" stroke-width="3.5" '+(dashed?'stroke-dasharray="6 8"':'')+'/>'+
-    points.map((v,i)=>'<circle cx="'+x(i)+'" cy="'+y(v)+'" r="5" fill="'+color+'"/>').join('')+
-    '<text x="391" y="'+(y(last)+5)+'">'+last.toFixed(2)+'</text>';
-}
-$('#graph').innerHTML=[.2,.4,.6,.8].map(v=>'<path stroke="var(--edge)" d="M8 '+(164-v*196)+'h370"/>').join('')+
-  trace(contact,'#b673d7',true)+trace(repair,'#3776ff',false);
 initOrb();
