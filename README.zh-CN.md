@@ -1,6 +1,6 @@
 # PsycheFlow
 
-[English](README.md) · [主页](https://aaalittlecloud.github.io/openclaw-psyche-flow/) · [状态回放](https://aaalittlecloud.github.io/openclaw-psyche-flow/lab.html) · [配置参考](docs/REFERENCE.zh-CN.md)
+[English](README.md) · [主页](https://aaalittlecloud.github.io/openclaw-psyche-flow/zh.html) · [状态回放](https://aaalittlecloud.github.io/openclaw-psyche-flow/lab-zh.html) · [配置参考](docs/REFERENCE.zh-CN.md)
 
 **让 AI 陪伴少一点套话。** PsycheFlow 为 [OpenClaw](https://docs.openclaw.ai) 智能体维护随时间和互动变化的状态。
 
@@ -46,9 +46,9 @@ openclaw plugins inspect psyche-flow --runtime --json
 
 ## 深入了解
 
-[事件上报与关系修复](docs/APPRAISAL.zh-CN.md) · [验证与盲评](docs/EXPERIMENTS.zh-CN.md) · [下一阶段计划](docs/PLAN.zh-CN.md)
+[事件上报与关系修复](docs/APPRAISAL.zh-CN.md) · [验证与盲评](docs/EXPERIMENTS.zh-CN.md)
 
-现有盲评尚未证明整体回复质量提高。下一阶段将专门测量重复场景中的套话和前情贴合度。
+现有盲评尚未证明整体回复质量提高。
 
 ## 致谢
 

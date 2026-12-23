@@ -229,7 +229,7 @@ friction ← relax(friction,0,ln2/halfLife,Δt) ;  friction ← saturate(frictio
 | --- | --- |
 | `/psyche trace` | 查看最近的状态变化 |
 | `/psyche replay` | 重算当前轨迹 |
-| `/psyche trace export` | 导出 JSON，可在[回放页](https://aaalittlecloud.github.io/openclaw-psyche-flow/lab.html)本地打开 |
+| `/psyche trace export` | 导出 JSON，可在[回放页](https://aaalittlecloud.github.io/openclaw-psyche-flow/lab-zh.html)本地打开 |
 | `/psyche trace clear` | 清空内存中的轨迹 |
 
 每帧对应一次已写入缓存的状态推进。构建提示词、模型上报和输出结算均可产生记录。只读查询和重复的运行 ID 不产生新帧。每个智能体最多保留 64 帧或 8 MiB，最多保留最近写入的 16 个智能体。重新加载插件会清空内存记录。重置动态核心或其中的情绪、困倦、烦躁会清空该智能体的记录。配置和日程编辑体现在下一次推进的有效输入里。

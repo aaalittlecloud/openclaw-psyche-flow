@@ -1,6 +1,6 @@
 # PsycheFlow
 
-[中文](README.zh-CN.md) · [Website](https://aaalittlecloud.github.io/openclaw-psyche-flow/en.html) · [Replay](https://aaalittlecloud.github.io/openclaw-psyche-flow/lab-en.html) · [Configuration](docs/REFERENCE.md)
+[中文](README.zh-CN.md) · [Website](https://aaalittlecloud.github.io/openclaw-psyche-flow/) · [Replay](https://aaalittlecloud.github.io/openclaw-psyche-flow/lab.html) · [Configuration](docs/REFERENCE.md)
 
 **Help an AI companion move beyond stock replies.** PsycheFlow gives [OpenClaw](https://docs.openclaw.ai) agents a state that changes with time and interaction.
 
@@ -46,9 +46,9 @@ Tracing is off by default. Exports include timestamps, personality settings and 
 
 ## Further reading
 
-[Reporting events and repairing trust](docs/APPRAISAL.md) · [Verification and blinded studies](docs/EXPERIMENTS.md) · [Next steps (Chinese)](docs/PLAN.zh-CN.md)
+[Reporting events and repairing trust](docs/APPRAISAL.md) · [Verification and blinded studies](docs/EXPERIMENTS.md)
 
-The blinded studies have yet to establish an overall quality improvement. The next study will focus on stock replies and how well responses fit prior events.
+The blinded studies have yet to establish an overall quality improvement.
 
 ## Acknowledgments
 

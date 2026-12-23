@@ -33,8 +33,6 @@
     "dist/src/**/*.js",
     "skills",
     "docs",
-    "!docs/EXPERIMENTS.md",
-    "!docs/EXPERIMENTS.zh-CN.md",
     "openclaw.plugin.json",
     "README.md",
     "README.zh-CN.md",
@@ -43,16 +41,11 @@
   "scripts": {
     "build": "npm run build:plugin && npm run build:site",
     "build:plugin": "node scripts/clean.mjs && tsc -p tsconfig.json",
-    "build:site": "node --import tsx scripts/build-site.mjs",
+    "build:site": "node scripts/build-site.mjs",
     "prepack": "npm run build:plugin",
     "test": "tsx --test test/*.test.mjs",
     "test:host": "node scripts/test-host.mjs",
     "verify": "npm run build && npm test",
-    "experiment": "node --import tsx experiments/2026-12-22-trust/report.mjs",
-    "experiment:fidelity": "node --import tsx experiments/prompt-fidelity.mjs",
-    "experiment:injection": "node --import tsx experiments/2026-12-23-injection/report.mjs",
-    "experiment:dialogue": "node --import tsx experiments/2026-12-23-dialogue/report.mjs",
-    "experiment:score": "node --import tsx experiments/2026-12-22-trust/score.mjs",
     "cli": "node scripts/cli-run.mjs"
   },
   "peerDependencies": {

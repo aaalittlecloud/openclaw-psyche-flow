@@ -1,5 +1,6 @@
+// Aggregate chart values from the frozen study at f478fca9099859faf1d4c0744465eca327e69961.
+import data from './results.json' with { type: 'json' };
 const $ = id => document.getElementById(id);
-const data = __STUDY__;
 const ui = __DASHBOARD_MESSAGES__;
 const fmt = n => n.toFixed(2);
 

@@ -2,11 +2,10 @@
 import { build } from 'esbuild';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { messagesFor } from '../website/lab/i18n.mjs';
-import { study } from '../experiments/2026-12-22-trust/study.mjs';
 
 const read = path => readFile(path, 'utf8');
 const { version } = JSON.parse(await read('package.json'));
-const { summary } = study();
+
 const theme = await read('website/theme.js');
 const common = await read('website/theme.css');
 const toggle = `<button id="theme" data-mode="auto" aria-label="{{主题|Theme}}"><svg viewBox="0 0 24 24" aria-hidden="true">
@@ -21,12 +20,11 @@ for (const lab of [false,true]) {
   const style = await read(dir + '/style.css');
   for (const lang of ['zh-CN','en']) {
     const en = lang === 'en';
-    const name = lab ? (en ? 'lab-en' : 'lab') : (en ? 'en' : 'index');
+    const name = lab ? (en ? 'lab' : 'lab-zh') : (en ? 'index' : 'zh');
     const { outputFiles } = await build({
       entryPoints: [dir + (lab ? '/app.mjs' : '/home.mjs')],
       define: lab ? {
         __DASHBOARD_MESSAGES__: JSON.stringify(messagesFor(lang)),
-        __STUDY__: JSON.stringify(summary),
       } : {},
       bundle:true, write:false, platform:'browser', target:'es2022', minify:true, legalComments:'none',
     });
@@ -38,4 +36,12 @@ for (const lab of [false,true]) {
       .replace('/* JS */',()=>outputFiles[0].text.replace(/<\/script/gi,'<\\/script'));
     await writeFile('dist/site/'+name+'.html',html);
   }
+}
+
+// Preserve previously published English bookmarks, including #research.
+for (const [old, target] of [['en','index'], ['lab-en','lab']]) {
+  const redirect = `<!doctype html><html lang="en"><meta charset="utf-8"><title>PsycheFlow</title>
+<script>location.replace('./${target}.html'+location.search+location.hash)</script>
+<a href="./${target}.html">PsycheFlow</a></html>`;
+  await writeFile('dist/site/'+old+'.html',redirect);
 }

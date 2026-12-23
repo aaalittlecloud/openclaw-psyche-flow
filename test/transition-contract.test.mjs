@@ -119,7 +119,7 @@ test('both Pages locales embed their own labels and current version', () => {
     const labels = messagesFor(lang);
     assert.notEqual(labels.trust, labels.learnedTrust);
     for (const [, key] of read('website/lab/app.mjs').matchAll(/\bui\.(\w+)/g)) assert.ok(labels[key], key);
-    const html = read('dist/site/' + (lang === 'en' ? 'lab-en' : 'lab') + '.html');
+    const html = read('dist/site/' + (lang === 'en' ? 'lab' : 'lab-zh') + '.html');
     assert.ok(!html.includes('{{') && !html.includes('raw.jsonl'));
     assert.ok(html.includes('id="research"') && html.includes("connect-src 'none'"));
     assert.doesNotMatch(html, /id="(?:play|speed|seek|sample|prev|next)"|setInterval\(/);
@@ -135,9 +135,13 @@ test('both Pages locales embed their own labels and current version', () => {
 });
 
 test('product pages are standalone and link to the matching lab locale', () => {
-  for (const [name,lab] of [['index','lab'],['en','lab-en']]) {
+  for (const [name,lab,lang,other] of [['index','lab','en','zh'],['zh','lab-zh','zh-CN','index']]) {
     const read = id => readFileSync(new URL('../dist/site/' + id + '.html',import.meta.url),'utf8');
     const home = read(name);
+    assert.ok(home.includes('<html lang="' + lang + '">'));
+    assert.ok(home.includes('id="language" href="' + other + '.html"'));
+    assert.ok(read(lab).includes('<html lang="' + lang + '">'));
+    assert.ok(read(lab).includes('id="language" href="' + (lang === 'en' ? 'lab-zh' : 'lab') + '.html"'));
     assert.match(home, /<canvas id="orb"/);
     assert.match(home, /class="moments"/);
     assert.doesNotMatch(home, /id="sliders"|playerTemplate|id="plot"/);
@@ -154,4 +158,16 @@ test('product pages are standalone and link to the matching lab locale', () => {
       assert.doesNotMatch(page, /<script src=|\{\{|observations\.jsonl|journal\.jsonl|human\.json/);
     }
   }
+});
+
+test('published chart keeps the held-out counterexample and only numeric results', () => {
+  const data = JSON.parse(readFileSync(new URL('../website/lab/results.json', import.meta.url), 'utf8'));
+  assert.equal(data.behavior.length, 5);
+  assert.equal(data.breachBias.toFixed(2), '18.02');
+  assert.equal(data.heldOut.candidate.toFixed(2), '7.46');
+  assert.equal(data.heldOut.constant.toFixed(2), '6.16');
+  JSON.stringify(data, (_, value) => {
+    assert.ok(Number.isFinite(value) || (value && typeof value === 'object'));
+    return value;
+  });
 });

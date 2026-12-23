@@ -322,7 +322,7 @@ Enable `plugins.entries.psyche-flow.config.traceEnabled`, reload the plugin and 
 | --- | --- |
 | `/psyche trace` | Inspect recent changes |
 | `/psyche replay` | Recompute the trace |
-| `/psyche trace export` | Export JSON for local use in the [viewer](https://aaalittlecloud.github.io/openclaw-psyche-flow/lab-en.html) |
+| `/psyche trace export` | Export JSON for local use in the [viewer](https://aaalittlecloud.github.io/openclaw-psyche-flow/lab.html) |
 | `/psyche trace clear` | Clear the in-memory trace |
 
 One frame corresponds to one transition accepted into the cache. Prompt construction, reports
