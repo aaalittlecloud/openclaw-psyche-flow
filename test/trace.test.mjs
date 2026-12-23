@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { demo } from '../website/lab/demo.mjs';
-import { MAX_FRAMES, parseTrace, verifyTrace, withoutInputs } from '../src/trace.ts';
+import { MAX_TRACE_BYTES, MAX_FRAMES, parseTrace, verifyTrace, withoutInputs } from '../src/trace.ts';
 import { TraceStore } from '../src/trace-store.ts';
 import { advance, replay } from '../src/bridge/index.ts';
 import { resolveConfig, resolveForAgent } from '../src/config.ts';
@@ -123,4 +123,11 @@ test('replay forwards per-frame rates, switches and profile without falling back
   const [frame] = replay({ ...input, turns: [turn] });
   assert.deepEqual(frame.output, advance(turn).output);
   assert.throws(() => replay({ ...input, turns: [{}] }), /clock/);
+});
+
+test('trace size uses UTF-8 bytes, including multibyte text', () => {
+  const exact = '"' + '界'.repeat((MAX_TRACE_BYTES - 2) / 3) + '"';
+  assert.equal(Buffer.byteLength(exact), MAX_TRACE_BYTES);
+  assert.throws(() => parseTrace(exact), /format/);
+  assert.throws(() => parseTrace(exact + ' '), /Trace too large/);
 });

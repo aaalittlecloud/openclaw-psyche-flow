@@ -111,7 +111,9 @@ export function verifyTrace(archive: TraceArchive): AdvanceResult[] {
 }
 
 export function parseTrace(text: string): TraceArchive {
-  if (text.length > MAX_TRACE_BYTES) throw new Error('Trace too large');
+  if (text.length > MAX_TRACE_BYTES || new TextEncoder().encode(text).byteLength > MAX_TRACE_BYTES) {
+    throw new Error('Trace too large');
+  }
   const archive: TraceArchive = JSON.parse(text);
   verifyTrace(archive);
   return archive;
