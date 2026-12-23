@@ -32,14 +32,20 @@ openclaw plugins inspect psyche-flow --runtime --json
 
 **长会话建议使用分离模式。** 固定规则进入系统提示，动态快照只在请求发送前加入。未授予 `allowModelRequest` 时，插件将规则与状态一起交给宿主，宿主可能在历史中保留多份状态。切换模式不会清理已有会话。[权限与兼容范围](docs/REFERENCE.zh-CN.md#1-配置)
 
-## 常用命令
+## 斜杠命令
 
 | 命令 | 用途 |
 | --- | --- |
-| `/psyche` · `/psyche verbose` | 查看摘要或完整状态 |
-| `/psyche mood` · `/psyche schedule` | 查看情绪强度、困倦和今日日程 |
-| `/psyche diagnostics` | 检查注入模式、请求快照计数与宿主信号 |
-| `/psyche reset core` | 重置动态核心，保留关系与配置 |
+| `/psyche`（`/psyche status`） | 查看状态摘要 |
+| `/psyche verbose` | 查看完整只读状态与提示词档位预览 |
+| `/psyche mood` | 查看情绪强度、困倦与烦躁 |
+| `/psyche schedule` | 查看今日日程 |
+| `/psyche diagnostics` | 查看注入模式、请求快照计数与宿主信号（只读） |
+| `/psyche reset core`（`/psyche mood reset`） | 重置动态核心，保留关系与配置 |
+| `/psyche trace` | 查看最近的状态变化（最后 8 帧） |
+| `/psyche trace export` | 导出校验通过的 JSON，供本地回放页使用 |
+| `/psyche trace clear` | 清空内存中的轨迹 |
+| `/psyche replay` | 复算轨迹，不改动实时状态 |
 | `/psyche help` | 查看命令列表 |
 
 追踪默认关闭。导出的轨迹包含时间、人格和关系变化，请妥善保管。详见[回放与隐私](docs/REFERENCE.zh-CN.md#6-回放)。

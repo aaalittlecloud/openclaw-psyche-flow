@@ -32,14 +32,20 @@ Check that `plugin.status` is `loaded` and `typedHooks` includes `before_prompt_
 
 **Use split mode for long conversations.** The host keeps fixed rules in the system prompt. PsycheFlow adds the current snapshot just before sending each request. Without `allowModelRequest`, the plugin gives both sections to the host, which may retain multiple snapshots in history. Switching modes leaves existing sessions intact. [Permissions and compatibility](docs/REFERENCE.md#1-configuration)
 
-## Common commands
+## Slash commands
 
 | Command | Purpose |
 | --- | --- |
-| `/psyche` · `/psyche verbose` | View a summary or the full state |
-| `/psyche mood` · `/psyche schedule` | Check emotion intensities, sleepiness and today's routine |
-| `/psyche diagnostics` | Check the injection path, request snapshot counts and host signals |
-| `/psyche reset core` | Reset the dynamic core while keeping relationships and settings |
+| `/psyche` (`/psyche status`) | Concise state summary |
+| `/psyche verbose` | Full read-only state and prompt-tier preview |
+| `/psyche mood` | Emotion intensities, sleepiness and friction |
+| `/psyche schedule` | Today's schedule |
+| `/psyche diagnostics` | Read-only injection path, request snapshot counts and host signals |
+| `/psyche reset core` (`/psyche mood reset`) | Reset the dynamic core while keeping relationships and settings |
+| `/psyche trace` | Recent state transitions (last 8 frames) |
+| `/psyche trace export` | Export verified JSON for the local viewer |
+| `/psyche trace clear` | Clear the in-memory trace |
+| `/psyche replay` | Recompute the trace without changing live state |
 | `/psyche help` | List commands |
 
 Tracing is off by default. Exports include timestamps, personality settings and relationship changes. Keep them private. See [replay and privacy](docs/REFERENCE.md#6-replay).
