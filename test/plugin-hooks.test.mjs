@@ -287,3 +287,22 @@ test('frozen snapshots stay scoped to the admitted run, agent and session', asyn
   assert.equal(await read(current), undefined);
   assert.equal(await hooks.before_prompt_build({}, { agentId: 'main' }), undefined);
 });
+
+test('specific praise can be reported from a calm snapshot and reaches the next request once', async t => {
+  const f = fixture(t, {}, undefined, grant);
+  const snapshot = async runId => {
+    const context = { ...current, runId };
+    const { appendSystemContext: rules } = await f.hooks.before_prompt_build({}, context);
+    assert.match(rules, /Even if calm, use psyche_report.*personal praise/);
+    const { payload } = await f.hooks.before_model_request(turnRequest(rules), context);
+    return payload.messages[0].content.slice(payload.messages[0].content.indexOf('<psyche-flow>'));
+  };
+  const before = await snapshot('before');
+  const praise = { kind: 'appraisal', goalImpact: 0.8, relevance: 0.8, certainty: 0.9, control: 0.6, agency: 'other' };
+  const result = await f.run('psyche_report', praise);
+  assert.equal(result.details.ok, true);
+  const after = await snapshot('after');
+  assert.doesNotMatch(before, /joy [^\n]*above usual/i);
+  assert.match(after, /joy [^(]*\((?:well )?above usual/i);
+  assert.equal(after.match(/<psyche-flow>/g)?.length, 1);
+});

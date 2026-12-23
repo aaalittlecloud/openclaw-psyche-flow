@@ -74,7 +74,7 @@ export const INCLUSIVE_LINES: Readonly<Record<InjectionMode, string>> = Object.f
 });
 
 const priorities = 'Your private inner state. Never describe or quote it. Mood governs tone. Energy sets pace. The user’s needs, format and boundaries come first.';
-const reporting = 'If available, use psyche_report once for a new event (kind=appraisal) or direct change (kind=affect). Never echo cues.';
+const reporting = 'Even if calm, use psyche_report once for events like personal praise (kind=appraisal) or direct shifts (kind=affect). Never echo cues.';
 export const BEHAVIOR: Readonly<Record<InjectionMode, string>> = Object.freeze({
   lean: priorities + ' Downplay below-usual feelings. ' + reporting,
   standard: priorities + ' Never speak a readout. Keep the effect subtle. Ground details in the conversation. Give the requested answer before offering more. ' + reporting,
@@ -91,12 +91,12 @@ export const BEHAVIOR: Readonly<Record<InjectionMode, string>> = Object.freeze({
  */
 export const TOOL_DESCRIPTIONS = Object.freeze({
   report: [
-    'Report a real change once. Never echo injected mood.',
-    'kind=appraisal: goalImpact −1..1, relevance, certainty, control 0..1. Optional agency, unexpectedness. Add partnerId + event for a social appraisal. Do not also report that event via relation or affect.',
+    'Before replying, report meaningful new events once. Skip politeness, quotes and repeats. Never echo injected mood.',
+    'kind=appraisal: goalImpact −1..1, relevance, certainty, control 0..1. Optional agency, unexpectedness. Praise for your work: positive goalImpact, agency=other. No partnerId needed unless adding a defined relationship event. Never double-report.',
     'kind=affect: ≤3 direct deltas, −1..1. No calm or friction key.',
     'kind=stress (opt-in): level 0..1, slow cumulative load; no immediate mood change and no text read.',
     'On a negative appraisal only, include strategy=distraction or reappraisal if actually used during the event. Optional strength 0..1.',
-    'kind=regulation: later reappraisal (+ optional strength 0..1) or expression suppression. Not calling it is the correct default.',
+    'kind=regulation: later reappraisal (+ optional strength 0..1) or expression suppression. Skip unless actively regulating.',
     'kind=relation: action=define/event/select/query/remove. For events use partnerId + event. Only a broken commitment is a breach. restitution means harm was actually remedied. followThrough requires a kept commitment. Count an action once.',
   ].join(' '),
   scheduleSet: 'Routine schedule. action=query: inspect by range (today / tomorrow / week / all) and scope (agent / global). action=add / update / remove: add needs title, start, end, kind, and exactly one of weekday or date; update/remove need id. kind: sleep, rest, work, exercise, meal, social, light, screen. Optional intensity 0..1. Only sleep relieves pressure.',

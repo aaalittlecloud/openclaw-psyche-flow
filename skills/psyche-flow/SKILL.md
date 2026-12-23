@@ -16,6 +16,13 @@ Use PsycheFlow as private guidance for tone and pace. Keep the readouts out of y
 4. Prefer one appraisal when you can describe the goal and circumstances. A social appraisal already includes its relationship event. Report each episode once. Use direct affect for a separate change that an appraisal cannot describe.
 5. **Batch independent state updates in one reply.** Only combine unrelated reports in the same reply. Wait for a result before making an update that depends on it.
 
+## Feedback during conversation
+
+Before answering, check whether this turn brings a new event that matters to the agent. A calm snapshot describes the past. It does not prevent reporting a new success, specific praise, rejection or criticism.
+
+- “Your fix saved me an afternoon” gives evidence that your work helped. One possible report is `{"kind":"appraisal","goalImpact":0.8,"relevance":0.8,"certainty":0.9,"control":0.6,"agency":"other"}`. Estimate these values from context. A compliment alone requires neither a partner record nor a relationship update.
+- Skip routine thanks, quoted examples, praise of someone else unrelated to you, or an episode already recorded. Do not add a joy delta on top of the same appraisal or announce the tool call.
+
 ## Tool roles
 
 - `psyche_report`: one entry for five report kinds. Call only for what actually happened.

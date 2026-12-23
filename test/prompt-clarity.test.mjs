@@ -120,7 +120,7 @@ test('tool descriptions stay terse and defer mechanism detail to the skill', () 
   assert.match(TOOL_DESCRIPTIONS.configSet, /leaving age unset is normal/i);
   assert.doesNotMatch(TOOL_DESCRIPTIONS.configSet, /sex/i, 'no sex prior in the tool surface');
   assert.match(TOOL_DESCRIPTIONS.configSet, /see the psyche-flow skill/i);
-  assert.match(TOOL_DESCRIPTIONS.report, /not calling it is the correct default/i);
+  assert.match(TOOL_DESCRIPTIONS.report, /kind=regulation:.*Skip unless actively regulating/i);
   for (const gone of ['psyche_feel', 'psyche_stress', 'psyche_relation', 'psyche_regulation']) {
     assert.doesNotMatch(JSON.stringify(TOOL_DESCRIPTIONS), new RegExp(gone), `no stale tool ${gone}`);
   }

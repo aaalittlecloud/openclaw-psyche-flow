@@ -33,6 +33,8 @@ Emotion candidates must differ from their personal baseline by at least 0.04. Ov
 
 ### Check injection
 
+**No visible change after praise?** Look for a successful `psyche_report` call with `kind=appraisal` in the tool history, then check `/psyche mood`. The plugin does not scan chat for keywords. The model can report specific praise even when calm and skip routine courtesy or repeated quotes. The next prompt reflects the updated state. The size of the change depends on the appraisal and personality settings.
+
 `/psyche verbose` previews the character counts for `lean`, `standard` and `max` using the same state and the current injection path. It does not save state or call a model. Compare `lean` with the default if space is tight. Token counts depend on the model and request.
 
 `/psyche diagnostics` shows the active path and recent prompt sizes. In split mode it also counts requests matched to a snapshot in this plugin instance. Retries count separately.
