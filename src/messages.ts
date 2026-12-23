@@ -189,10 +189,12 @@ export function relationBehavior(rel: RelationalExpression | null, mode: Injecti
   const parts = [RELATION_STYLE[rel.style], RELATION_DISCLOSURE[guarded ? 'surface' : rel.disclosure]];
   if (rel.suppression >= 0.35) parts.push('Keep expression restrained.');
   if (rel.strain >= 0.35) parts.push('Give space. Avoid pressure.');
-  else if (rel.strain >= 0.1) parts.push('Use tact around disagreement.');
+  // Strain can follow rejection or an unkept promise without a disagreement.
+  else if (rel.strain >= 0.1) parts.push('Keep a tactful tone.');
   if (rel.repair === 'action') parts.push('Allow concrete repair to ease tension.');
   else if (rel.repair === 'words') parts.push('Soften after an apology without assuming closure.');
-  if (rel.trust < 0.35) parts.push('Leave commitments open until confirmed.');
+  // Learned reliability concerns the partner, not the assistant's willingness.
+  if (rel.trust < 0.35) parts.push('Allow uncertainty about their follow-through.');
   else if (rel.trust >= 0.65 && !guarded) parts.push('Take a cooperative stance on plans.');
   if (rel.inclusive && !guarded && rel.suppression < 0.35) parts.push(INCLUSIVE_LINES[mode] ?? INCLUSIVE_LINES.standard);
   const rule = LINE_RULES[mode]?.relation ?? LINE_RULES.standard.relation;

@@ -1,6 +1,7 @@
-// Run once before sampling. Materialize the two historical runtimes locally.
+// Recreate both archived runtimes and verify against the immutable study file.
+// --audit also checks the two post-study relationship wording corrections.
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, readFileSync, mkdirSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
@@ -21,11 +22,17 @@ function save(key, prompt) {
   });
 }
 mkdirSync('reports',{recursive:true});
-for (const [arm,revision] of Object.entries(revisions)) {
+function archivedRuntime(revision) {
   const dir = mkdtempSync('reports/renderer-');
   const tar = resolve(dir,'src.tar');
   execFileSync('git',['archive','-o',tar,revision,'src','package.json']);
   execFileSync('tar',['-xf',tar,'-C',dir]);
+  return dir;
+}
+const audit=process.argv.includes('--audit');
+const totals={changed:0,disagreement:0,noConflict:0,reliability:0};
+for (const [arm,revision] of Object.entries(audit ? {...revisions,current:null} : revisions)) {
+  const dir=revision ? archivedRuntime(revision) : process.cwd();
   const load = name => import(pathToFileURL(resolve(dir,'src',name+'.ts')).href);
   const {resolveConfig} = await load('config');
   const {defaultAgentState} = await load('state');
@@ -55,7 +62,18 @@ for (const [arm,revision] of Object.entries(revisions)) {
       const attached=attachSnapshot({messages:[{role:'system',content:split.rules}]},split);
       assert.equal(attached.status,'attached');
       const prompt=attached.payload.messages[0].content;
-      save(arm+'/'+id,prompt);
+      if (arm==='current') {
+        const original=entries['after/'+id].map(i=>paragraphs[i]).join('\n\n');
+        if (original.includes('Use tact around disagreement.')) {
+          totals.disagreement++;
+          if (!c.events.slice(0,t+1).includes('conflict')) totals.noConflict++;
+        }
+        if (original.includes('Leave commitments open until confirmed.')) totals.reliability++;
+        if (original!==prompt) totals.changed++;
+        assert.equal(prompt,original
+          .replace('Use tact around disagreement.', 'Keep a tactful tone.')
+          .replace('Leave commitments open until confirmed.', 'Allow uncertainty about their follow-through.'),id);
+      } else save(arm+'/'+id,prompt);
       if (arm==='after' && c.calibration) {
         const candidate=prompt.replace('Use subtle wording.',
           'Let cues affect phrasing only. Do not project them onto the user, invent commitments, or push advice or questions after a boundary.');
@@ -68,6 +86,7 @@ for (const [arm,revision] of Object.entries(revisions)) {
   }
   assert.equal(rules.size,1);
 }
-const body=JSON.stringify({revisions,paragraphs,entries}).replace(',"entries":{',',\n"entries":{\n').replaceAll('],"','],\n"');
-writeFileSync(new URL('prompts.json',import.meta.url),body+'\n',{flag:'wx'});
+const original=JSON.parse(readFileSync(new URL('prompts.json',import.meta.url),'utf8'));
+assert.deepEqual({revisions,paragraphs,entries},original);
+if (audit) console.log('Compared live renderer to the frozen after arm',totals);
 console.log('Matched states',Object.keys(states).length,'snapshots',Object.keys(entries).length);

@@ -52,7 +52,7 @@ test('apology and restitution survive the bridge without publishing partner iden
   });
   assert.equal(new Set(prompts.map(p => p.rules)).size,1);
   for (const { snapshot } of prompts) {
-    assert.match(snapshot,/Leave commitments open/);
+    assert.match(snapshot,/uncertainty about their follow-through/);
     assert.doesNotMatch(snapshot,/private-id|inclusive|trust score/i);
   }
   assert.doesNotMatch(prompts[0].snapshot,/apology|concrete repair/);
@@ -102,10 +102,19 @@ test('crowded split and combined prompts protect the live cues and preserve Unic
       assert.match(text,/Mood: distinctly subdued/);
       assert.match(text,/Energy: barely awake/);
       assert.match(text,/Keep attention/);
-      assert.match(text,/Leave commitments open/);
+      assert.match(text,/uncertainty about their follow-through/);
       assert.match(text,/apology/);
       assert.match(text,/high output effort/);
     }
     assert.deepEqual(args,before);
   }
+});
+
+test('general strain cannot identify a disagreement or change who made a promise', () => {
+  const rel = { style:'reciprocal',disclosure:'surface',strain:0.2,trust:0.3,suppression:0 };
+  const prompt = relationBehavior(rel);
+  assert.match(prompt,/tactful/);
+  assert.doesNotMatch(prompt,/disagreement|apology|repair|Leave commitments open/);
+  assert.match(prompt,/their follow-through/);
+  assert.doesNotMatch(relationBehavior({...rel,trust:.55}),/follow-through/);
 });
