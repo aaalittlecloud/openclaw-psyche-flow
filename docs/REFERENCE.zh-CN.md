@@ -252,4 +252,24 @@ friction ← relax(friction,0,ln2/halfLife,Δt) ;  friction ← saturate(frictio
 
 [评价、调节与修复](APPRAISAL.zh-CN.md)列出输入范围、更新方程、研究依据和可复现的对照场景。
 
+## 8. 斜杠命令
+
+所有命令都要求智能体通过白名单检查。注册的斜杠命令是 `/psyche`，其参数选择下表中的子命令。
+
+| 命令 | 别名 | 写入实时状态 | 需要 `traceEnabled` | 用途 |
+| --- | --- | --- | --- | --- |
+| `/psyche` | `/psyche status` | 否 | 否 | 查看状态摘要：情绪、精力、烦躁、日程与关系 |
+| `/psyche verbose` | — | 否 | 否 | 查看完整状态，以及当前注入路径下 `lean`、`standard`、`max` 的字符数 |
+| `/psyche mood` | — | 否 | 否 | 查看情绪强度、困倦、烦躁，以及启用时的衰减后负荷 |
+| `/psyche schedule` | — | 否 | 否 | 查看按智能体时区展开的今日日程 |
+| `/psyche diagnostics` | — | 否 | 否 | 查看注入模式、最近提示长度、快照计数与宿主信号 |
+| `/psyche reset core` | `/psyche mood reset` | 是 | 否 | 将情绪、睡眠压力与烦躁重置为模板默认值并应用当前智能体覆盖；保留关系与配置，并清空轨迹窗口 |
+| `/psyche trace` | — | 否 | 是 | 查看最近 8 帧（最新在前），含输入类型、最大 logit 变化、`S` 与烦躁 |
+| `/psyche trace export` | — | 否 | 是 | 校验轨迹并在 OpenClaw 状态目录下写出 JSON，供回放页导入 |
+| `/psyche trace clear` | — | 否 | 是 | 清空内存中的轨迹窗口，已导出的文件不受影响 |
+| `/psyche replay` | — | 否 | 是 | 按保留的输入逐帧复算并与记录结果比对（容差 1e-10），不改动实时状态 |
+| `/psyche help` | — | 否 | 否 | 打印命令摘要 |
+
+追踪默认关闭；使用四条 trace 命令前需开启 `traceEnabled` 并重载插件。复算一致仅证明计算自洽，不证明文件来源或心理学效度。详见[回放与隐私](#6-回放)。
+
 [MIT 许可](../LICENSE)

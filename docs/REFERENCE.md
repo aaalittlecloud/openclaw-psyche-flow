@@ -359,4 +359,24 @@ Appraisal uses the prior relationship to compute a response before updating clos
 
 See [appraisal, regulation and repair](APPRAISAL.md) for input ranges, update equations, research sources and reproducible comparisons.
 
+## 8. Slash commands
+
+All commands require the agent to pass the whitelist check. `/psyche` is the registered slash command; its arguments select one of the subcommands below.
+
+| Command | Alias | Writes live state | Requires `traceEnabled` | Purpose |
+| --- | --- | --- | --- | --- |
+| `/psyche` | `/psyche status` | No | No | Concise state summary: mood, energy, friction, schedule and relationships |
+| `/psyche verbose` | — | No | No | Full state plus character counts for `lean`, `standard` and `max` on the current injection path |
+| `/psyche mood` | — | No | No | Emotion intensities, sleepiness, friction and the decayed load when enabled |
+| `/psyche schedule` | — | No | No | Today's effective schedule in the agent's timezone |
+| `/psyche diagnostics` | — | No | No | Active injection path, recent prompt sizes, snapshot counters and host signals |
+| `/psyche reset core` | `/psyche mood reset` | Yes | No | Reset emotions, sleep pressure and friction to template defaults with current agent overrides; keeps relationships and settings, and clears the trace window |
+| `/psyche trace` | — | No | Yes | Most recent 8 frames, newest first, with input kinds, largest logit delta, `S` and friction |
+| `/psyche trace export` | — | No | Yes | Verify the trace and write a JSON archive under the OpenClaw state directory for the viewer |
+| `/psyche trace clear` | — | No | Yes | Clear the in-memory trace window; exported files are unchanged |
+| `/psyche replay` | — | No | Yes | Recompute each frame from the retained input and compare with recorded results (tolerance 1e-10); live state unchanged |
+| `/psyche help` | — | No | No | Print the command summary |
+
+Tracing is off by default; enable `traceEnabled` and reload the plugin before using the four trace commands. A replay match checks computational consistency only, not provenance or psychological validity. See [replay and privacy](#6-replay).
+
 [MIT license](../LICENSE)
