@@ -76,6 +76,8 @@ npm run test:host
 
 `test:host` 使用 `tar`、本地 OpenClaw 和模拟模型端点检查三轮请求，无需 API 密钥。构建后可离线打开 `dist/site/index.html`。安装当前源码时，运行 `npm pack`，将生成的文件名用于 `openclaw plugins install npm-pack:./openclaw-psyche-flow-4.2.0.tgz --force --accept-capabilities`。
 
+[双模型对话盲评](https://github.com/aaalittlecloud/openclaw-psyche-flow/tree/main/experiments/2026-12-23-dialogue)中，两个模型对提示档位的偏好方向不同，默认保留 `standard`。用 `/psyche verbose` 可以比较当前状态下三档提示的长度。
+
 [640 次模型生成实验](https://github.com/aaalittlecloud/openclaw-psyche-flow/blob/main/docs/EXPERIMENTS.zh-CN.md)中，调整学习率后对留出项目的预测误差高于固定基线。默认关系参数采用工程标定。模拟状态只用于智能体表达，不能用于判断真人心理。
 
 ## 致谢

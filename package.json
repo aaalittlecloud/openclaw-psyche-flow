@@ -49,6 +49,7 @@
     "test:host": "node scripts/test-host.mjs",
     "verify": "npm run build && npm test",
     "experiment": "node --import tsx experiments/2026-12-22-trust/report.mjs",
+    "experiment:dialogue": "node --import tsx experiments/2026-12-23-dialogue/report.mjs",
     "experiment:score": "node --import tsx experiments/2026-12-22-trust/score.mjs",
     "cli": "node scripts/cli-run.mjs"
   },

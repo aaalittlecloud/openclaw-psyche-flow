@@ -24,6 +24,16 @@ The test uses embedded OpenClaw 2026.12.17 in [split mode](REFERENCE.md#1-config
 
 The script extracts the `npm pack` archive with `tar` and writes a separate configuration and `block-counts.json` under `reports/local-host-*/`. Coverage is limited to the embedded runtime. The installation command, gateway and remote providers are outside this test.
 
+## Blinded three-turn dialogues
+
+[Results and reproduction in Chinese](../experiments/2026-12-23-dialogue/README.md) · [Prespecified protocol](../experiments/2026-12-23-dialogue/PROTOCOL.md)
+
+On 2026-12-23, DeepSeek Flash and V4 Pro generated and judged dialogues for 22 fictional scenarios. The study collected 348 replies and 288 blinded judgments. Each judge saw both orders in separate calls. Human ratings are kept separate.
+
+Across 14 held-out scenarios, mean net preference for `lean` over `standard` was +0.027 on a −1 to +1 scale (scenario bootstrap 95% interval [−0.080, +0.143], two-sided p = 0.781). The direction differed by generation model. The default remains `standard`. The interval for `lean` versus no injection also crossed zero. The study did not directly compare the default against no injection.
+
+In these short dialogues, `lean` used 86.4 fewer input tokens per turn on average. Run `npm run experiment:dialogue` to reproduce the analysis offline. Results are specific to the scripted inputs and two models from one provider.
+
 ## Model behavior study
 
 **How does a broken commitment affect the model's forecast of follow-through?** On 2026-12-22 UTC, PsycheFlow 4.2.0 collected 640 valid generations via the official DeepSeek API using `deepseek-flash` with thinking disabled. Each request included the current state block and bypassed OpenClaw's gateway and session storage.

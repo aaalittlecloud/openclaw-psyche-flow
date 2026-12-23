@@ -76,6 +76,8 @@ npm run test:host
 
 `test:host` checks three turns with `tar`, local OpenClaw and a mock model endpoint. No API key is required. Open `dist/site/en.html` offline after building. To install from source, run `npm pack` and use the generated filename in `openclaw plugins install npm-pack:./openclaw-psyche-flow-4.2.0.tgz --force --accept-capabilities`.
 
+In a [blinded dialogue study](https://github.com/aaalittlecloud/openclaw-psyche-flow/tree/main/experiments/2026-12-23-dialogue), the two generation models showed different preference directions. The default remains `standard`. Use `/psyche verbose` to compare prompt lengths across tiers for the current state.
+
 In a [study of 640 model generations](https://github.com/aaalittlecloud/openclaw-psyche-flow/blob/main/docs/EXPERIMENTS.md), refitted learning rates had higher error on held-out projects than a constant baseline. The relationship parameters are engineering choices. The simulation guides agent expression and cannot assess human psychology.
 
 ## Acknowledgments
