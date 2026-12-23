@@ -124,8 +124,9 @@ figcaption{backdrop-filter:none;background:linear-gradient(140deg,#ffffffdf,#fff
 .voice-note{display:grid;justify-items:start;gap:5px;max-width:85%}
 .voice-note p{max-width:100%;border-radius:6px 18px 18px;font-size:15px}
 .voice{display:block;height:42px;width:auto;border-radius:15px 15px 15px 5px}
-.voice .play{fill:var(--edge)}
-.voice .play-icon{fill:var(--ink)}
+.voice .bubble{fill:var(--incoming);stroke:var(--edge)}
+.voice .play{fill:var(--sub)}
+.voice .play-icon{fill:var(--incoming)}
 .voice .bars{fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round}
 .voice .dur{fill:var(--ink);font:500 16px/1 system-ui,sans-serif}
 .sticker,.mars{display:block;width:94px;height:auto;border-radius:14px}
