@@ -123,8 +123,11 @@ figcaption{backdrop-filter:none;background:linear-gradient(140deg,#ffffffdf,#fff
 .log .me{align-self:flex-end;color:white;background:#355edb;border-radius:18px 18px 5px}
 .voice-note{display:grid;justify-items:start;gap:5px;max-width:85%}
 .voice-note p{max-width:100%;border-radius:6px 18px 18px;font-size:15px}
-.voice{display:block;height:42px;width:auto;border-radius:15px 15px 15px 5px;filter:invert(1) brightness(1.13);opacity:.9}
-[data-theme=dark] .voice{filter:brightness(1.6);opacity:.94}
+.voice{display:block;height:42px;width:auto;border-radius:15px 15px 15px 5px}
+.voice .play{fill:var(--edge)}
+.voice .play-icon{fill:var(--ink)}
+.voice .bars{fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round}
+.voice .dur{fill:var(--ink);font:500 16px/1 system-ui,sans-serif}
 .sticker,.mars{display:block;width:94px;height:auto;border-radius:14px}
 .mars{width:min(68%,196px);aspect-ratio:293/396}
 .simulation{margin-top:52px;text-align:left}
