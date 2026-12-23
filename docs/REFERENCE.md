@@ -4,7 +4,7 @@
 
 **By task:** [Grant permissions](#11-injection-modes-and-permissions) · [Check for duplicate snapshots](#13-check-injection) · [Choose a personality](#16-personality) · [Review calibration](#2-research-and-calibration)
 
-**Evidence marks:** 🟢 a literature anchor (mechanism or direction; calibrated magnitude remains an engineering choice); 🟡 a weak link or weak group-level prior; 🔴 a pure engineering rule with no literature anchor. Applied to every row of the tables in §1.4, §1.5 and §2; interface and reproduction tables are unmarked.
+**Evidence marks:** 🟢 a literature anchor (mechanism or direction; calibrated magnitude remains an engineering choice); 🟡 a weak link or weak group-level prior; 🔴 a pure engineering rule with no literature anchor. Placed at the end of the meaning column on every row of §1.5 and §2; ordinary host configuration in §1.4 is unmarked.
 
 ## 1. Configuration
 
@@ -53,38 +53,38 @@ Local integration tests use OpenAI-compatible Chat Completions. Unit tests also 
 
 | Field | Default | Meaning |
 | --- | --- | --- |
-| 🔴 `whitelist` | `[]` | Agent ids that get the state (max 10) |
-| 🔴 `trustHostSender` | `true` | Trust a host-validated `external_user` senderId, so host-allowlisted senders need no duplicate plugin entry. |
-| 🔴 `allSessions` | `false` | `true` = all agents, ignore whitelist |
-| 🔴 `timezone` | system | IANA timezone for schedule, cron, PRC and time labels |
-| 🔴 `injectionMode` | `standard` | Prompt tier: `lean` (1200 chars) / `standard` (2400) / `max` (6000). Global only. |
-| 🔴 `initialSleepiness` | `0` | Global starting sleep pressure `S` for new agents and sleep resets |
-| 🟡 `age` | unset | Optional whole years 1..120; a weak group-level affect prior (positivity effect), not an individual measurement |
-| 🔴 `voiceOutput` / `stickersOutput` | `false` | Capability switches (MAY use); no frequency or emotional prediction |
-| 🔴 `hostSignalsEnabled` | `false` | Opt-in: translate host tool/delivery outcomes (error/success flags, no text) into gentle affect signals. Global only. |
-| 🔴 `loadEnabled` | `false` | Opt-in: enable stress reports in `psyche_report` and cumulative allostatic stress load. Global only; the model cannot change it. |
-| 🔴 `traceEnabled` | `false` | Keep a local replay window for each agent. Only the administrator can enable it. |
-| 🔴 `randomEventsEnabled` | `true` | Master switch for cron events |
-| 🔴 `scheduleItems` | sleep 23:00–06:00 + 3 meals | Global daily routine; an explicit list replaces the defaults. |
+| `whitelist` | `[]` | Agent ids that get the state (max 10) |
+| `trustHostSender` | `true` | Trust a host-validated `external_user` senderId, so host-allowlisted senders need no duplicate plugin entry. |
+| `allSessions` | `false` | `true` = all agents, ignore whitelist |
+| `timezone` | system | IANA timezone for schedule, cron, PRC and time labels |
+| `injectionMode` | `standard` | Prompt tier: `lean` (1200 chars) / `standard` (2400) / `max` (6000). Global only. |
+| `initialSleepiness` | `0` | Global starting sleep pressure `S` for new agents and sleep resets |
+| `age` | unset | Optional whole years 1..120; a weak group-level affect prior (positivity effect), not an individual measurement |
+| `voiceOutput` / `stickersOutput` | `false` | Capability switches (MAY use); no frequency or emotional prediction |
+| `hostSignalsEnabled` | `false` | Opt-in: translate host tool/delivery outcomes (error/success flags, no text) into gentle affect signals. Global only. |
+| `loadEnabled` | `false` | Opt-in: enable stress reports in `psyche_report` and cumulative allostatic stress load. Global only; the model cannot change it. |
+| `traceEnabled` | `false` | Keep a local replay window for each agent. Only the administrator can enable it. |
+| `randomEventsEnabled` | `true` | Master switch for cron events |
+| `scheduleItems` | sleep 23:00–06:00 + 3 meals | Global daily routine; an explicit list replaces the defaults. |
 
 ### 1.5 Scientific core fields
 
 | Field | Default | Meaning |
 | --- | --- | --- |
-| 🟢 `personality` | `moderate` | Basic persona id or a 5-dimension −1..1 object (full names or `O/C/E/A/N`). Re-derives baselines, affect dynamics and friction. |
-| 🟢 `dynamics.<emotion>.baseline` / `.halfLifeHours` | see below | Resting intensity in (0,1) / base half-life (scales both phases) |
-| 🟢 `affect.coupling` | `0.6` | Off-diagonal scale of the wheel kernel `cos(θᵢ−θⱼ)` |
-| 🔴 `affect.fastWeight` | `0.72` | Fraction of a pulse to the fast phase |
-| 🔴 `affect.fastRatio` / `slowRatio` | `0.18` / `3.5` | Phase half-life multipliers. Each resulting duration has a 0.02 h floor. |
-| 🔴 `affect.gain` / `dampK` | `1.2` / `2.5` | Logit shift per damped pulse / `tanh` damping |
-| 🟢 `affect.driftPerHour` | ≈`1.134` | Linear mood-decline slope per waking quiet hour (Jangraw 2023); gated down by the current activity |
-| 🔴 `affect.driftFloor` | `−0.35` | Lower bound of the fitted line; the minutes-scale lab slope is not extrapolated to an all-day floor |
-| 🟢 `affect.sleepRecoveryHalfLifeHours` | `2.5` | Half-life of sleep mood recovery (direction from literature, magnitude an engineering choice) |
-| 🔴 `affect.moodRecovery` / `driftGain` | `0.18` / `1.2` | Valence drive's pull on drift / read-out gain (separate from `gain`) |
-| 🔴 `sleep.ceiling` / `floor` | `100` / `0` | Homeostatic asymptotes |
-| 🟢 `sleep.tauWake` / `tauSleep` | `18.2` / `4.2` | Daan/Beersma/Borbély constants (hours) |
-| 🟢 `sleep.circadianAmplitude` / `alertPeakHour` | `8` / `17` | Alerting amplitude / local hour of alerting peak (sleepiness peaks 12 h later) |
-| 🔴 `friction.halfLifeHours` / `saturationScale` | `4.5` / `100` | Friction decay half-life / saturation scale |
+| `personality` | `moderate` | Basic persona id or a 5-dimension −1..1 object (full names or `O/C/E/A/N`). Re-derives baselines, affect dynamics and friction. 🟢 |
+| `dynamics.<emotion>.baseline` / `.halfLifeHours` | see below | Resting intensity in (0,1) / base half-life (scales both phases) 🟢 |
+| `affect.coupling` | `0.6` | Off-diagonal scale of the wheel kernel `cos(θᵢ−θⱼ)` 🟢 |
+| `affect.fastWeight` | `0.72` | Fraction of a pulse to the fast phase 🔴 |
+| `affect.fastRatio` / `slowRatio` | `0.18` / `3.5` | Phase half-life multipliers. Each resulting duration has a 0.02 h floor. 🔴 |
+| `affect.gain` / `dampK` | `1.2` / `2.5` | Logit shift per damped pulse / `tanh` damping 🔴 |
+| `affect.driftPerHour` | ≈`1.134` | Linear mood-decline slope per waking quiet hour (Jangraw 2023); gated down by the current activity 🟢 |
+| `affect.driftFloor` | `−0.35` | Lower bound of the fitted line; the minutes-scale lab slope is not extrapolated to an all-day floor 🔴 |
+| `affect.sleepRecoveryHalfLifeHours` | `2.5` | Half-life of sleep mood recovery (direction from literature, magnitude an engineering choice) 🟢 |
+| `affect.moodRecovery` / `driftGain` | `0.18` / `1.2` | Valence drive's pull on drift / read-out gain (separate from `gain`) 🔴 |
+| `sleep.ceiling` / `floor` | `100` / `0` | Homeostatic asymptotes 🔴 |
+| `sleep.tauWake` / `tauSleep` | `18.2` / `4.2` | Daan/Beersma/Borbély constants (hours) 🟢 |
+| `sleep.circadianAmplitude` / `alertPeakHour` | `8` / `17` | Alerting amplitude / local hour of alerting peak (sleepiness peaks 12 h later) 🟢 |
+| `friction.halfLifeHours` / `saturationScale` | `4.5` / `100` | Friction decay half-life / saturation scale 🔴 |
 
 Default baselines: joy .14 · trust .16 · fear .10 · surprise .12 · sadness .10 · disgust .09 · anger .09 · anticipation .13.
 Default half-lives (h): surprise .20 · fear .50 · disgust .60 · anger 1.20 · joy 1.50 · anticipation 3.00 · trust 6.00 · sadness 8.00 — the **ordering** follows Scherer & Wallbott 1994 / Verduyn 2009.
@@ -143,24 +143,24 @@ Published work informs the form and direction of some mechanisms. The "Anchor" c
 
 | Construct | Location | Anchor | Calibrated part |
 | --- | --- | --- | --- |
-| 🟢 Affect geometry and two-phase decay | `src/core/**` | Plutchik/Russell; Verduyn 2009 | half-lives, coupling, gains |
-| 🟢 Two-process sleep | `src/core/**` | Daan/Beersma/Borbély 1984 | amplitude, clock |
-| 🟢 Linear mood drift | `src/core/**` | Jangraw 2023 | floor, activity gate, slope extrapolation to hours |
-| 🔴 Phase homeostasis | `src/bridge/adapter.ts` | none (bounded-stability rule) | 72 h half-life |
-| 🔴 Cron catch-up | `src/events.ts` | none (delivery rule) | 60 min grace |
-| 🟢 EMA self-report | `src/bridge/**` | Stone & Shiffman 1994 | discrete deltas, lossless path |
-| 🔴 Repeat discount | `src/bridge/reports.ts` | none (I/O hygiene, not habituation) | ρ, 2 h window |
-| 🟢 Reappraisal (gate + late recovery) | `src/core/**`, `adapter.ts` | Gross 1998/2002; Ochsner 2002 | attenuation, recovery fraction |
-| 🟢 PRC + masking | `src/bridge/**` | Khalsa 2003; Aschoff 1960; Mrosovsky & Hattar 2003 | amplitude, cue weights |
-| 🟢 Discrete-time hazard | `src/events.ts` | Jenkins 2005; Cox 1972 | `probability`←h mapping |
-| 🟢 Habituation recovery / competing risks | `src/events.ts` | Thompson & Spencer 1966; Luce 1959 | τ, group hazard split |
-| 🟢 Activity-dependent homeostasis | `src/bridge/activity.ts` | Daan 1984; Tononi & Cirelli 2003; Vyazovskiy 2011 | tauWake multiplier; no second dose |
-| 🔴 Report bandwidth cap | `src/bridge/**` | none (pure I/O limit) | cap = 3 |
-| 🟢 Relations / attachment | `src/bridge/relation.ts` | Fiske 1992; Brennan et al. 1998; Bartholomew & Horowitz 1991 | label→model, 0..1 normalization |
-| 🟢 Disclosure / support / threat | `src/bridge/relation.ts` | Altman & Taylor 1973; Collins & Miller 1994; Cohen & Wills 1985; Eisenberger 2003 | increments, buffer ceiling |
-| 🟢 Expression / modality | `src/messages.ts`, `src/modality.ts` | Gross & John 2003; Butler 2003; Fitzsimons & Kay 2004; Coyle & Carmichael 2019; An 2018 | qualitative hints only; no coefficients |
-| 🟡 Age prior | `src/core/config.ts` | Carstensen 1993/2003; Reed et al. 2014; Mroczek 2001 | tiny bounded nudge on negative baselines / gain / recovery; direction from literature, size an engineering choice |
-| 🟢 Allostatic stress load | `src/bridge/adapter.ts`, `src/bridge/facade.ts` | McEwen 1998/2007; Lupien et al. 2009 | bounded slow load (72 h half-life) → ≤20% negative baseline, ≤15% gain; direction from literature, size an engineering choice |
+| Affect geometry and two-phase decay | `src/core/**` | Plutchik/Russell; Verduyn 2009 | half-lives, coupling, gains 🟢 |
+| Two-process sleep | `src/core/**` | Daan/Beersma/Borbély 1984 | amplitude, clock 🟢 |
+| Linear mood drift | `src/core/**` | Jangraw 2023 | floor, activity gate, slope extrapolation to hours 🟢 |
+| Phase homeostasis | `src/bridge/adapter.ts` | none (bounded-stability rule) | 72 h half-life 🔴 |
+| Cron catch-up | `src/events.ts` | none (delivery rule) | 60 min grace 🔴 |
+| EMA self-report | `src/bridge/**` | Stone & Shiffman 1994 | discrete deltas, lossless path 🟢 |
+| Repeat discount | `src/bridge/reports.ts` | none (I/O hygiene, not habituation) | ρ, 2 h window 🔴 |
+| Reappraisal (gate + late recovery) | `src/core/**`, `adapter.ts` | Gross 1998/2002; Ochsner 2002 | attenuation, recovery fraction 🟢 |
+| PRC + masking | `src/bridge/**` | Khalsa 2003; Aschoff 1960; Mrosovsky & Hattar 2003 | amplitude, cue weights 🟢 |
+| Discrete-time hazard | `src/events.ts` | Jenkins 2005; Cox 1972 | `probability`←h mapping 🟢 |
+| Habituation recovery / competing risks | `src/events.ts` | Thompson & Spencer 1966; Luce 1959 | τ, group hazard split 🟢 |
+| Activity-dependent homeostasis | `src/bridge/activity.ts` | Daan 1984; Tononi & Cirelli 2003; Vyazovskiy 2011 | tauWake multiplier; no second dose 🟢 |
+| Report bandwidth cap | `src/bridge/**` | none (pure I/O limit) | cap = 3 🔴 |
+| Relations / attachment | `src/bridge/relation.ts` | Fiske 1992; Brennan et al. 1998; Bartholomew & Horowitz 1991 | label→model, 0..1 normalization 🟢 |
+| Disclosure / support / threat | `src/bridge/relation.ts` | Altman & Taylor 1973; Collins & Miller 1994; Cohen & Wills 1985; Eisenberger 2003 | increments, buffer ceiling 🟢 |
+| Expression / modality | `src/messages.ts`, `src/modality.ts` | Gross & John 2003; Butler 2003; Fitzsimons & Kay 2004; Coyle & Carmichael 2019; An 2018 | qualitative hints only; no coefficients 🟢 |
+| Age prior | `src/core/config.ts` | Carstensen 1993/2003; Reed et al. 2014; Mroczek 2001 | tiny bounded nudge on negative baselines / gain / recovery; direction from literature, size an engineering choice 🟡 |
+| Allostatic stress load | `src/bridge/adapter.ts`, `src/bridge/facade.ts` | McEwen 1998/2007; Lupien et al. 2009 | bounded slow load (72 h half-life) → ≤20% negative baseline, ≤15% gain; direction from literature, size an engineering choice 🟢 |
 
 Optional `age` is a **group-level affect prior**, provided for reference. Its direction follows the
 positivity-effect literature, but the direct age effect on affect is small (<1% of variance). The
