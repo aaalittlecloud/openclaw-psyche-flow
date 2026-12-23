@@ -4,6 +4,8 @@
 
 **按任务查找：** [设置权限](#11-注入模式与权限) · [排查状态堆积](#13-检查注入) · [选择人格](#16-人格) · [核对模型参数](#2-研究依据与参数)
 
+**证据标记：** 🟢 有文献锚点（机制或方向；具体标定幅度仍为工程设定）；🟡 弱关联或弱群体级先验；🔴 无文献锚点的纯工程规则。标记用于第 1.4、1.5、2 节三张表的每一行；接口与复现表格不标。
+
 ## 1. 配置
 
 ### 1.1 注入模式与权限
@@ -51,38 +53,38 @@
 
 | 字段 | 默认值 | 含义 |
 | --- | --- | --- |
-| `whitelist` | `[]` | 获得状态的智能体 id（最多 10 个） |
-| `trustHostSender` | `true` | 信任宿主已校验的 `external_user` senderId，宿主 allowlist 的 sender 无需在插件白名单重复登记。 |
-| `allSessions` | `false` | 跳过白名单检查，仍需有效智能体 ID 和允许的输入来源 |
-| `timezone` | 系统时区 | 日程、cron、PRC 与时间标签的 IANA 时区 |
-| `injectionMode` | `standard` | 提示词档位：`lean`（1200 字符）/ `standard`（2400）/ `max`（6000）。仅全局。 |
-| `initialSleepiness` | `0` | 新智能体和困倦重置时的初始睡眠压力 `S`，仅全局可设 |
-| `age` | 未设置 | 可选整岁 1..120；弱群体级情绪先验（积极效应），非个体实测值 |
-| `voiceOutput` / `stickersOutput` | `false` | 能力开关（是否允许使用），不含频率或情绪预测 |
-| `hostSignalsEnabled` | `false` | 可选：把宿主工具/投递结果（error/success 标志，不含文本）翻译成温和的情绪信号。仅全局。 |
-| `loadEnabled` | `false` | 可选：启用 `psyche_report` 中的压力上报与累积压力负荷。仅全局；模型无法修改。 |
-| `traceEnabled` | `false` | 为每个智能体保留本地回放记录。仅管理员可开启。 |
-| `randomEventsEnabled` | `true` | cron 事件总开关 |
-| `scheduleItems` | 睡眠 23:00–06:00 + 三餐 | 全局日常日程；显式指定列表即覆盖默认值。 |
+| 🔴 `whitelist` | `[]` | 获得状态的智能体 id（最多 10 个） |
+| 🔴 `trustHostSender` | `true` | 信任宿主已校验的 `external_user` senderId，宿主 allowlist 的 sender 无需在插件白名单重复登记。 |
+| 🔴 `allSessions` | `false` | 跳过白名单检查，仍需有效智能体 ID 和允许的输入来源 |
+| 🔴 `timezone` | 系统时区 | 日程、cron、PRC 与时间标签的 IANA 时区 |
+| 🔴 `injectionMode` | `standard` | 提示词档位：`lean`（1200 字符）/ `standard`（2400）/ `max`（6000）。仅全局。 |
+| 🔴 `initialSleepiness` | `0` | 新智能体和困倦重置时的初始睡眠压力 `S`，仅全局可设 |
+| 🟡 `age` | 未设置 | 可选整岁 1..120；弱群体级情绪先验（积极效应），非个体实测值 |
+| 🔴 `voiceOutput` / `stickersOutput` | `false` | 能力开关（是否允许使用），不含频率或情绪预测 |
+| 🔴 `hostSignalsEnabled` | `false` | 可选：把宿主工具/投递结果（error/success 标志，不含文本）翻译成温和的情绪信号。仅全局。 |
+| 🔴 `loadEnabled` | `false` | 可选：启用 `psyche_report` 中的压力上报与累积压力负荷。仅全局；模型无法修改。 |
+| 🔴 `traceEnabled` | `false` | 为每个智能体保留本地回放记录。仅管理员可开启。 |
+| 🔴 `randomEventsEnabled` | `true` | cron 事件总开关 |
+| 🔴 `scheduleItems` | 睡眠 23:00–06:00 + 三餐 | 全局日常日程；显式指定列表即覆盖默认值。 |
 
 ### 1.5 内核参数
 
 | 字段 | 默认值 | 含义 |
 | --- | --- | --- |
-| `personality` | `moderate` | 基础人格 id 或含全部五维的 −1..1 对象（完整名称或 `O/C/E/A/N`）。换人格会重新推导基线、affect 动力学与摩擦。 |
-| `dynamics.<情绪>.baseline` / `.halfLifeHours` | 见下 | (0,1) 内静息强度 / 基础半衰期（分别乘快慢相倍数，结果最低 0.02 小时） |
-| `affect.coupling` | `0.6` | 轮环核 `cos(θᵢ−θⱼ)` 的非对角缩放 |
-| `affect.fastWeight` | `0.72` | 脉冲进入快相的比例 |
-| `affect.fastRatio` / `slowRatio` | `0.18` / `3.5` | 半衰期倍数；快相 < 1 < 慢相 |
-| `affect.gain` / `dampK` | `1.2` / `2.5` | 每个阻尼脉冲的 logit 偏移 / `tanh` 阻尼系数 |
-| `affect.driftPerHour` | ≈`1.134` | **清醒安静**状态下每小时的线性心境下降斜率（Jangraw 2023）；交互活动会按强度下调 |
-| `affect.driftFloor` | `−0.35` | 拟合直线的下限；分钟级实验斜率不外推成整天触底 |
-| `affect.sleepRecoveryHalfLifeHours` | `2.5` | 睡眠心境恢复半衰期（方向有文献支持，数值为工程设定） |
-| `affect.moodRecovery` / `driftGain` | `0.18` / `1.2` | 效价驱动对漂移的拉回 / 读出增益（独立于 `gain`） |
-| `sleep.ceiling` / `floor` | `100` / `0` | 稳态渐近值 |
-| `sleep.tauWake` / `tauSleep` | `18.2` / `4.2` | Daan/Beersma/Borbély 时间常数（小时） |
-| `sleep.circadianAmplitude` / `alertPeakHour` | `8` / `17` | 觉醒振幅 / 觉醒峰值本地小时（困倦在 12 小时后达峰） |
-| `friction.halfLifeHours` / `saturationScale` | `4.5` / `100` | 烦躁衰减半衰期 / 饱和尺度 |
+| 🟢 `personality` | `moderate` | 基础人格 id 或含全部五维的 −1..1 对象（完整名称或 `O/C/E/A/N`）。换人格会重新推导基线、affect 动力学与摩擦。 |
+| 🟢 `dynamics.<情绪>.baseline` / `.halfLifeHours` | 见下 | (0,1) 内静息强度 / 基础半衰期（分别乘快慢相倍数，结果最低 0.02 小时） |
+| 🟢 `affect.coupling` | `0.6` | 轮环核 `cos(θᵢ−θⱼ)` 的非对角缩放 |
+| 🔴 `affect.fastWeight` | `0.72` | 脉冲进入快相的比例 |
+| 🔴 `affect.fastRatio` / `slowRatio` | `0.18` / `3.5` | 半衰期倍数；快相 < 1 < 慢相 |
+| 🔴 `affect.gain` / `dampK` | `1.2` / `2.5` | 每个阻尼脉冲的 logit 偏移 / `tanh` 阻尼系数 |
+| 🟢 `affect.driftPerHour` | ≈`1.134` | **清醒安静**状态下每小时的线性心境下降斜率（Jangraw 2023）；交互活动会按强度下调 |
+| 🔴 `affect.driftFloor` | `−0.35` | 拟合直线的下限；分钟级实验斜率不外推成整天触底 |
+| 🟢 `affect.sleepRecoveryHalfLifeHours` | `2.5` | 睡眠心境恢复半衰期（方向有文献支持，数值为工程设定） |
+| 🔴 `affect.moodRecovery` / `driftGain` | `0.18` / `1.2` | 效价驱动对漂移的拉回 / 读出增益（独立于 `gain`） |
+| 🔴 `sleep.ceiling` / `floor` | `100` / `0` | 稳态渐近值 |
+| 🟢 `sleep.tauWake` / `tauSleep` | `18.2` / `4.2` | Daan/Beersma/Borbély 时间常数（小时） |
+| 🟢 `sleep.circadianAmplitude` / `alertPeakHour` | `8` / `17` | 觉醒振幅 / 觉醒峰值本地小时（困倦在 12 小时后达峰） |
+| 🔴 `friction.halfLifeHours` / `saturationScale` | `4.5` / `100` | 烦躁衰减半衰期 / 饱和尺度 |
 
 默认基线：joy .14 · trust .16 · fear .10 · surprise .12 · sadness .10 · disgust .09 · anger .09 · anticipation .13。
 默认半衰期（小时）：surprise .20 · fear .50 · disgust .60 · anger 1.20 · joy 1.50 · anticipation 3.00 · trust 6.00 · sadness 8.00——**顺序**依据 Scherer & Wallbott 1994 / Verduyn 2009。
@@ -119,24 +121,24 @@
 
 | 构念 | 位置 | 锚点 | 标定部分 |
 | --- | --- | --- | --- |
-| 情绪几何 + 双相衰减 | `src/core/**` | Plutchik/Russell；Verduyn 2009 | 半衰期、耦合、增益 |
-| 双过程睡眠 | `src/core/**` | Daan/Beersma/Borbély 1984 | 振幅、时钟 |
-| 线性 mood drift | `src/core/**` | Jangraw 2023 | 下限、活动门控、斜率外推到小时 |
-| 相位自稳 | `src/bridge/adapter.ts` | 无（稳定性规则） | 72 h 半衰期 |
-| cron 补投 | `src/events.ts` | 无（投递规则） | 60 分钟宽限 |
-| EMA 自评 | `src/bridge/**` | Stone & Shiffman 1994 | 离散增量、无损路径 |
-| 重复报告折扣 | `src/bridge/reports.ts` | 无（I/O 卫生，非习惯化） | ρ、2h 窗口 |
-| 认知重评（先行 + 事后） | `src/core/**`、`adapter.ts` | Gross 1998/2002；Ochsner 2002 | 衰减强度、恢复比例 |
-| PRC + masking | `src/bridge/**` | Khalsa 2003；Aschoff 1960；Mrosovsky & Hattar 2003 | 幅度、授时权重 |
-| 离散时间危险率 | `src/events.ts` | Jenkins 2005；Cox 1972 | `probability`←h 映射 |
-| 习惯化恢复 / 竞争风险 | `src/events.ts` | Thompson & Spencer 1966；Luce 1959 | τ、组内危险分配 |
-| 活动依赖稳态 | `src/bridge/activity.ts` | Daan 1984；Tononi & Cirelli 2003；Vyazovskiy 2011 | τw 倍率；不注入第二剂量 |
-| 报告带宽上限 | `src/bridge/**` | 无（纯 I/O 限制） | 上限 = 3 |
-| 关系 / 依恋 | `src/bridge/relation.ts` | Fiske 1992；Brennan 等 1998；Bartholomew & Horowitz 1991 | 标签→模型、0..1 归一化 |
-| 披露 / 支持 / 威胁 | `src/bridge/relation.ts` | Altman & Taylor 1973；Collins & Miller 1994；Cohen & Wills 1985；Eisenberger 2003 | 增量、缓冲上限 |
-| 表达 / 模态 | `src/messages.ts`、`src/modality.ts` | Gross & John 2003；Butler 2003；Fitzsimons & Kay 2004；Coyle & Carmichael 2019；An 2018 | 仅定性建议；无系数 |
-| 年龄先验 | `src/core/config.ts` | Carstensen 1993/2003；Reed 等 2014；Mroczek 2001 | 对负性基线/增益/恢复做极小且有界的调整；方向有文献支持，幅度为工程设定 |
-| 累积压力负荷 | `src/bridge/adapter.ts`、`src/bridge/facade.ts` | McEwen 1998/2007；Lupien 等 2009 | 有界慢变量（72h 半衰期）→ 负性基线最多 +20%、增益最多 +15%；方向有文献支持，幅度为工程设定 |
+| 🟢 情绪几何 + 双相衰减 | `src/core/**` | Plutchik/Russell；Verduyn 2009 | 半衰期、耦合、增益 |
+| 🟢 双过程睡眠 | `src/core/**` | Daan/Beersma/Borbély 1984 | 振幅、时钟 |
+| 🟢 线性 mood drift | `src/core/**` | Jangraw 2023 | 下限、活动门控、斜率外推到小时 |
+| 🔴 相位自稳 | `src/bridge/adapter.ts` | 无（稳定性规则） | 72 h 半衰期 |
+| 🔴 cron 补投 | `src/events.ts` | 无（投递规则） | 60 分钟宽限 |
+| 🟢 EMA 自评 | `src/bridge/**` | Stone & Shiffman 1994 | 离散增量、无损路径 |
+| 🔴 重复报告折扣 | `src/bridge/reports.ts` | 无（I/O 卫生，非习惯化） | ρ、2h 窗口 |
+| 🟢 认知重评（先行 + 事后） | `src/core/**`、`adapter.ts` | Gross 1998/2002；Ochsner 2002 | 衰减强度、恢复比例 |
+| 🟢 PRC + masking | `src/bridge/**` | Khalsa 2003；Aschoff 1960；Mrosovsky & Hattar 2003 | 幅度、授时权重 |
+| 🟢 离散时间危险率 | `src/events.ts` | Jenkins 2005；Cox 1972 | `probability`←h 映射 |
+| 🟢 习惯化恢复 / 竞争风险 | `src/events.ts` | Thompson & Spencer 1966；Luce 1959 | τ、组内危险分配 |
+| 🟢 活动依赖稳态 | `src/bridge/activity.ts` | Daan 1984；Tononi & Cirelli 2003；Vyazovskiy 2011 | τw 倍率；不注入第二剂量 |
+| 🔴 报告带宽上限 | `src/bridge/**` | 无（纯 I/O 限制） | 上限 = 3 |
+| 🟢 关系 / 依恋 | `src/bridge/relation.ts` | Fiske 1992；Brennan 等 1998；Bartholomew & Horowitz 1991 | 标签→模型、0..1 归一化 |
+| 🟢 披露 / 支持 / 威胁 | `src/bridge/relation.ts` | Altman & Taylor 1973；Collins & Miller 1994；Cohen & Wills 1985；Eisenberger 2003 | 增量、缓冲上限 |
+| 🟢 表达 / 模态 | `src/messages.ts`、`src/modality.ts` | Gross & John 2003；Butler 2003；Fitzsimons & Kay 2004；Coyle & Carmichael 2019；An 2018 | 仅定性建议；无系数 |
+| 🟡 年龄先验 | `src/core/config.ts` | Carstensen 1993/2003；Reed 等 2014；Mroczek 2001 | 对负性基线/增益/恢复做极小且有界的调整；方向有文献支持，幅度为工程设定 |
+| 🟢 累积压力负荷 | `src/bridge/adapter.ts`、`src/bridge/facade.ts` | McEwen 1998/2007；Lupien 等 2009 | 有界慢变量（72h 半衰期）→ 负性基线最多 +20%、增益最多 +15%；方向有文献支持，幅度为工程设定 |
 
 可选的 `age` 是**群体级情绪先验**，仅供参考。方向来自积极效应文献，但年龄对情感的直接效应很小（方差 <1%）。因此实现把每处调整限制在 10–20% 以内、不碰睡眠常数与情绪几何，且默认**未设置 = 无效应**。它不对任何个体下结论，也不会作为身份或角色文本写进提示词。优先级为**显式 agent 配置 > 显式全局配置 > 人格默认值 > null**；`psyche_config action=query` 会把人格带出的值标为 `(from persona)`，且这些值不会被持久化成显式配置，因此切换人格不会残留旧先验。
 
