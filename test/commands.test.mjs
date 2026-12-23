@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createDiagnostics } from '../src/diagnostics.ts';
+import { renderInjection, renderSplitInjection } from '../src/injection.ts';
+import { applyTurn } from '../src/turn.ts';
 import { createPsycheCommand } from '../src/commands.ts';
 import { AgentStateStore } from '../src/state-store.ts';
 import { resolveConfig } from '../src/config.ts';
@@ -146,4 +149,41 @@ test('reading a command snapshot does not persist state', async () => {
   const f = fixture();
   await invoke(f, 'verbose');
   assert.equal(f.backend.data.size, 0);
+});
+
+test('status skips every ongoing activity before selecting the next one', async t => {
+  t.mock.method(Date, 'now', () => Date.UTC(2026, 11, 23, 10));
+  const f = fixture({ scheduleItems: [
+    ...Array.from({ length: 6 }, (_, i) => ({
+      title: 'Ongoing' + i, start: '09:0' + i, end: '11:00', date: '2026-12-23',
+    })),
+    { title: 'Lunch', start: '12:00', end: '13:00', date: '2026-12-23' },
+  ] });
+  const { text } = await invoke(f);
+  assert.match(text, /next: "Lunch"/);
+});
+
+test('verbose compares rendered sizes on the same turn without touching storage or diagnostics', async t => {
+  const now = Date.UTC(2026, 11, 23, 10);
+  t.mock.method(Date, 'now', () => now);
+  const f = fixture({ scheduleItems: [
+    { title: '🎨', start: '09:00', end: '11:00', date: '2026-12-23' },
+  ] });
+  const state = await f.store.get('main');
+  const before = structuredClone(state);
+  const view = applyTurn(state, f.config, now, []);
+  for (const path of ['combined', 'split']) {
+    const diagnostics = createDiagnostics(path);
+    f.command = createPsycheCommand({ store: f.store, getConfig: () => f.config, diagnostics });
+    const { text } = await invoke(f, 'verbose');
+    const sizes = ['lean', 'standard', 'max'].map(injectionMode => {
+      const args = [view.state, { ...view.cfg, injectionMode }, now, view.output];
+      const { rules, snapshot } = renderSplitInjection(...args);
+      const prompt = path === 'split' ? rules + '\n\n' + snapshot : renderInjection(...args);
+      return injectionMode + ' ' + [...prompt].length;
+    });
+    assert.ok(text.includes('Prompt preview (' + path + ', chars) · ' + sizes.join(' · ')));
+    assert.deepEqual(await f.store.get('main'), before);
+    assert.deepEqual(diagnostics.forAgent('main').injections, []);
+  }
 });

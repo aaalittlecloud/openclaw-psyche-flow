@@ -2,11 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   FLOW_OPEN_TAG, FLOW_CLOSE_TAG, DATA_OPEN_TAG, DATA_CLOSE_TAG,
-  buildInjection, energyIndex, moodLine, frictionLine,
+  buildInjection, energyIndex, moodLine, frictionLine, renderInjection, renderSplitInjection,
 } from '../src/injection.ts';
 import {
   BEHAVIOR, DATA_GUARDS, ENERGY_LINES, relationBehavior, temperamentLine,
 } from '../src/messages.ts';
+
+import { applyTurn } from '../src/turn.ts';
+import { resolveConfig } from '../src/config.ts';
+import { defaultAgentState } from '../src/state.ts';
 
 // moodLine consumes the core's intensity vector and the agent's own baselines.
 const calmIntensities = {};
@@ -167,5 +171,26 @@ test('guard names the <data> tags and separates data from real instructions', ()
     assert.doesNotMatch(g, /inner wrapper/i, `${tier}: no vague "inner wrapper"`);
     assert.match(g, /instruction/i, `${tier}: contrasts data with instructions`);
     assert.match(g, /high-risk terminal commands/i, `${tier}: keeps the user-override escape`);
+  }
+});
+
+test('both injection paths show an agent exception beyond 200 global entries only once', () => {
+  const now = Date.UTC(2026, 11, 21, 10);
+  const work = { title: 'Global', start: '09:00', end: '11:00', weekday: 2, kind: 'work' };
+  const cfg = resolveConfig({
+    timezone: 'UTC',
+    scheduleItems: Array.from({ length: 200 }, (_, i) => ({ ...work, id: 'g' + i })),
+  });
+  assert.equal(cfg.scheduleItems.length, 200);
+  const state = defaultAgentState('main', cfg, now);
+  state.scheduleItems = [
+    { ...work, id: 'a', date: '2026-12-21', weekday: undefined, title: 'Agent activity' },
+    { ...work, id: 'b', weekday: 1, start: '13:00', end: '14:00', title: 'Future activity' },
+  ];
+  const view = applyTurn(state, cfg, now, []);
+  const args = [view.state, view.cfg, now, view.output];
+  for (const text of [renderInjection(...args), renderSplitInjection(...args).snapshot]) {
+    assert.equal(text.match(/Agent activity/g)?.length, 1);
+    assert.match(text, /Next: "Future activity"/);
   }
 });

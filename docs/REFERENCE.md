@@ -24,6 +24,8 @@ Retries and tool calls reuse the frozen snapshot. Changes made through tools app
 
 ### Check injection
 
+`/psyche verbose` previews the character counts for `lean`, `standard` and `max` using the same state and the current injection path. It does not save state or call a model. Compare `lean` with the default if space is tight. Token counts depend on the model and request.
+
 `/psyche diagnostics` shows the active path and recent prompt sizes. In split mode it also counts requests matched to a snapshot in this plugin instance. Retries count separately.
 
 | Counter | Meaning |

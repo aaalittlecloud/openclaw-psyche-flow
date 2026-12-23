@@ -6,10 +6,10 @@
 import { authorizeTool, type AgentContextLike } from './whitelist.js';
 import { INJECTION_LIMITS, resolveForAgent, type ResolvedConfig } from './config.js';
 import { resetCore } from './state.js';
-import { applyTurn } from './turn.js';
+import { applyTurn, type TurnResult } from './turn.js';
 import { EMOTION_IDS as EMOTION_ID_ARRAY } from './core/index.js';
 import { formatItem, formatScheduleText, upcoming, type CurrentActivity } from './schedule.js';
-import { energyLine, moodPhrase } from './injection.js';
+import { energyLine, moodPhrase, renderInjection, renderSplitInjection } from './injection.js';
 import type { Diagnostics } from './diagnostics.js';
 import { verifyTrace, type TraceFrame } from './trace.js';
 import { exportTrace, type TraceStore } from './trace-store.js';
@@ -48,6 +48,7 @@ const HELP = [
 ].join('\n');
 
 interface Snapshot {
+  outcome: TurnResult;
   relationship: RelationalExpression | null;
   cfg: ResolvedConfig;
   load: number;
@@ -68,7 +69,7 @@ function snapshot(state: AgentState, config: ResolvedConfig, now: number): Snaps
   const outcome = applyTurn(state, config, now, []);
   const out = outcome.output.core;
   return {
-    cfg: outcome.cfg, intensities: out.intensities, logits: out.state.logits, slow: out.state.slow,
+    outcome, cfg: outcome.cfg, intensities: out.intensities, logits: out.state.logits, slow: out.state.slow,
     sleepiness: outcome.output.displaySleepiness, S: out.state.S, friction: out.state.friction,
     act: outcome.activity, load: outcome.state.bridge.load,
     phaseHours: outcome.state.bridge.phaseOffset,
@@ -83,8 +84,7 @@ const whitelistLabel = (c: ResolvedConfig): string =>
 function renderStatus(state: AgentState, config: ResolvedConfig, now: number): string {
   const s = snapshot(state, config, now);
   const items = [...s.cfg.scheduleItems, ...state.scheduleItems];
-  const next = upcoming(items, now, s.cfg.timezone, 5)
-    .find((u) => !(u.label === 'Today' && s.act.kind === 'item' && u.item === s.act.item));
+  const [next] = upcoming(items, now, s.cfg.timezone, 1, false);
   const nextText = next
     ? ` · next: ${next.label === 'Today' ? '' : `${next.label} `}${formatItem(next.item)}`
     : '';
@@ -100,7 +100,21 @@ function renderStatus(state: AgentState, config: ResolvedConfig, now: number): s
   ].join('\n');
 }
 
-function renderVerbose(state: AgentState, config: ResolvedConfig, now: number): string {
+/** Compare prompt sizes on one read-only turn. No event rolls or model calls. */
+function previewLengths(view: TurnResult, now: number, path: Diagnostics['injectionPath']): string {
+  const sizes = (['lean', 'standard', 'max'] as const).map(injectionMode => {
+    const cfg = { ...view.cfg, injectionMode };
+    const args = [view.state, cfg, now, view.output] as const;
+    const split = path === 'split' ? renderSplitInjection(...args) : undefined;
+    const text = split
+      ? (split.snapshot ? split.rules + '\n\n' + split.snapshot : '')
+      : renderInjection(...args);
+    return `${injectionMode} ${[...text].length}`;
+  });
+  return `  Prompt preview (${path}, chars) · ${sizes.join(' · ')}`;
+}
+
+function renderVerbose(state: AgentState, config: ResolvedConfig, now: number, path: Diagnostics['injectionPath']): string {
   const s = snapshot(state, config, now);
   const iso = (t: number) => (Number.isFinite(t) ? new Date(t).toISOString() : '—');
   const emotionLines = EMOTION_ID_ARRAY.map((id) =>
@@ -142,6 +156,7 @@ function renderVerbose(state: AgentState, config: ResolvedConfig, now: number): 
     '',
     `Config (resolved):`,
     `  timezone: ${s.cfg.timezone} · injection: ${config.injectionMode} (${INJECTION_LIMITS[config.injectionMode]} chars) · age: ${s.cfg.age === null ? 'unset' : s.cfg.age} · voice: ${s.cfg.voiceOutput ? 'on' : 'off'} · stickers: ${s.cfg.stickersOutput ? 'on' : 'off'}`,
+    previewLengths(s.outcome, now, path),
     `  agent overrides: ${overrideKeys.length > 0 ? overrideKeys.join(', ') : 'none'}`,
     '',
     `Schedule: ${config.scheduleItems.length} global + ${state.scheduleItems.length} agent`,
@@ -292,7 +307,7 @@ export function createPsycheCommand(deps: CommandDeps) {
           resolveForAgent(cfg, state.overrides).timezone,
         ) };
       }
-      if (sub === 'verbose') return { text: renderVerbose(state, cfg, now) };
+      if (sub === 'verbose') return { text: renderVerbose(state, cfg, now, deps.diagnostics?.injectionPath ?? 'combined') };
       return { text: renderStatus(state, cfg, now) };
     },
   };
