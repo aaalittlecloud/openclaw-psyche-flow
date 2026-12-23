@@ -1,7 +1,9 @@
 // Build standalone bilingual pages for GitHub Pages and offline use.
 import { build } from 'esbuild';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { messagesFor } from '../website/lab/i18n.mjs';
+
+import { trustChart } from '../website/trust-chart.mjs';
 
 const read = path => readFile(path, 'utf8');
 const { version } = JSON.parse(await read('package.json'));
@@ -14,9 +16,15 @@ const toggle = `<button id="theme" data-mode="auto" aria-label="{{主题|Theme}}
 <g class="light"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></g>
 </svg><output aria-live="polite"></output></button>`;
 await mkdir('dist/site', { recursive: true });
+const cloud = await read('website/cloud.svg');
+await writeFile('dist/site/cloud.svg', cloud);
+await cp('website/chat', 'dist/site/chat', { recursive: true });
+const chart = trustChart();
 for (const lab of [false,true]) {
   const dir = lab ? 'website/lab' : 'website';
-  const template = await read(dir + '/index.html');
+  const template = (await read(dir + '/index.html'))
+    .replace('<!-- CLOUD -->', () => cloud.replace('<svg ', '<svg aria-hidden="true" '))
+    .replace('<!-- TRUST -->', () => chart);
   const style = await read(dir + '/style.css');
   for (const lang of ['zh-CN','en']) {
     const en = lang === 'en';

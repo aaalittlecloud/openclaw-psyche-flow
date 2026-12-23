@@ -41,7 +41,7 @@
   "scripts": {
     "build": "npm run build:plugin && npm run build:site",
     "build:plugin": "node scripts/clean.mjs && tsc -p tsconfig.json",
-    "build:site": "node scripts/build-site.mjs",
+    "build:site": "node --import tsx scripts/build-site.mjs",
     "prepack": "npm run build:plugin",
     "test": "tsx --test test/*.test.mjs",
     "test:host": "node scripts/test-host.mjs",

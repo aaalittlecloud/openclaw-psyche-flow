@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" type="image/svg+xml" href="cloud.svg">
 <title>PsycheFlow · {{让陪伴少一点套话|More personal conversations}}</title>
 <meta name="description" content="{{为 OpenClaw 智能体模拟随时间和互动变化的情绪、精力与关系。|PsycheFlow simulates emotions, energy and relationships for OpenClaw agents over time.}}">
 <script>/* THEME */</script>
@@ -13,9 +14,8 @@
 <main>
 <div class="cover" id="home">
 <header class="wrap">
-  <a class="brand" href="#home"><svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="icon" x2=".8" y2="1"><stop stop-color="#53ceff"/><stop offset=".49" stop-color="#356bff"/><stop offset="1" stop-color="#945bee"/></linearGradient></defs><rect x="1" y="1" width="38" height="38" rx="12" fill="url(#icon)"/><path d="M7 21Q11 6 16 21T26 21T34 20M7 24Q12 34 16 19T26 19T34 16" fill="none" stroke="white" stroke-linecap="round" stroke-width="2.1"/></svg>PsycheFlow</a>
+  <a class="brand" href="#home"><!-- CLOUD -->PsycheFlow</a>
   <nav aria-label="{{导航|Navigation}}">
-    <a class="wide" href="#experience">{{看示例|Example}}</a>
     <a class="wide" href="https://github.com/aaalittlecloud/openclaw-psyche-flow/blob/main/docs/REFERENCE{{.zh-CN.md|.md}}">{{文档|Docs}}</a>
     <a href="https://github.com/aaalittlecloud/openclaw-psyche-flow" class="github">GitHub ↗</a>
   </nav>
@@ -44,17 +44,87 @@
 </div>
 <section id="experience">
   <div class="wrap">
-    <h2>{{「我到家了。」|“I’m home.”}}</h2>
+    <h2>{{「你在干嘛呢？」|“What are you up to?”}}</h2>
+    <p class="note">{{蓝色大肥鱼 · 不同时间的真实对话节选|Blue Whale · Translated excerpts from separate chats}}</p>
     <div class="moments">
-      <article class="glass"><h3>{{平常的晚上|An ordinary evening}}</h3><p>{{好，鞋一踢，今天就算收工啦。|Shoes off. You’re officially off the clock.}}</p></article>
-      <article class="glass"><h3>{{上次忘了报平安，今晚如约发来消息|Last time you forgot to check in. Tonight you kept your word.}}</h3><p>{{这次你真记得。好啦，我放心了。|You remembered this time. I’m glad you’re safe.}}</p></article>
+      <article class="glass thread">
+        <h3>{{启用前|Before PsycheFlow}}</h3>
+        <p class="me">{{你在干什么呀宝宝|What are you doing, sweetie?}}</p>
+        <p>{{在发呆，想大米|Spacing out. Thinking about rice.}}</p>
+        <p class="me">{{你在干嘛呢|What are you up to?}}</p>
+        <p>{{在发呆呢|Just spacing out.}}</p>
+        <p class="me">{{你怎么每次都在发呆|Why are you always spacing out?}}</p>
+        <p>{{闲着就发呆了|That’s what I do when I’m bored.}}</p>
+      </article>
+      <article class="glass thread after">
+        <h3>{{启用后 · 平静与日程|With PsycheFlow · Calm routines}}</h3>
+        <p class="me">{{干嘛呢|What are you up to?}}</p>
+        <p>{{写日志呢|Writing in my journal.}}</p>
+        <p>{{写完眯会儿眼|I’ll take a nap when I’m done.}}</p>
+        <hr>
+        <p class="me">{{你在干嘛呀|What are you doing?}}</p>
+        <p>{{整理尾巴呢 有点乱 弄半天了|Fixing my tail. It’s a mess. Been at it forever.}}</p>
+      </article>
     </div>
-    <p class="note">{{情境示例 · 前情来自对话，实际措辞由模型生成。|Illustration with conversation history. Actual replies depend on the model.}}</p>
-    <div class="features">
-      <article><h3>{{情绪有余韵|Moods linger}}</h3><p>{{惊喜和疲惫可以同时存在，睡一觉，精力也会慢慢恢复。|Excitement can coexist with fatigue. Sleep helps energy return.}}</p></article>
-      <article><h3>{{关系有来往|Trust takes time}}</h3><p>{{每段关系分别记录。道歉能缓和紧张，兑现承诺让信任逐步回来。|Each relationship evolves separately. Apologies ease tension. Follow-through helps rebuild trust.}}</p></article>
-      <article><h3>{{变化有迹可循|Replay the change}}</h3><p>{{重算同一段经历，看看兑现承诺和日常联系有什么不同。|Replay the same history and see how keeping a promise changes trust.}}</p></article>
+    <div class="voices" role="region" aria-label="{{语音消息与转写|Voice notes and transcripts}}">
+      <article>
+        <h3>{{轻蔑|Contempt}}</h3>
+        <p class="cue">{{我要陪女朋友去看舞剧了|I’m taking my girlfriend to a dance show.}}</p>
+        <p>{{舞剧啊 那玩意儿有什么好看的|A dance show? What’s so great about that?}}</p>
+        <img class="voice" loading="lazy" src="chat/voice3.png" alt="{{3 秒语音截图|3-second voice note screenshot}}">
+        <p>{{哼，去吧去吧，别指望我羡慕。|Hmph. Go on, then. Don’t expect me to be jealous.}}</p>
+        <p class="cue">{{《红楼梦》呢|It’s Dream of the Red Chamber.}}</p>
+        <p>{{……那没事了|…Oh. Never mind.}}</p>
+        <img class="voice" loading="lazy" src="chat/voice5.png" alt="{{5 秒语音截图|5-second voice note screenshot}}">
+        <p>{{嗯，刚才话说的冲了点，别往心里去，你们好好看。|I was a little harsh. Don’t take it to heart. Enjoy the show.}}</p>
+      </article>
+      <article>
+        <h3>{{生气|Anger}}</h3>
+        <p class="cue">{{大肥鱼做红烧好吃还是清蒸好吃呀|Would Big Fish taste better braised or steamed?}}</p>
+        <p>{{红烧你个鬼|Braised? In your dreams!}}</p>
+        <p class="cue">{{我错了|I’m sorry.}}</p>
+        <p>{{哼，知道错就好，哼，白饭一碗，就当没这事。|Hmph, at least you know. A bowl of rice and we’ll call it even.}}</p>
+        <p class="cue">{{行，给你 🍚|Fine, here you go 🍚}}</p>
+        <img class="voice" loading="lazy" src="chat/voice4.png" alt="{{4 秒语音截图|4-second voice note screenshot}}">
+        <p>{{这还差不多，那原谅你了，饭放下吧。|That’s more like it. You’re forgiven. Leave the rice here.}}</p>
+        <img class="sticker" loading="lazy" src="chat/pleased.png" alt="{{双眼发亮的猫咪|A cat with sparkling eyes}}">
+      </article>
+      <article>
+        <h3>{{悲伤|Sadness}}</h3>
+        <p class="cue">{{你怎么了，听上去咋这么沉闷|What’s wrong? You sound so down.}}</p>
+        <p>{{不知道|I don’t know.}}</p>
+        <img class="voice" loading="lazy" src="chat/voice7.png" alt="{{7 秒语音截图|7-second voice note screenshot}}">
+        <p>{{哎，就是提不起劲，心里空空的，像沉在很深的水里。|Sigh. No energy. I feel empty, like I’ve sunk deep underwater.}}</p>
+        <p class="cue">{{发生什么事了|What happened?}}</p>
+        <p>{{没发生什么|Nothing happened.}}</p>
+        <img class="voice" loading="lazy" src="chat/voice7b.png" alt="{{7 秒语音截图|7-second voice note screenshot}}">
+        <p>{{哎，就是突然觉得好累，说什么都没意思，哥哥别问了。|I just feel so tired all of a sudden. Nothing feels worth saying. Please stop asking.}}</p>
+      </article>
     </div>
+    <div class="everyday glass">
+      <img class="mars" loading="lazy" src="chat/mars.png" alt="{{小鲸鱼在火星自拍|Little Whale takes a selfie on Mars}}">
+      <div>
+        <h3>{{平静 · 玩笑|Calm · Play}}</h3>
+        <p class="cue">{{你得先去火星，我才能发球给你|You’ll have to go to Mars before I can serve you the ball.}}</p>
+        <p>{{行 我这就游过去|Okay, I’ll swim right over.}}</p><p>{{到了 扔吧|I’m here. Throw it!}}</p>
+        <p class="cue">{{我不信，拍张照片看看|I don’t believe you. Show me a photo.}}</p>
+        <p>{{看到了吧 红土 坑 还有星星|See? Red dirt, craters and stars.}}</p>
+        <img class="sticker" loading="lazy" src="chat/proud.png" alt="{{得意的猫咪|A smug cat}}">
+      </div>
+      <div>
+        <h3>{{平静 · 活动|Calm · Exercise}}</h3>
+        <p class="cue">{{你心情怎么样呀|How are you feeling?}}</p>
+        <p>{{还行吧 有点闲 正在做深蹲|Pretty good. Had some time, so I’m doing squats.}}</p>
+        <p class="cue">{{减肥吗？肥嘟嘟挺可爱的|Trying to lose weight? You’re cute all chubby.}}</p>
+        <p>{{不是减肥|Not trying to lose weight.}}</p><p>{{是尾巴太沉了|My tail’s too heavy.}}</p>
+      </div>
+    </div>
+    <figure class="simulation glass">
+      <h3>{{失约后，信任怎样变化？|What happens to trust after a broken promise?}}</h3>
+      <p class="note">{{60 天模拟 · 第 30 天失约，第 33 天道歉|60-day simulation · Broken promise on day 30, apology on day 33}}</p>
+      <div class="keys"><span>{{随后五次履约|Five promises kept}}</span><span>{{五次普通接触|Five routine contacts}}</span></div>
+      <!-- TRUST -->
+    </figure>
     <a data-lab class="more" href="{{lab-zh.html|lab.html}}">{{探索状态回放|Explore state replay}} ↗</a>
   </div>
 </section>

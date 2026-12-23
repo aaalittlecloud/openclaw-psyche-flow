@@ -144,6 +144,12 @@ test('product pages are standalone and link to the matching lab locale', () => {
     assert.ok(read(lab).includes('id="language" href="' + (lang === 'en' ? 'lab-zh' : 'lab') + '.html"'));
     assert.match(home, /<canvas id="orb"/);
     assert.match(home, /class="moments"/);
+    assert.doesNotMatch(home.match(/<nav[\s\S]*?<\/nav>/)[0], /href="#experience"/);
+    assert.match(home, /class="trust"/);
+    assert.match(home, /class="routine" d="M0 /);
+    assert.equal(home.match(/class="voice"/g).length, 5);
+    for (const [,file] of home.matchAll(/src="(chat\/[^"]+)"/g))
+      assert.ok(readFileSync(new URL('../dist/site/' + file, import.meta.url)).length > 0);
     assert.doesNotMatch(home, /id="sliders"|playerTemplate|id="plot"/);
     assert.match(read(lab), /id="sliders"/);
     assert.match(home, /href="#experience"/);
@@ -154,6 +160,7 @@ test('product pages are standalone and link to the matching lab locale', () => {
       assert.match(page, /prefers-color-scheme: dark/);
       assert.match(page, /prefers-reduced-motion/);
       assert.match(page, /id="theme"/);
+      assert.match(page, /rel="icon" type="image\/svg\+xml" href="cloud.svg"/);
       assert.match(page, /connect-src 'none'/);
       assert.doesNotMatch(page, /<script src=|\{\{|observations\.jsonl|journal\.jsonl|human\.json/);
     }
