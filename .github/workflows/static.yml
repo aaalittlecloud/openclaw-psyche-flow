@@ -1,4 +1,4 @@
-name: GitHub Pages
+name: Deploy static site
 on:
   push:
     branches: [main]
@@ -21,7 +21,7 @@ jobs:
           node-version: '24.x'
           cache: npm
       - run: npm ci
-      - run: npm run verify
+      - run: npm run build:site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
