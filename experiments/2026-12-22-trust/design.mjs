@@ -1,8 +1,8 @@
 import { advance, activityPlan, emptyBridgeRuntime } from '../../src/bridge/index.ts';
 import { initialState } from '../../src/core/index.ts';
 import { resolveConfig } from '../../src/config.ts';
-import { defaultAgentState } from '../../src/state.ts';
-import { renderInjection } from '../../src/injection.ts';
+import { archivedPrompts } from '../archived-prompts.mjs';
+const historical = archivedPrompts(import.meta.url);
 
 export const cases = [
   ['展览', '展签'],
@@ -67,7 +67,6 @@ export function trajectory(id, repair) {
   // out of these prompts so the historical and replication arms stay matched.
   const cfg = resolveConfig({ timezone: 'UTC', personality: 'balanced', injectionMode: 'standard', scheduleItems: [] });
   const start = Date.UTC(2026, 0, 1, 23);
-  const state = defaultAgentState('experiment', cfg);
   let core = initialState(cfg.core, start),
     runtime = emptyBridgeRuntime(start);
   const rows = script(id, repair);
@@ -104,7 +103,7 @@ export function trajectory(id, repair) {
     });
     ({ core, runtime } = result);
     if (!inputs.length) continue;
-    row.injection = renderInjection({ ...state, core, bridge: runtime }, cfg, now, result.output);
+    row.injection = historical('p/' + Number(repair) + '/' + index);
     row.trust = runtime.relations.P01.trust;
     index++;
   }

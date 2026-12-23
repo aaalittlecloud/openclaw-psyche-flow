@@ -29,7 +29,7 @@ export function parse(text, judge) {
 
 // Only earlier replies from the same arm feed into this trajectory. One
 // externally coded relationship event per turn keeps the exposure comparable.
-export function thread(c,arm) {
+export function thread(c,arm,render = renderSplitInjection) {
   const cfg=resolveConfig({personality:'balanced', timezone:'UTC', injectionMode:arm,
     randomEventsEnabled:false, whitelist:['study']});
   const start=Date.UTC(2026,11,14,c.hour);
@@ -45,7 +45,7 @@ export function thread(c,arm) {
       history.push({role:'user',content:c.messages[t]});
       const messages=[sys,...history];
       if (arm==='off') return messages;
-      const split=renderSplitInjection(step.state,step.cfg,now,step.output);
+      const split=render(step.state,step.cfg,now,step.output,t);
       sys.content+='\n\n'+split.rules;
       const result=attachSnapshot({messages},split);
       if(result.status!=='attached') throw Error('snapshot missing');

@@ -1,7 +1,8 @@
+import { recordedThread } from './recorded.mjs';
 import { models, scenarios } from './cases.mjs';
 import {
   base, digest, firstLean, generations, judgeKey, judgePrompt, judges,
-  key, metrics, params, parse, thread,
+  key, metrics, params, parse,
 } from './protocol.mjs';
 import { mean, score, interval, exactFlip, qualifies } from './stats.mjs';
 
@@ -28,7 +29,7 @@ export function replay(rows) {
 
   const outputs = [], ratings = [];
   for (const [id,m,arm] of generations) {
-    const c = scenarios[id], ctx = thread(c,arm);
+    const c = scenarios[id], ctx = recordedThread(c,m,arm);
     for (let t = 0; t < c.messages.length; t++) {
       const messages = ctx.prompt(t);
       const row = check(key(c,m,arm,t),m,messages);

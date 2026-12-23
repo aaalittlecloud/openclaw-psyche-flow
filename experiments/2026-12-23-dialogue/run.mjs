@@ -3,7 +3,8 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { models, scenarios } from './cases.mjs';
-import { thread, generations, judges, key, judgeKey, params, parse, sorted, judgePrompt, digest, limit, blindSet } from './protocol.mjs';
+import { recordedThread } from './recorded.mjs';
+import { generations, judges, key, judgeKey, params, parse, sorted, judgePrompt, digest, limit, blindSet } from './protocol.mjs';
 
 const dir='reports/dialogue-2026-12-23';
 const file=dir+'/journal.jsonl';
@@ -75,13 +76,13 @@ async function pool(list,task){
   if(failures.length)throw failures[0].reason;
 }
 async function generate([id,m,a]){
-  const c=scenarios[id],ctx=thread(c,a);
+  const c=scenarios[id],ctx=recordedThread(c,m,a);
   for(let t=0;t<3;t++)ctx.answer(t,await ask(key(c,m,a,t),m,ctx.prompt(t)));
 }
 // A single real first turn per model before fanning out.
 for(const m of [0,1]){
   const [id,,a]=generations.find(g=>g[1]===m);
-  await ask(key(scenarios[id],m,a,0),m,thread(scenarios[id],a).prompt(0));
+  await ask(key(scenarios[id],m,a,0),m,recordedThread(scenarios[id],m,a).prompt(0));
 }
 await pool(sorted(generations,'generation'),generate);
 writeFileSync(dir+'/blind.json',JSON.stringify(blindSet(lookup)));
