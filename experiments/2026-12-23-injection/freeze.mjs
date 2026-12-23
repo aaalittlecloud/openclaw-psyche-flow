@@ -30,9 +30,10 @@ function archivedRuntime(revision) {
   return dir;
 }
 const audit=process.argv.includes('--audit');
+const correction='bab5ad16ae2a8f3ed18e5f5916f53b831a40fc09';
 const totals={changed:0,disagreement:0,noConflict:0,reliability:0};
-for (const [arm,revision] of Object.entries(audit ? {...revisions,current:null} : revisions)) {
-  const dir=revision ? archivedRuntime(revision) : process.cwd();
+for (const [arm,revision] of Object.entries(audit ? {...revisions,current:correction} : revisions)) {
+  const dir=archivedRuntime(revision);
   const load = name => import(pathToFileURL(resolve(dir,'src',name+'.ts')).href);
   const {resolveConfig} = await load('config');
   const {defaultAgentState} = await load('state');
@@ -88,5 +89,5 @@ for (const [arm,revision] of Object.entries(audit ? {...revisions,current:null} 
 }
 const original=JSON.parse(readFileSync(new URL('prompts.json',import.meta.url),'utf8'));
 assert.deepEqual({revisions,paragraphs,entries},original);
-if (audit) console.log('Compared live renderer to the frozen after arm',totals);
+if (audit) console.log('Compared correction at bab5ad1 to the frozen after arm',totals);
 console.log('Matched states',Object.keys(states).length,'snapshots',Object.keys(entries).length);

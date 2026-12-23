@@ -5,7 +5,7 @@ import { resolveConfig, INJECTION_LIMITS } from '../src/config.ts';
 import { defaultAgentState } from '../src/state.ts';
 import { EMOTION_IDS, EMOTION_NAMES } from '../src/core/index.ts';
 import { moodLine, renderInjection, renderSplitInjection, tonePhrase } from '../src/injection.ts';
-import { relationBehavior } from '../src/messages.ts';
+import { BEHAVIOR, relationBehavior } from '../src/messages.ts';
 
 const now = Date.UTC(2026,11,21,10);
 const modes = Object.keys(INJECTION_LIMITS);
@@ -117,4 +117,12 @@ test('general strain cannot identify a disagreement or change who made a promise
   assert.doesNotMatch(prompt,/disagreement|apology|repair|Leave commitments open/);
   assert.match(prompt,/their follow-through/);
   assert.doesNotMatch(relationBehavior({...rel,trust:.55}),/follow-through/);
+});
+
+test('the requested format takes priority and reports distinguish appraisal from direct affect', () => {
+  for (const mode of modes) {
+    assert.match(BEHAVIOR[mode], /format and boundaries come first/);
+    assert.match(BEHAVIOR[mode], /kind=appraisal.*kind=affect/);
+    assert.match(BEHAVIOR[mode], /Never echo cues/);
+  }
 });

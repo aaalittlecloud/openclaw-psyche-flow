@@ -150,7 +150,7 @@ test('relationBehavior is silent without a partner and style-aware with one', ()
   const guarded = { ...close, model: 'equality', disclosure: 'surface', suppression: 0.8, inclusive: false, style: 'reciprocal' };
   const guardedText = relationBehavior(guarded);
   assert.match(guardedText, /equal, reciprocal/);
-  assert.match(guardedText, /surface level/);
+  assert.match(guardedText, /without assuming familiarity/);
   assert.match(guardedText, /restrained/);
   assert.doesNotMatch(guardedText, /inclusive/i);
 });

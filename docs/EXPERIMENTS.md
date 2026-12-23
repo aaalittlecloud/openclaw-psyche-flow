@@ -34,8 +34,8 @@ The script extracts the `npm pack` archive with `tar` and writes a separate conf
 
 | Tier | Requests | Named emotion deviations, archived → current | Overall shift labeled near baseline | Mean characters |
 | --- | ---: | ---: | ---: | ---: |
-| lean | 132 | 160 → 160 of 192 | 58 → 0 | 955.2 → 832.1 |
-| standard | 132 | 160 → 192 of 192 | 58 → 0 | 1340.7 → 1157.0 |
+| lean | 132 | 160 → 160 of 192 | 58 → 0 | 955.2 → 880.5 |
+| standard | 132 | 160 → 192 of 192 | 58 → 0 | 1340.7 → 1194.4 |
 
 Each individual deviation needs an absolute difference of at least 0.04 from the personal baseline. Overall shift uses the same cutoff on either centered valence or activation. Each tier had 50 snapshots with at least one eligible below-baseline emotion. The new wording marked at least one decrease relative to baseline in all 50. Character counts include rules, separator and snapshot. This offline check measures text coverage only. It cannot establish response preference or token costs.
 
