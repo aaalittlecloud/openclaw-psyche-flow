@@ -147,7 +147,11 @@ test('product pages are standalone and link to the matching lab locale', () => {
     assert.doesNotMatch(home.match(/<nav[\s\S]*?<\/nav>/)[0], /href="#experience"/);
     assert.match(home, /class="trust"/);
     assert.match(home, /class="routine" d="M0 /);
-    assert.equal(home.match(/class="voice"/g).length, 5);
+    assert.equal(home.match(/class="voice"/g).length, 6);
+    assert.equal(home.match(/class="voice-note">\s*<img class="voice"[^>]+>\s*<p>/g).length, 6);
+    assert.equal(home.split('class="glass thread after"')[0].match(/<h4>/g).length, 3);
+    for (const [,id] of home.matchAll(/<option value="(\w+)"/g))
+      assert.ok(home.includes('class="log" tabindex="0" id="' + id + '"'));
     for (const [,file] of home.matchAll(/src="(chat\/[^"]+)"/g))
       assert.ok(readFileSync(new URL('../dist/site/' + file, import.meta.url)).length > 0);
     assert.doesNotMatch(home, /id="sliders"|playerTemplate|id="plot"/);

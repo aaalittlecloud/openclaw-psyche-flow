@@ -28,4 +28,14 @@ copy.onclick=async()=>{
   timer=setTimeout(()=>{feedback.textContent=''},2500);
 };
 
+const scene = $('#scene');
+function selectScene() {
+  for (const log of document.querySelectorAll('.after .log')) {
+    log.hidden = log.id !== scene.value;
+    if (!log.hidden) log.scrollTop = 0;
+  }
+}
+scene.addEventListener('change', selectScene);
+selectScene();
+
 initOrb();
