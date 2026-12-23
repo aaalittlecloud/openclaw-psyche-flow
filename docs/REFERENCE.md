@@ -77,7 +77,7 @@ Local integration tests use OpenAI-compatible Chat Completions. Unit tests also 
 | `affect.gain` / `dampK` | `1.2` / `2.5` | Logit shift per damped pulse / `tanh` damping |
 | `affect.driftPerHour` | ≈`1.134` | Linear mood-decline slope per waking quiet hour (Jangraw 2023); gated down by the current activity |
 | `affect.driftFloor` | `−0.35` | Lower bound of the fitted line; the minutes-scale lab slope is not extrapolated to an all-day floor |
-| `affect.sleepRecoveryHalfLifeHours` | `2.5` | Half-life of sleep mood recovery (direction anchored, magnitude 🔴) |
+| `affect.sleepRecoveryHalfLifeHours` | `2.5` | Half-life of sleep mood recovery (direction from literature, magnitude an engineering choice) |
 | `affect.moodRecovery` / `driftGain` | `0.18` / `1.2` | Valence drive's pull on drift / read-out gain (separate from `gain`) |
 | `sleep.ceiling` / `floor` | `100` / `0` | Homeostatic asymptotes |
 | `sleep.tauWake` / `tauSleep` | `18.2` / `4.2` | Daan/Beersma/Borbély constants (hours) |
@@ -102,8 +102,9 @@ the bundled `psyche-flow` skill, `psyche_config action=query` and validation err
 
 - **Basic persona (18)** — six whole-vector presets below plus twelve adjective markers
   (`optimistic`, `calm`, `bold`, `gentle`, `curious`, `diligent`, `sociable`, `withdrawn`, `emotional`,
-  `fiery`, `composed`, `adventurous`). Each adjective has one 🟢 lexical Big-Five factor (Goldberg 1990;
-  Digman 1990), ≤2 🟡 weaker links, and 🔴 engineering magnitudes; unsupported dimensions are exactly 0.
+  `fiery`, `composed`, `adventurous`). Each adjective has one primary lexical Big-Five factor
+  (Goldberg 1990; Digman 1990), at most two weaker literature links, and engineering magnitudes;
+  unsupported dimensions are exactly 0.
 - **Character persona (135)** — vectors frozen in code, computed offline from weighted adjective means
   (Σw·v / Σw) then gain-scaled (×2.5, clamped to ±1), or a custom
   `{ "name": "…", "O":…, "C":…, "E":…, "A":…, "N":… }`. Presets span literature, film, animation,
@@ -136,7 +137,7 @@ slows recovery, Agreeableness mildly biases trust/anger. Sleep constants are spe
 
 ## 2. Research and calibration
 
-Published work informs the form and direction of some mechanisms. Weights, bounds and time scales reflect the needs of this simulation. 🟢 marks a direction or constant supported by the cited literature, 🟡 a weaker literature link, and 🔴 an engineering value or cross-setting extrapolation. Marks highlight key entries only; unmarked entries may still contain engineering choices.
+Published work informs the form and direction of some mechanisms. The "Anchor" column gives the literature basis or states that there is none; every value in "Calibrated part" is an engineering choice or cross-setting extrapolation, not fitted to human or model-behavior samples.
 
 | Construct | Location | Anchor | Calibrated part |
 | --- | --- | --- | --- |
@@ -156,8 +157,8 @@ Published work informs the form and direction of some mechanisms. Weights, bound
 | Relations / attachment | `src/bridge/relation.ts` | Fiske 1992; Brennan et al. 1998; Bartholomew & Horowitz 1991 | label→model, 0..1 normalization |
 | Disclosure / support / threat | `src/bridge/relation.ts` | Altman & Taylor 1973; Collins & Miller 1994; Cohen & Wills 1985; Eisenberger 2003 | increments, buffer ceiling |
 | Expression / modality | `src/messages.ts`, `src/modality.ts` | Gross & John 2003; Butler 2003; Fitzsimons & Kay 2004; Coyle & Carmichael 2019; An 2018 | qualitative hints only; no coefficients |
-| Age prior | `src/core/config.ts` | Carstensen 1993/2003; Reed et al. 2014; Mroczek 2001 | tiny bounded nudge on negative baselines / gain / recovery; 🟢 direction, 🔴 size |
-| Allostatic stress load | `src/bridge/adapter.ts`, `src/bridge/facade.ts` | McEwen 1998/2007; Lupien et al. 2009 | bounded slow load (72 h half-life) → ≤20% negative baseline, ≤15% gain; 🟢 direction, 🔴 size |
+| Age prior | `src/core/config.ts` | Carstensen 1993/2003; Reed et al. 2014; Mroczek 2001 | tiny bounded nudge on negative baselines / gain / recovery; direction from literature, size an engineering choice |
+| Allostatic stress load | `src/bridge/adapter.ts`, `src/bridge/facade.ts` | McEwen 1998/2007; Lupien et al. 2009 | bounded slow load (72 h half-life) → ≤20% negative baseline, ≤15% gain; direction from literature, size an engineering choice |
 
 Optional `age` is a **group-level affect prior**, provided for reference. Its direction follows the
 positivity-effect literature, but the direct age effect on affect is small (<1% of variance). The
@@ -178,7 +179,7 @@ by at most 20%. The shared impulse gain can rise by 15% for either valence.
 Positive baselines, sleep and affect geometry stay unchanged.
 `step()` still receives a standard `CoreConfig`, so the mathematics, semigroup and replay stay pure.
 No message text is read: the report has no text field, and the load is never injected as prompt
-text. This is a 🟢 directional design prior with 🔴 engineering magnitudes, not a claim about
+text. This is a directional design prior with engineering magnitudes, not a claim about
 how an artificial agent experiences stress. It is off by default and cannot be toggled by the model.
 While disabled, existing load decays without changing core dynamics and new deposits are ignored.
 When enabled, `/psyche mood` previews the decayed value without writing it back.
@@ -276,7 +277,7 @@ both:   drift ← clamp(drift + moodRecovery·Σ g(uᵢ)·valenceᵢ, driftFloor
 ```
 
 `driftFactor` scales the awake slope in each interval. Unscheduled time uses 0.25.
-Rest and zero-intensity waking activities use 1. Other activities reduce the slope as intensity increases. `driftFloor` (default −0.35 🔴) keeps a minutes-scale lab slope from
+Rest and zero-intensity waking activities use 1. Other activities reduce the slope as intensity increases. `driftFloor` (default −0.35, an engineering bound) keeps a minutes-scale lab slope from
 extrapolating to an all-day −1 floor; only the bound is engineering, the linear form is the cited one.
 
 Cron events use a 60-minute catch-up window: an agent first invoked at 07:30 still rolls its 07:00
