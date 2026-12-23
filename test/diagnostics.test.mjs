@@ -16,6 +16,9 @@ function memoryBackend() {
 
 test('diagnostics counters accumulate and never expose live objects', () => {
   const d = createDiagnostics();
+  d.noteRequest('main', 'attached');
+  d.forAgent('main').requests.attached++;
+  assert.equal(d.forAgent('main').requests.attached, 1);
   d.noteBuffered('main', 'toolFailure');
   d.noteBuffered('main', 'toolSuccess');
   d.noteConsumed('main', 1, 1);
@@ -97,6 +100,8 @@ test('/psyche diagnostics exposes counters without touching model prompt', async
   assert.match(text, /recent signals \(newest first\):/);
   assert.match(text, /toolFailure · dose 0\.150 · consumed/);
   assert.match(text, /standard · 812\/2400 chars/);
+  assert.match(text, /injection path: combined/);
+  assert.doesNotMatch(text, /request snapshots/);
   assert.match(text, /never injected into the model prompt/);
 });
 

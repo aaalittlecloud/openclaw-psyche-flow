@@ -4,6 +4,7 @@
  * the user, not part of the state model. All functions are total and bounded.
  */
 import type { HostSignalFact } from './host-signals.js';
+import type { SnapshotStatus } from './request-injection.js';
 
 /** Whether a recorded outcome fact was applied or dropped by dedupe. */
 export type SignalStatus = 'consumed' | 'deduped';
@@ -62,6 +63,7 @@ export interface InjectionSample {
 }
 
 export interface AgentDiagnostics {
+  requests: Record<SnapshotStatus, number>;
   signals: SignalCounters;
   stress: StressCounters;
   /** Most-recent first, capped. */
@@ -79,6 +81,8 @@ export const MAX_SIGNAL_RECORDS = 16;
 export const MAX_STRESS_RECORDS = 16;
 
 export interface Diagnostics {
+  readonly injectionPath: 'split' | 'combined';
+  noteRequest(agentId: string, status: SnapshotStatus): void;
   /** Read a copy; never returns the live object. */
   forAgent(agentId: string): AgentDiagnostics;
   noteBuffered(agentId: string, kind: HostSignalFact['kind']): void;
@@ -109,12 +113,14 @@ const emptyCounters = (): SignalCounters => ({
 const emptyStress = (): StressCounters => ({ doses: 0, totalLevel: 0, recent: [] });
 
 const emptyAgent = (): AgentDiagnostics => ({
+  requests: { attached: 0, present: 0, unmatched: 0 },
   signals: emptyCounters(), stress: emptyStress(), injections: [], lastInjectionAt: 0,
 });
 
 /** Clone with plain objects so callers can never mutate internal state. */
 function cloneAgent(d: AgentDiagnostics): AgentDiagnostics {
   return {
+    requests: { ...d.requests },
     signals: {
       ...d.signals,
       byKind: { ...d.signals.byKind },
@@ -126,7 +132,7 @@ function cloneAgent(d: AgentDiagnostics): AgentDiagnostics {
   };
 }
 
-export function createDiagnostics(): Diagnostics {
+export function createDiagnostics(injectionPath: Diagnostics['injectionPath'] = 'combined'): Diagnostics {
   const agents = new Map<string, AgentDiagnostics>();
   const get = (agentId: string): AgentDiagnostics => {
     let d = agents.get(agentId);
@@ -134,6 +140,8 @@ export function createDiagnostics(): Diagnostics {
     return d;
   };
   return {
+    injectionPath,
+    noteRequest(agentId, status) { get(agentId).requests[status]++; },
     forAgent(agentId) {
       const d = agents.get(agentId);
       return d ? cloneAgent(d) : emptyAgent();

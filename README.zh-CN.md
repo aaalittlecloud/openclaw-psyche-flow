@@ -1,123 +1,85 @@
 # PsycheFlow
 
-[English](README.md) · 中文 · [交互演示](https://aaalittlecloud.github.io/openclaw-psyche-flow/) · [详细参考](docs/REFERENCE.zh-CN.md)
+[English](README.md) · [交互演示](https://aaalittlecloud.github.io/openclaw-psyche-flow/) · [配置参考](docs/REFERENCE.zh-CN.md) · [实验图表](https://aaalittlecloud.github.io/openclaw-psyche-flow/#research)
 
-一个 [OpenClaw](https://docs.openclaw.ai) 插件，为智能体提供**活的内心状态**，由智能体通过模型工具自行维护。零依赖内核掌管数学；桥接层是外部输入的唯一通道；渲染层只消费一份冻结快照。
+PsycheFlow 为 [OpenClaw](https://docs.openclaw.ai) 智能体模拟情绪、精力和关系变化。状态随时间和互动演化，影响回复的语气与节奏。插件不会主动发消息或截断回复。
 
-> **版本 4.2.0 · 状态结构 v4。** 情绪是 Russell 效价–唤醒平面上的八个独立 Plutchik 强度，采用双相衰减、双过程睡眠、心境漂移、Big Five 人格、评价驱动情绪与按对象演化的关系。
+例如，一次失约可能降低信任并增加紧张感。道歉可以缓和紧张，之后的实际履约才为恢复信任提供证据。在[两个 180 天的模拟场景](https://aaalittlecloud.github.io/openclaw-psyche-flow/)里，可以对照失约后的持续履约与普通接触。
 
-## 结构
+## 快速开始
 
-| 层 | 状态 | 变化方式 |
-| --- | --- | --- |
-| 内核（`src/core/**`） | 情绪 logit 与慢相、稳态压力 `S`、烦躁、心境漂移、四个时钟 | 纯函数 `step(state, now, cfg, events)`，不 import 宿主。 |
-| 桥接层（`src/bridge/**`） | 昼夜相位、重复折扣、按对象关系、支持缓冲 | 把 `PsycheInput` 翻译为 `CoreEvent[]`，按实际经过的区间切分速率后只跑一次 `step()`。 |
-| 宿主 / 渲染 | `AgentState` v4 = 内核状态 + 桥接运行时 + 日程/事件/覆盖配置 | 只从冻结的 `BridgeOutput` 渲染。 |
-
-三个正交系统：**情绪**（8 种独立强度）、**困倦**（稳态 `S` + 昼夜觉醒项）、**烦躁**（独立输出成本标量）。全局日程默认包含每日睡眠 23:00–次日 06:00 与三餐（07:30、12:00、18:00）；即使整夜没有消息，睡眠压力和心境漂移也按实际经过的区间推进。
-
-**长会话**　在 OpenClaw 2026.12.17 嵌入模式下，建议启用 `allowModelRequest`。静态规则保留在系统提示中，当前状态只加到发给模型的请求里。切换后请新建会话，已有会话不会被改写。
-
-## 边界
-
-| 问题 | 回答 |
-| --- | --- |
-| 会主动发消息或截断输出吗？ | **不会**——状态只是注入提示词的软引导。 |
-| 影响非白名单智能体吗？ | 另见 `allSessions` 和 `trustHostSender`；宿主校验通过的外部 sender 无需列入白名单即可准入。 |
-| 模型能自我提权吗？ | **不能**——白名单、追踪开关和钩子权限只由管理员在 `openclaw.json` 设置。 |
-| 能直接写核心状态吗？ | **不能**——自报与 cron 事件提交情绪增量，输出计数经 `output` 回流。 |
-| 会自建记忆或读取消息文本吗？ | **不会**——事实与对话记忆属于 OpenClaw memory-core；压力等级由模型显式上报，没有可供读取的文本字段。 |
-| 重复的 `agent_end` 会重复计费吗？ | **不会**——runId 原子认领并持久化，可跨重启。 |
-
-## 安装与配置
-
-需要 Node `>=24.16.0 <25 || >=26.1.0`（OpenClaw 2026.12.17）。
-
-从 2026.11.5 直接升级时，请把 `plugins.entries.psyche-flow.hooks` 下的 `allowPromptInjection` 改名为 `allowPromptModification`，保留原布尔值。`allowConversationAccess` 不变。新版 `plugins inspect` 的 `policy.allowPromptInjection` 仍沿用旧名。[官方迁移说明](https://docs.openclaw.ai/gateway/doctor/config-migrations)
+以下示例使用 OpenClaw 2026.12.17 嵌入模式和 Node.js `>=24.16.0 <25 || >=26.1.0`。它只允许智能体 `main`，并授权插件访问会话、修改提示词和最终模型请求。请按需替换智能体 ID，确认信任插件后再授权。
 
 ```bash
 openclaw plugins install npm:openclaw-psyche-flow --accept-capabilities
 openclaw plugins enable psyche-flow
-openclaw config set plugins.entries.psyche-flow.hooks.allowPromptModification true
-openclaw config set plugins.entries.psyche-flow.hooks.allowConversationAccess true
-# 仅在信任此插件修改模型请求时启用以下权限
-openclaw config set plugins.entries.psyche-flow.hooks.allowModelRequest true
 openclaw config set plugins.entries.psyche-flow.config.whitelist '["main"]' --json
-openclaw plugins inspect psyche-flow --runtime --json   # loaded 表示成功
+openclaw config set plugins.entries.psyche-flow.config.allSessions false
+openclaw config set plugins.entries.psyche-flow.config.trustHostSender false
+openclaw config set plugins.entries.psyche-flow.hooks.allowConversationAccess true
+openclaw config set plugins.entries.psyche-flow.hooks.allowPromptModification true
+openclaw config set plugins.entries.psyche-flow.hooks.allowModelRequest true
+openclaw plugins inspect psyche-flow --runtime --json
 ```
 
-`whitelist` 默认为空。如需严格按智能体名单限制，保持 `allSessions` 关闭并将 `trustHostSender` 设为 `false`。从源码安装请安装**打包产物**（`--link .` 会在 sidecar 启动时失败）：`npm install && npm run build && npm pack`，再执行 `openclaw plugins install npm-pack:./openclaw-psyche-flow-4.2.0.tgz --force --accept-capabilities`。预期：`status=loaded`、在 `typedHooks` 中检查 `before_prompt_build`、`before_model_request` 和 `agent_end`。其他字段均可选——见[详细参考](docs/REFERENCE.zh-CN.md#1-配置)。
+确认 `plugin.status` 为 `loaded`，`typedHooks` 包含 `before_prompt_build`、`before_model_request` 和 `agent_end`。新建会话，发送一条消息，再用 `/psyche` 查看状态。
 
-## 工具与命令
+**长会话建议使用分离模式。** 固定规则进入系统提示，动态快照只在请求发送前加入。未授予 `allowModelRequest` 时，插件将规则与状态一起交给宿主，宿主可能在历史中保留多份状态。切换模式不会清理已有会话。[权限与兼容范围](docs/REFERENCE.zh-CN.md#1-配置)
 
-| 工具 | 用途 |
+## 日常使用
+
+| 命令 | 用途 |
 | --- | --- |
-| `psyche_report` | `kind=appraisal`（事件评价及可选调节策略）、`affect`（最多三个情绪增量）、`stress`（可选，等级 0..1）、`regulation`（重评/抑制）、`relation`（定义/事件/选择/查询/移除）。只上报确实发生的事。 |
-| `psyche_schedule` | `action=query/add/update/remove` — 维护/查询日程，日期例外优先于每周重复项。 |
-| `psyche_event` | `action=query/add/update/remove` — cron 事件，每个匹配分钟最多触发一次。 |
-| `psyche_config` | `action=query/set` — 查看/修改安全配置，`scope=global` 写新智能体默认值。 |
-| `psyche_state_reset` | 重置全部状态或单个子系统（`emotions`、`sleepiness`、`friction`、`schedule`、`events`、`config`、`relations`）。 |
+| `/psyche` · `/psyche verbose` | 查看摘要或完整状态 |
+| `/psyche mood` · `/psyche schedule` | 查看情绪强度、困倦和今日日程 |
+| `/psyche diagnostics` | 检查注入模式、请求快照计数与宿主信号 |
+| `/psyche reset core` | 重置动态核心，保留关系与配置 |
+| `/psyche help` | 查看命令列表 |
 
-| 斜杠命令 | 作用 |
-| --- | --- |
-| `/psyche` · `/psyche verbose` · `/psyche mood` | 简要状态 · 完整详情 · 强度与困倦 |
-| `/psyche reset core`（兼容 `/psyche mood reset`） | 按当前智能体的有效配置重置动态核心 |
-| `/psyche diagnostics` · `/psyche schedule` · `/psyche help` | 只读审计 · 今日日程 · 命令列表 |
+默认日程包含 23:00 至次日 06:00 的睡眠和三餐。即使整夜没有消息，下次交互也会计入经过的睡眠时段。智能体通过 `psyche_schedule` 管理日程，通过 `psyche_event` 管理定时事件，通过 `psyche_config` 查询或修改允许的设置。需要重置某一部分时，使用 `psyche_state_reset` 并明确指定范围。
 
-机制说明——循环、工具职责、看似异常但合法的值、完整人格 id 列表——是插件自带的 skill（`skills/psyche-flow/SKILL.md`），按需读取。诊断与追踪记录均不会注入模型提示词。
+### 记录一次互动
 
-## 认知评价、关系与实验
-
-`psyche_report(kind=appraisal)` 根据目标影响、重要性、确定性、可控性、责任归属和意外程度产生情绪候选；加入 `partnerId` 和 `event`，同一次调用即结合既有关系状态更新亲密度、关系信任与紧张度。**同一件事只报一次**。
+智能体通过 `psyche_report` 上报实际发生的事件。下面的示例把一次分歧和对它的评价放在同一条记录里，情绪与关系一起更新。同一件事只报一次。
 
 ```json
-{"kind":"appraisal","strategy":"distraction","strength":0.7,"goalImpact":-0.6,"relevance":0.7,"certainty":0.45,"control":0.3,"agency":"unknown","partnerId":"P01","event":"conflict"}
+{
+  "kind": "appraisal",
+  "partnerId": "P01",
+  "event": "conflict",
+  "goalImpact": -0.6,
+  "relevance": 0.7,
+  "certainty": 0.45,
+  "control": 0.3,
+  "agency": "unknown"
+}
 ```
 
-目标受阻且结果未定时，人格会微调可控感；`strategy` 仅在事件中确实使用了注意转移或重评时附带。道歉与实际补救（`restitution`）只缓解最近一次损害，持续履约会逐步改变可靠性判断。[查看评价、调节和修复研究](docs/APPRAISAL.zh-CN.md)。
+八种情绪可以同时存在。困倦影响回复节奏，烦躁反映输出负荷。人格影响事件评价和恢复过程，关系则按对象分别维护。详见[认知评价与关系修复](docs/APPRAISAL.zh-CN.md)。
 
-[实验图表](https://aaalittlecloud.github.io/openclaw-psyche-flow/#research)基于 4.2.0 的 640 次 DeepSeek Flash 有效生成：留出项目上重拟合学习率输给常数基线，读数换算在失约时平均高估 18.02 个百分点，因此保留默认关系参数。[研究摘要和复现方法](https://github.com/aaalittlecloud/openclaw-psyche-flow/blob/main/docs/EXPERIMENTS.zh-CN.md)。
+## 数据与回放
 
-## 状态追踪与回放
+插件按智能体保存状态。它统计本轮助手输出的长度、贴纸和媒体数量，用于计算负荷。情绪和压力来自结构化信号，插件不建立对话文本库。
 
-打开[交互演示](https://aaalittlecloud.github.io/openclaw-psyche-flow/)，对照两条 180 天轨迹、在 24 小时演示中比较调节策略，或在浏览器内导入轨迹。源码用户运行 `npm run build:site` 后可离线打开 `dist/site/index.html`。
+追踪默认关闭。管理员启用 `plugins.entries.psyche-flow.config.traceEnabled` 并重新加载后，可用 `/psyche trace` 查看最近的推进，用 `/psyche replay` 重算保留的轨迹。`/psyche trace export` 导出 JSON，`/psyche trace clear` 清空内存记录。
 
-记录默认关闭。在 `openclaw.json` 中将 `plugins.entries.psyche-flow.config.traceEnabled` 设为 `true` 并重新加载后，可使用：
+导出文件包含时间、人格参数和关系变化，请妥善保管。[交互演示](https://aaalittlecloud.github.io/openclaw-psyche-flow/)在浏览器内处理导入文件。[回放与隐私](docs/REFERENCE.zh-CN.md#6-回放)
 
-| 命令 | 作用 |
-| --- | --- |
-| `/psyche trace` · `/psyche replay` | 查看最近 8 次推进 · 确定性重算保留窗口 |
-| `/psyche trace export` · `/psyche trace clear` | 导出校验后的 JSON · 清空当前智能体的内存记录 |
-
-每个智能体最多保留 64 帧，不含对话文本，对象和日程标识使用临时代号。导出文件仍含时间、人格参数与关系变化，请妥善保管。详见[回放语义](docs/REFERENCE.zh-CN.md#6-回放)。
-
-## 注入的提示词
-
-在分离模式下，`before_prompt_build` 只把固定的行为规则、数据边界和读数说明交给宿主缓存。`before_model_request` 在发送前将本轮快照放入匹配的系统字段。两段共用同一个 `lean`、`standard` 或 `max` 字符预算。
-
-未授权时沿用旧模式，每次通过 `appendSystemContext` 返回整块。2026.12.17 可能将后续变化保留为系统提示更新。旧版 2026.11.5 使用 `allowPromptInjection`，不要添加 `allowModelRequest`。具体请求格式和兼容范围见[详细参考](docs/REFERENCE.zh-CN.md#1-配置)。
-
-## 验证
+## 从源码验证
 
 ```bash
-npm run verify                        # 构建 + 全部单元测试
-node scripts/register-smoke.mjs       # 验证注册的钩子与工具
-npm run test:host                     # 本地三轮实测，需 tar，无需模型密钥
+npm ci
+npm run verify
+node scripts/register-smoke.mjs
+npm run test:host
 ```
 
-测试只检查**内部一致性**（转移纯净、取值有界、确定性、清洗器与工具/清单契约），不证明外部有效性。所有系数都是工程标定；文献锚定的是形式与方向，不是 AI 的参数值。请把本插件当作**状态模拟器**，而不是经过验证的人格模型或临床工具。
+`test:host` 使用 `tar`、本地 OpenClaw 和模拟模型端点检查三轮请求，无需 API 密钥。构建后可离线打开 `dist/site/index.html`。安装当前源码时，运行 `npm pack`，将生成的文件名用于 `openclaw plugins install npm-pack:./openclaw-psyche-flow-4.2.0.tgz --force --accept-capabilities`。
 
-| 现象 | 处理 |
-| --- | --- |
-| 没有注入、没有工具 | 把 id 加入 `whitelist` 或设 `allSessions: true` |
-| `Plugin entry is outside its captured source package` | 安装打包产物，不要用 `--link` |
-| 钩子未生效 | 检查三个钩子权限和 `typedHooks`，切换模式后新建会话 |
-| `psyche_config` 拒绝补丁 | 模型补丁使用安全配置键；情绪变化用 `psyche_report(kind=affect)` |
+[640 次模型生成实验](https://github.com/aaalittlecloud/openclaw-psyche-flow/blob/main/docs/EXPERIMENTS.zh-CN.md)中，调整学习率后对留出项目的预测误差高于固定基线。默认关系参数采用工程标定。模拟状态只用于智能体表达，不能用于判断真人心理。
 
 ## 致谢
 
-特别感谢 **GPT-6.3 Astra** 和 **DeepSeek V4 Pro** 在 PsycheFlow 开发过程中提供的帮助。
+感谢 **GPT-6.3 Astra** 和 **DeepSeek V4 Pro** 在开发过程中提供的帮助。
 
----
-
-MIT — 见 [LICENSE](LICENSE)。作者 [aaalittlecloud](https://github.com/aaalittlecloud/openclaw-psyche-flow)。
+[MIT 许可](LICENSE) · [aaalittlecloud](https://github.com/aaalittlecloud/openclaw-psyche-flow)

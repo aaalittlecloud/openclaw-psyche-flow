@@ -1,3 +1,4 @@
+import { FLOW_OPEN_TAG } from './injection.js';
 import { resolveAgentIdStrict, type AgentContextLike } from './whitelist.js';
 
 interface RunContext extends AgentContextLike {
@@ -15,6 +16,9 @@ function runKey(ctx: RunContext): string | undefined {
   return JSON.stringify([agent, ctx.sessionKey ?? '', ctx.sessionId ?? '', ctx.runId]);
 }
 
+const MAX_RUNS = 256;
+const RUN_TTL_MS = 30 * 60_000;
+
 /** Private to one plugin instance. Retries and tool calls share a frozen
  * render. The map is bounded even when agent_end never arrives. */
 export class RunSnapshots {
@@ -24,12 +28,14 @@ export class RunSnapshots {
     const key = runKey(ctx);
     if (!key || !value.snapshot) return false;
     const now = Date.now();
+    // Replacing a run moves it to the end, in expiry order.
     for (const [id, entry] of this.entries) {
-      if (entry.expires <= now) this.entries.delete(id);
+      if (entry.expires > now) break;
+      this.entries.delete(id);
     }
     this.entries.delete(key);
-    if (this.entries.size >= 256) this.entries.delete(this.entries.keys().next().value!);
-    this.entries.set(key, { ...value, expires: now + 30 * 60_000 });
+    if (this.entries.size >= MAX_RUNS) this.entries.delete(this.entries.keys().next().value!);
+    this.entries.set(key, { ...value, expires: now + RUN_TTL_MS });
     return true;
   }
 
@@ -49,42 +55,50 @@ export class RunSnapshots {
   clear(): void { this.entries.clear(); }
 }
 
-/** Copy only the system field that contains our rules. Never edit history,
- * tool definitions, or matching text in user/assistant content. */
-export function attachSnapshot(payload: unknown, state: Snapshot): Row | undefined {
-  if (!record(payload)) return;
-  const { rules, snapshot } = state;
-  if (!rules || !snapshot) return;
-  const insert = (s: string) => s.includes(rules) && !s.includes('<psyche-flow>')
-    ? s.replace(rules, () => rules + '\n\n' + snapshot) : s;
+type Field = { text: string; replace: (text: string) => Row };
+type Update = { status: 'attached'; payload: Row } | { status: 'present' | 'unmatched' };
+export type SnapshotStatus = Update['status'];
 
-  function textField(value: unknown): unknown {
-    if (typeof value === 'string') return insert(value);
-    if (!Array.isArray(value)) return value;
+/** Defer copying until we know which system field to update. */
+function* textFields(value: unknown, replace: (next: string | unknown[]) => Row): Generator<Field> {
+  if (typeof value === 'string') {
+    yield { text: value, replace };
+  } else if (Array.isArray(value)) {
     for (const [i, part] of value.entries()) {
-      if (!record(part) || typeof part.text !== 'string' || !part.text.includes(rules)) continue;
-      const text = insert(part.text);
-      return text === part.text ? value : value.with(i, { ...part, text });
+      if (!record(part) || typeof part.text !== 'string') continue;
+      if (part.type !== undefined && part.type !== 'text' && part.type !== 'input_text') continue;
+      yield { text: part.text, replace: text => replace(value.with(i, { ...part, text })) };
     }
-    return value;
   }
+}
 
-  for (const field of ['instructions', 'system'] as const) {
-    const next = textField(payload[field]);
-    if (next !== payload[field]) return { ...payload, [field]: next };
+function* systemFields(payload: Row): Generator<Field> {
+  for (const field of ['instructions', 'system']) {
+    yield* textFields(payload[field], next => ({ ...payload, [field]: next }));
   }
-  for (const field of ['messages', 'input'] as const) {
+  for (const field of ['messages', 'input']) {
     const rows = payload[field];
     if (!Array.isArray(rows)) continue;
     for (const [i, row] of rows.entries()) {
       if (!record(row) || (row.role !== 'system' && row.role !== 'developer')) continue;
-      const content = textField(row.content);
-      if (content !== row.content) return { ...payload, [field]: rows.with(i, { ...row, content }) };
+      yield* textFields(row.content, content => ({ ...payload, [field]: rows.with(i, { ...row, content }) }));
     }
   }
   const instruction = payload.systemInstruction;
   if (record(instruction)) {
-    const parts = textField(instruction.parts);
-    if (parts !== instruction.parts) return { ...payload, systemInstruction: { ...instruction, parts } };
+    yield* textFields(instruction.parts, parts => ({ ...payload, systemInstruction: { ...instruction, parts } }));
   }
+}
+
+/** On retries, the snapshot and its rules can be in different system fields. */
+export function attachSnapshot(payload: unknown, { rules, snapshot }: Snapshot): Update {
+  if (!record(payload) || !rules || !snapshot) return { status: 'unmatched' };
+  let target: Field | undefined;
+  for (const field of systemFields(payload)) {
+    if (field.text.includes(FLOW_OPEN_TAG)) return { status: 'present' };
+    if (!target && field.text.includes(rules)) target = field;
+  }
+  if (!target) return { status: 'unmatched' };
+  const text = target.text.replace(rules, () => rules + '\n\n' + snapshot);
+  return { status: 'attached', payload: target.replace(text) };
 }

@@ -5,9 +5,10 @@ import { resolveConfig } from '../src/config.ts';
 import { defaultAgentState } from '../src/state.ts';
 import { coreConfigFor, EMOTION_IDS } from '../src/core/index.ts';
 
-const cfg = resolveConfig({ timezone: 'UTC', randomEventsEnabled: false });
-// Anchor the fixtures in the present: initialState() stamps its clocks with Date.now().
-const t0 = Date.now();
+// The no-activity and awake projection cases must hold even during default sleep.
+const cfg = resolveConfig({ timezone: 'UTC', randomEventsEnabled: false, scheduleItems: [] });
+const t0 = Date.UTC(2026, 11, 23, 0, 30);
+test.beforeEach(t => { t.mock.method(Date, 'now', () => t0); });
 
 test('turnContext resolves per-agent config and schedule context in one place', () => {
   const state = defaultAgentState('a', cfg);

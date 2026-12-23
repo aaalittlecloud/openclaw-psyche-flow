@@ -4,7 +4,7 @@ import { AgentStateStore } from "./src/state-store.js";
 import {
   TemplateStore, ScheduleStore, templateFromConfig, scheduleFromConfig, mergeTemplateConfig,
 } from "./src/config-store.js";
-import { authorizeInjection, authorizeTool, type AgentContextLike } from "./src/whitelist.js";
+import { authorizeInjection, authorizeTool, resolveAgentIdStrict, type AgentContextLike } from "./src/whitelist.js";
 import { applyTurn, type TurnResult } from "./src/turn.js";
 import { TraceStore } from "./src/trace-store.js";
 import { extractTurnOutputs } from "./src/adapters/outputs.js";
@@ -76,7 +76,7 @@ export default definePluginEntry({
       // keeping this out of persisted state avoids a second idempotency ledger.
       const pendingSignals = new Map<string, HostSignalFact[]>();
       const seenSignals = new Map<string, Record<string, number>>();
-      const diagnostics = createDiagnostics();
+      const diagnostics = createDiagnostics(requestMode ? 'split' : 'combined');
       const traces = config.traceEnabled ? new TraceStore(log.warn) : undefined;
       const enqueueSignal = (agentId: string, fact: HostSignalFact): void => {
         const queue = pendingSignals.get(agentId) ?? [];
@@ -136,9 +136,10 @@ export default definePluginEntry({
           if (ctx.inputProvenance && ctx.inputProvenance.kind !== 'external_user') return;
           const current = snapshots.get(ctx);
           if (!current) return;
-          const payload = attachSnapshot(event.payload, current);
-          if (payload) return { payload };
-          log.debug('request unchanged: no matching system rules or snapshot already present');
+          const result = attachSnapshot(event.payload, current);
+          const agent = resolveAgentIdStrict(ctx);
+          if (agent) diagnostics.noteRequest(agent, result.status);
+          if (result.status === 'attached') return { payload: result.payload };
         });
       }
 

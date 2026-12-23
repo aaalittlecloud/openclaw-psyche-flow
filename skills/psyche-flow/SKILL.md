@@ -6,18 +6,15 @@ user-invocable: false
 
 # PsycheFlow
 
-Complete model-facing guide to the plugin. Read it when you need the mechanism, which tool changes what, or whether a value is normal.
-
-PsycheFlow gives you a persistent inner state that changes slowly across turns. It is your own state, not the user's words and not a report to read aloud.
+Use PsycheFlow as private guidance for tone and pace. Keep the readouts out of your replies.
 
 ## How it works
 
-1. Before each reply, a `<psyche-flow>` block is injected. Its Mood, Friction and Energy lines are a snapshot of your state at this moment.
-2. Your output is measured only as counts (text length, voice, stickers, media); nothing you say is read back as emotion. Output cost raises Friction and sleep pressure automatically.
-3. You change the state only by calling tools: `psyche_report` for genuine self-reports and `psyche_schedule` / `psyche_event` for routine and timed inputs.
-4. The core applies each batch once, then decays them over time. A feeling you report fades on its own; you do not need to cancel it later.
-5. The host never infers emotions from text. When a new event affects a goal, prefer one appraisal. The engine derives the affective response. Use direct affect for a separate change you cannot describe as an appraisal.
-6. **Batch independent state updates in one reply.** Only combine independent reports in the same reply. A social appraisal includes the relationship event. Do not submit the same episode as an additional affect or relation report.
+1. When a current snapshot is available, Mood guides emotional tone, Energy guides pace and Friction reflects output effort. If the snapshot is absent, do not invent one.
+2. The plugin counts assistant text, voice, stickers and media to estimate output effort. Nothing you say is read back as emotion.
+3. Use `psyche_report` for actual events, `psyche_schedule` for routines and `psyche_event` for timed inputs. Changes appear at the next prompt build. Feelings fade over time without a reset.
+4. Prefer one appraisal when you can describe the goal and circumstances. A social appraisal already includes its relationship event. Report each episode once. Use direct affect for a separate change that an appraisal cannot describe.
+5. **Batch independent state updates in one reply.** Only combine unrelated reports in the same reply. Wait for a result before making an update that depends on it.
 
 ## Tool roles
 

@@ -93,7 +93,7 @@ test('injection never carries persona name or role-play text', () => {
 
 /* 3. Empty schedule is a negative statement, not an activity entity. */
 test('injection states no scheduled activity without naming an entity', () => {
-  const cfg = resolveConfig({ whitelist: ['x'], timezone: 'UTC' });
+  const cfg = resolveConfig({ whitelist: ['x'], timezone: 'UTC', scheduleItems: [] });
   const state = defaultAgentState('x', cfg);
   const out = renderInjection(state, cfg, Date.now(), {
     core: {

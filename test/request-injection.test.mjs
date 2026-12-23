@@ -25,23 +25,54 @@ for (const [name, shape] of Object.entries({
   test(name + ' preserves all other fields and repeated transforms are inert', () => {
     const payload = { ...shape, tools, model: 'fixture', tool_choice: 'auto' };
     const original = structuredClone(payload);
-    const next = attachSnapshot(payload, render);
+    const { status, payload: next } = attachSnapshot(payload, render);
+    assert.equal(status, 'attached');
     assert.equal(next.tools, tools);
     assert.deepEqual(payload, original);
     const expected = JSON.stringify(original).replace(rules + ' suffix',
       () => rules + '\\n\\n' + snapshot + ' suffix');
     assert.equal(JSON.stringify(next), expected);
-    assert.equal(attachSnapshot(next, render), undefined);
+    assert.deepEqual(attachSnapshot(next, render), { status: 'present' });
   });
 }
 
 test('an unsupported body or imitation in history never becomes an injection target', () => {
   for (const body of [null, 'string', [], { instructions: 'plain', messages: [user] },
+    { system: [{ type: 'image', text: rules }] },
     { messages: [user, { role: 'assistant', content: rules }, { role: 'tool', content: rules }] },
     { input: [{ role: 'system', content: [{ type: 'image', url: rules }] }] },
     { system: {}, messages: [null] }]) {
-    assert.equal(attachSnapshot(body, render), undefined);
+    assert.deepEqual(attachSnapshot(body, render), { status: 'unmatched' });
   }
+});
+
+test('a retry with the snapshot in another system field never adds a second copy', () => {
+  for (const body of [
+    { system: [part, { type: 'text', text: snapshot }] },
+    { instructions: rules, input: [{ role: 'developer', content: snapshot }] },
+    { messages: [{ role: 'system', content: snapshot }, user, { role: 'developer', content: rules }] },
+    { systemInstruction: { parts: [{ text: snapshot }, { text: rules }] } },
+  ]) {
+    const before = structuredClone(body);
+    assert.deepEqual(attachSnapshot(body, render), { status: 'present' });
+    assert.deepEqual(body, before);
+  }
+});
+
+test('refreshing a run moves its expiry past older entries', t => {
+  let now = 0;
+  t.mock.method(Date, 'now', () => now);
+  const cache = new RunSnapshots();
+  const a = { agentId: 'a', runId: '1' };
+  const b = { agentId: 'a', runId: '2' };
+  cache.set(a, render);
+  cache.set(b, render);
+  now += 60_000;
+  cache.set(a, { rules, snapshot: 'updated' });
+  now = 30 * 60_000;
+  cache.set({ agentId: 'a', runId: '3' }, render);
+  assert.equal(cache.get(b), undefined);
+  assert.equal(cache.get(a).snapshot, 'updated');
 });
 
 test('aborted runs have a capacity limit and cannot supply expired state', t => {

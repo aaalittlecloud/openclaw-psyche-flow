@@ -1,6 +1,8 @@
 # Appraisal, emotion regulation and relationship repair
 
-## Start with a comparison
+[中文](APPRAISAL.zh-CN.md) · [Input contract](#input-contract) · [Research](#research-anchors-and-engineering-choices) · [Reproduction](#reproduction)
+
+## Trust after a broken commitment
 
 The same person breaks a commitment and later apologizes. Over the next five contacts, one trajectory records five kept commitments while the other has only routine contact. Contact times, personality, sleep, all other events and the appraisal of the final disagreement are identical. Open the [interactive charts](https://aaalittlecloud.github.io/openclaw-psyche-flow/en.html) and switch between the two 180-day scenarios to keep the current frame.
 
@@ -16,7 +18,7 @@ The same person breaks a commitment and later apologizes. Over the next five con
 
 These are deterministic computations under a balanced personality. On day 180, the disagreement triggers threat gains of about 1.200 and 1.244, and final fear intensities of **0.1914 and 0.1935**. The long-term trust gap is large while the single-episode affect difference is tiny. Whether blind raters could tell the two generated dialogues apart still requires a behavioral experiment. The strain reduction on day 33 includes both time decay and the apology; do not attribute the entire three-day change to the apology.
 
-## Three more comparisons
+## Regulation, personality and repair
 
 1. Open the 24-hour demo and select the 14:00 frame for a balanced personality. Set regulation strength to 1 and switch between no regulation, cognitive reappraisal and attentional distraction on the same starting point. Anger candidates are 0.302, 0.215 and 0.198; after the core, final anger intensities are 0.186, 0.164 and 0.159. Changing strategy does not rewrite other frames.
 2. Switch to the last frame of the 180-day demo. Reported control is 0.30 and certainty is 0.45. Switching personality gives effective perceived control of 0.256, 0.300 and 0.353 for reactive, balanced and resilient. On the day-30 breach, certainty is 1 and this adjustment disappears. Each personality still has distinct core baselines and sensitivities.

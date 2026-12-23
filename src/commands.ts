@@ -192,8 +192,12 @@ function renderDiagnostics(agentId: string, config: ResolvedConfig, diagnostics?
     `  stress: doses ${st.doses} · total level ${st.totalLevel.toFixed(3)}`,
     '  recent stress (newest first):',
     ...(recentStress.length > 0 ? recentStress : ['  none']),
-    `  last injection: ${iso(d.lastInjectionAt)}`,
-    '  recent injections (newest first):',
+    `  injection path: ${diagnostics.injectionPath}`,
+    ...(diagnostics.injectionPath === 'split' ? [
+      `  request snapshots: attached ${d.requests.attached} · already present ${d.requests.present} · unmatched ${d.requests.unmatched}`,
+    ] : []),
+    `  last prompt build: ${iso(d.lastInjectionAt)}`,
+    '  recent prompt builds (newest first):',
     ...(recent.length > 0 ? recent : ['  none']),
     '  This view is read-only and is never injected into the model prompt.',
   ].join('\n');

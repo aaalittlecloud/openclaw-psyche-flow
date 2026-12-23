@@ -197,6 +197,20 @@ const turnRequest = (rules) => ({
   payload: { messages: [{ role: 'system', content: 'HOST\n' + rules }, { role: 'user', content: 'hi' }] },
 });
 
+test('diagnostics distinguish a built prompt from an attached, existing or unmatched snapshot', async t => {
+  const { hooks, diagnostics } = fixture(t, {}, undefined, grant);
+  const { appendSystemContext: rules } = await hooks.before_prompt_build({}, current);
+  assert.match(await diagnostics(), /injection path: split\n  request snapshots: attached 0/);
+  const request = turnRequest(rules);
+  const { payload } = await hooks.before_model_request(request, current);
+  await hooks.before_model_request({ ...request, payload }, current);
+  await hooks.before_model_request(turnRequest('missing rules'), current);
+  await hooks.before_model_request(request, { ...current, runId: 'never admitted' });
+  const result = await diagnostics();
+  assert.match(result, /attached 1 · already present 1 · unmatched 1/);
+  assert.doesNotMatch(result, /missing rules|run1|<psyche-flow/);
+});
+
 test('only an explicit admin grant enables model requests', (t) => {
   const { hooks } = fixture(t, { allowModelRequest: true });
   assert.equal(hooks.before_model_request, undefined);
