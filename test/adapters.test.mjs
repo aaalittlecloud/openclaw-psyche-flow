@@ -8,13 +8,27 @@ test('textOf handles strings, arrays and nested content', () => {
   assert.equal(textOf({ nope: 1 }), '');
 });
 
-test('countStickers recognizes tool_use / toolCall with sticker in the name', () => {
+test('countStickers recognizes sends and ignores search, upload and metadata', () => {
   const content = [
     { type: 'tool_use', name: 'sticker' },
     { type: 'toolCall', name: 'sticker-send' },
     { type: 'tool_use', name: 'search' },
+    { type: 'toolCall', name: 'sticker_search' },
+    { type: 'tool_use', name: 'upload_sticker' },
+    { type: 'tool_call', name: 'getStickerSet' },
   ];
   assert.equal(countStickers(content), 2);
+});
+
+test('only visible content contributes to text cost, including text alongside stickers', () => {
+  const m = { role: 'assistant', content: [
+    { type: 'reasoning', text: 'internal' }, { type: 'thinking', content: ['hidden'] },
+    { type: 'tool_call', name: 'sendSticker', text: 'metadata' },
+    { type: 'text', text: '嗨🌿' },
+  ] };
+  for (const adapter of [genericAdapter, openClawAdapter]) {
+    assert.deepEqual(adapter.extract(m), { textLength: 2, stickerCount: 1, voiceChars: 0, mediaCount: 0 });
+  }
 });
 
 test('generic adapter bills typed text once', () => {

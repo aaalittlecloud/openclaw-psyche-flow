@@ -28,6 +28,7 @@ export function textOf(content: unknown): string {
   if (Array.isArray(content)) return content.map(textOf).join('');
   if (content && typeof content === 'object') {
     const o = content as Record<string, unknown>;
+    if (typeof o.type === 'string' && /^(?:reasoning|reasoning_content|thinking|redacted_thinking|analysis|tool_use|toolCall|tool_call|tool_result)$/i.test(o.type)) return '';
     if (typeof o.text === 'string') return o.text;
     if (Array.isArray(o.content)) return textOf(o.content);
   }
@@ -44,7 +45,7 @@ export function countStickers(content: unknown): number {
     const type = typeof p.type === 'string' ? p.type : '';
     if (type !== 'tool_use' && type !== 'toolCall' && type !== 'tool_call') continue;
     const name = typeof p.name === 'string' ? p.name : '';
-    if (/sticker/i.test(name)) n += 1;
+    if (/^(?:sticker|sticker[._-]?send|send[._-]?sticker)$/i.test(name)) n += 1;
   }
   return n;
 }
@@ -97,7 +98,7 @@ export const genericAdapter: OutputAdapter = {
   extract(m) {
     const out = zero();
     out.stickerCount = countStickers(m.content);
-    if (out.stickerCount === 0) out.textLength = [...textOf(m.content)].length;
+    out.textLength = [...textOf(m.content)].length;
     return out;
   },
 };

@@ -4,9 +4,9 @@
  * CoreOutput, never re-derived from logits.
  */
 import { authorizeTool, type AgentContextLike } from './whitelist.js';
-import { INJECTION_LIMITS, type ResolvedConfig } from './config.js';
+import { INJECTION_LIMITS, resolveForAgent, type ResolvedConfig } from './config.js';
 import { resetCore } from './state.js';
-import { applyTurn, turnContext } from './turn.js';
+import { applyTurn } from './turn.js';
 import { EMOTION_IDS as EMOTION_ID_ARRAY } from './core/index.js';
 import { formatItem, formatScheduleText, upcoming, type CurrentActivity } from './schedule.js';
 import { energyLine, moodPhrase } from './injection.js';
@@ -289,7 +289,7 @@ export function createPsycheCommand(deps: CommandDeps) {
       if (sub === 'schedule') {
         return { text: formatScheduleText(
           [...cfg.scheduleItems, ...state.scheduleItems], 'today', now,
-          turnContext(state, cfg, now).cfg.timezone,
+          resolveForAgent(cfg, state.overrides).timezone,
         ) };
       }
       if (sub === 'verbose') return { text: renderVerbose(state, cfg, now) };

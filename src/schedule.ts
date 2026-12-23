@@ -121,6 +121,10 @@ function isValidTimezone(tz: unknown): boolean {
  * Sanitize an array of entries: fully validate each one and drop invalid ones; total ≤200.
  */
 export function sanitizeScheduleItems(raw: unknown): ScheduleItem[] {
+  return validatedItems(raw, 200);
+}
+
+function validatedItems(raw: unknown, limit: number): ScheduleItem[] {
   if (!Array.isArray(raw)) return [];
   const out: ScheduleItem[] = [];
   for (const entry of raw) {
@@ -139,7 +143,7 @@ export function sanitizeScheduleItems(raw: unknown): ScheduleItem[] {
     const v = validateEntry(candidate, false);
     if (v.ok) {
       out.push(v.entry);
-      if (out.length >= 200) break;
+      if (out.length >= limit) break;
     }
   }
   return out;
@@ -471,7 +475,7 @@ export interface UpcomingEntry {
  * Upcoming schedule: today's remainder (including in-progress) + future, sorted by start time, taking the
  * first `count` entries. Returns {label: today|tomorrow|day-after|weekday|dateISO, item}[].
  */
-export function upcoming(items: unknown, now: unknown, timezone: unknown, count = 5): UpcomingEntry[] {
+export function upcoming(items: unknown, now: unknown, timezone: unknown, count = 5, includeActive = true): UpcomingEntry[] {
   const t = timeInZone(now, timezone);
   const cap = Number.isInteger(count) ? Math.max(0, count) : 5;
   const list = Array.isArray(items) ? (items as ScheduleItem[]) : [];
@@ -479,7 +483,9 @@ export function upcoming(items: unknown, now: unknown, timezone: unknown, count 
   const occs: Array<Occurrence & { item: ScheduleItem }> = [];
   for (const item of list) {
     if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
-    for (const occ of occurrencesFor(item, t, nowCal)) occs.push({ ...occ, item });
+    for (const occ of occurrencesFor(item, t, nowCal)) {
+      if (includeActive || occ.startMs > nowCal) occs.push({ ...occ, item });
+    }
   }
   occs.sort((a, b) => a.startMs - b.startMs || a.offset - b.offset);
   return occs.slice(0, cap).map((occ) => ({ label: labelForOffset(occ.offset, t), item: occ.item }));
@@ -508,7 +514,8 @@ export function formatItem(item: unknown, showId = false): string {
  */
 export function formatScheduleText(items: unknown, range: unknown, now: unknown, timezone: unknown, showId = false): string {
   const t = timeInZone(now, timezone);
-  const list = sanitizeScheduleItems(items);
+  // Queries can combine the global and agent stores, each capped at 200.
+  const list = validatedItems(items, 400);
   const rng = ['today', 'tomorrow', 'week', 'all'].includes(String(range)) ? String(range) : 'week';
   const current = currentActivity(list, now, timezone);
   const nowCal = utcOfDateISO(t.dateISO) + (t.hours * 60 + t.minutes) * 60e3;

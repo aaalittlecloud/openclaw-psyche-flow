@@ -7,6 +7,15 @@ import {
 
 const base = { title: 'Work', start: '09:00', end: '17:00', weekday: 1, kind: 'work' };
 
+test('a full global schedule cannot hide an agent exception or repeat it as Next', () => {
+  const now = Date.UTC(2026, 11, 21, 10);
+  const items = Array.from({ length: 200 }, (_, i) => ({ ...base, id: 'g'+i, weekday: 2 }));
+  items.push({ ...base, id: 'a', title: 'Exception', date: '2026-12-21', weekday: undefined });
+  items.push({ ...base, id: 'next', title: 'Later', start: '18:00', end: '19:00' });
+  assert.match(formatScheduleText(items, 'today', now, 'UTC'), /Exception/);
+  assert.equal(upcoming(items, now, 'UTC', 1, false)[0].item.title, 'Later');
+});
+
 test('validateEntry: add requires title/start/end/kind + weekday or date', () => {
   assert.equal(validateEntry(base, false).ok, true);
   assert.equal(validateEntry({ ...base, weekday: undefined, date: undefined }, false).ok, false);

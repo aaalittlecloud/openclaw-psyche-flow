@@ -11,7 +11,7 @@ import {
 } from '../src/bridge/index.ts';
 import { resolveConfig, resolveForAgent } from '../src/config.ts';
 import { templateFromConfig } from '../src/config-store.ts';
-import { stepContext } from '../src/step-context.ts';
+import { turnContext } from '../src/turn.ts';
 import { defaultAgentState, resetCore } from '../src/state.ts';
 import { messagesFor } from '../dashboard/i18n.mjs';
 import { verifyTrace, TRACE_FORMAT } from '../src/trace.ts';
@@ -50,7 +50,8 @@ test('real schedule supplies the cue strength, and old recorded plans still impl
     id: 'morning', title: 'Light', date: '2026-05-14', start: '08:00', end: '09:00', kind: 'light',
   };
   const cfg = resolveConfig({ timezone: 'UTC' });
-  const ctx = (intensity) => stepContext(cfg, now, [{ ...item, intensity }]);
+  const agent = defaultAgentState('main', cfg);
+  const ctx = (intensity) => turnContext({ ...agent, scheduleItems: [{ ...item, intensity }] }, cfg, now);
   assert.equal(ctx(0).cueOnset, false);
   const { plan, cueOnset, cueKey } = ctx(0.25);
   assert.equal(cueOnset, true);

@@ -4,18 +4,24 @@
  * Persistence stays with the caller: `set()` or durable `commit()`.
  */
 import { resolveForAgent, type ResolvedConfig } from './config.js';
-import { stepContext, type ScheduleContext } from './step-context.js';
+import { activityPlan, isCueOnset, type ActivityPlan } from './bridge/activity.js';
 import { scheduleIntervals } from './schedule-intervals.js';
 import {
   advance, emptyBridgeRuntime,
   type PsycheInput, type BridgeOutput, type AdvanceInput, type AdvanceResult,
 } from './bridge/index.js';
 import { rollEvents, expireEffects, type RollResult } from './events.js';
-import type { CurrentActivity } from './schedule.js';
-import type { AgentState } from './types.js';
+import { currentActivity, localHourInZone, type CurrentActivity } from './schedule.js';
+import type { AgentState, ScheduleItem } from './types.js';
 
 /** Everything the host needs to know about this turn's schedule and identity. */
-export interface TurnContext extends ScheduleContext {
+export interface TurnContext {
+  schedule: ScheduleItem[];
+  localHour: number;
+  activity: CurrentActivity;
+  plan: ActivityPlan | null;
+  cueOnset: boolean;
+  cueKey: string | null;
   /** Effective config after per-agent overrides. */
   cfg: ResolvedConfig;
 }
@@ -23,7 +29,13 @@ export interface TurnContext extends ScheduleContext {
 /** Resolve effective config and schedule context once, for every entry point. */
 export function turnContext(state: AgentState, config: ResolvedConfig, now: number): TurnContext {
   const cfg = resolveForAgent(config, state.overrides);
-  return { cfg, ...stepContext(cfg, now, state.scheduleItems) };
+  const schedule = [...cfg.scheduleItems, ...state.scheduleItems];
+  const activity = currentActivity(schedule, now, cfg.timezone);
+  const localHour = localHourInZone(now, cfg.timezone);
+  const item = activity.kind === 'item' ? activity.item : null;
+  const plan = item && activityPlan(item.kind, item.intensity);
+  const cueOnset = !!(item && plan?.zeitgeber && plan.cueIntensity !== 0 && isCueOnset(item.start, localHour));
+  return { cfg, schedule, localHour, activity, plan, cueOnset, cueKey: item?.id || null };
 }
 
 export interface ApplyTurnOptions {
@@ -83,7 +95,7 @@ export function applyTurn(
     : undefined;
   const allInputs: PsycheInput[] = roll ? [...inputs, ...firedInputs(roll, now)] : inputs;
 
-  const spans = scheduleIntervals([...ctx.cfg.scheduleItems, ...state.scheduleItems], ctx.cfg.timezone,
+  const spans = scheduleIntervals(ctx.schedule, ctx.cfg.timezone,
     Math.min(state.core.sleepAt, state.core.driftAt), now);
   const input: AdvanceInput = {
     ...(spans.length ? { intervals: spans } : {}),

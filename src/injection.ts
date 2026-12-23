@@ -182,7 +182,8 @@ function regulatedBehavior(config: ResolvedConfig, regulation: BridgeOutput['reg
 type RenderArgs = [state: AgentState, config: ResolvedConfig, now: number, output: BridgeOutput];
 
 function injectionParts([state, config, now, output]: RenderArgs, separateRules: boolean): Parts {
-  const items = sanitizeScheduleItems([...config.scheduleItems, ...state.scheduleItems]);
+  // Each store has its own capacity. A full global list must not hide agent exceptions.
+  const items = [...sanitizeScheduleItems(config.scheduleItems), ...sanitizeScheduleItems(state.scheduleItems)];
   const zone = config.timezone;
   const to = Number.isFinite(now) ? now : Date.now();
   const t = timeInZone(to, zone);
@@ -194,7 +195,7 @@ function injectionParts([state, config, now, output]: RenderArgs, separateRules:
 
   const effects = activeEvents(state, to);
   const eventsText = effects.length > 0 ? `${LABELS.events} ${effects.map((e) => e.text).join('; ')}` : '';
-  const upToday = upcoming(items, to, zone, 5).filter((u) => u.label === 'Today');
+  const upToday = upcoming(items, to, zone, 5, false).filter((u) => u.label === 'Today');
   // When there is no schedule at all, the Activity line already says so. A
   // second "nothing scheduled" line reads like a second, broken schedule system.
   const scheduleText = upToday.length > 0
