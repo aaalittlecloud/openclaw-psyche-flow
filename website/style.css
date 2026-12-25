@@ -91,9 +91,9 @@ h2{font-size:clamp(34px,3.5vw,52px);line-height:1.2;letter-spacing:-.036em;margi
 .persona-table-wrap{max-height:none;overflow-x:auto;overflow-y:visible;overscroll-behavior:visible;scrollbar-gutter:auto}
 .persona-table{min-width:760px;border-collapse:separate;border-spacing:9px;font-size:14px;table-layout:fixed}
 .persona-table td{width:20%;padding:14px 15px;color:var(--ink);font-weight:650;text-align:left;white-space:normal;line-height:1.35;border:1px solid var(--edge);border-radius:14px;background:#ffffff30;transition:background .2s,border-color .2s,transform .2s}
-.persona-table tbody tr:hover td{background:var(--control)}
+.persona-table td:hover{background:var(--control);border-color:var(--accent);transform:translateY(-2px)}
 [data-theme=dark] .persona-table td{background:#ffffff12}
-[data-theme=dark] .persona-table tbody tr:hover td{background:var(--control)}
+[data-theme=dark] .persona-table td:hover{background:var(--control)}
 
 .terminal{margin:28px auto 0;position:relative;gap:12px;justify-content:space-between;text-align:left;border-radius:20px;padding:14px 16px 14px 25px;max-width:100%;width:fit-content}
 code{font:15px/1.6 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
