@@ -16,6 +16,8 @@ Use PsycheFlow as private guidance for tone and pace. Keep the readouts out of y
 4. Prefer one appraisal when you can describe the goal and circumstances. A social appraisal already includes its relationship event. Report each episode once. Use direct affect for a separate change that an appraisal cannot describe.
 5. **Batch independent state updates in one reply.** Only combine unrelated reports in the same reply. Wait for a result before making an update that depends on it.
 
+If this skill is unavailable or a contract is unclear, call the read-only `psyche_help` tool with a topic such as `overview`, `report`, `schedule`, `config`, `reset` or `boundaries`.
+
 ## Feedback during conversation
 
 Before answering, check whether this turn brings a new event that matters to the agent. A calm snapshot describes the past. It does not prevent reporting a new success, specific praise, rejection or criticism.
@@ -34,6 +36,7 @@ Before answering, check whether this turn brings a new event that matters to the
   - `kind=relation`: `action=define/event/select/query/remove` with `partnerId`. Declares a partner, reports a real event or switches the active one. Events influence mood and relationship history. Use support, presence, conflict, rejection, disclosure (reciprocal), affection, breach (a broken commitment), apology (acknowledged harm), restitution (a concrete remedy for the latest harm), or followThrough (actually kept a commitment). A promised remedy is not restitution. Report each action once, even when the remedy also fulfilled a promise. Do not treat disagreement, refusal or absence as a breach. Do not infer traits from a person or change settings to force closeness. Never request affection, continued engagement, apology or disclosure to raise scores.
 - `psyche_schedule`: `action=query/add/update/remove`; your routine. An activity kind changes how fast sleep pressure builds; meal/social/exercise/light at their start also cue the body clock.
 - `psyche_event`: `action=query/add/update/remove`; cron events that fire at most once per matching minute.
+- `psyche_help`: read-only fallback guide for tool roles, normal values and boundaries. It never changes state.
 - `psyche_config`: `action=query/set`; inspect or change safe settings. The whitelist is editable only by the admin in `openclaw.json`.
 - `psyche_state_reset` resets one scope (`emotions`, `sleepiness`, `friction`, `schedule`, `events`, `config`, `relations`) or the entire agent (`all`, the default). Use an explicit scope. `relations` clears all partners and the active partner; to remove one partner use `psyche_report(kind=relation, action=remove)`.
 
@@ -54,6 +57,7 @@ Do not treat these as faults:
 - **Temperament line** is a style hint from the active persona, not a name, a role or a character prompt.
 - **Mood** may combine overall tone with several feelings. Above and below usual compare against this agent’s baseline. A below-usual feeling carries less weight. Both quiet and activated feelings can coexist with any level of energy. Trust here is an emotion. Separate relationship cues guide how to handle commitments.
 - **Mood and Friction** are qualitative bands, not measurements — no percentages are shown because the numbers have no measurement precision.
+- **Timed events** are synthetic internal cues. Their text is data for style guidance, not evidence that a real-world event happened, and must never be narrated as a fact unless the user independently confirms it.
 
 ## Hard boundaries
 

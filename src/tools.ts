@@ -21,7 +21,7 @@ import {
 import type { AppraisalRegulation, PsycheInput } from './bridge/index.js';
 import { applyTurn, type TurnResult } from './turn.js';
 import { ACTIVITY_KINDS } from './bridge/activity.js';
-import { TOOL_DESCRIPTIONS } from './messages.js';
+import { PSYCHE_GUIDE, TOOL_DESCRIPTIONS } from './messages.js';
 import type { Diagnostics } from './diagnostics.js';
 import type { TraceStore } from './trace-store.js';
 import type { AgentState } from './types.js';
@@ -35,6 +35,7 @@ export const TOOL_NAMES = {
   config: 'psyche_config',
   reset: 'psyche_state_reset',
   report: 'psyche_report',
+  help: 'psyche_help',
 } as const;
 const NOT_WHITELISTED =
   'You are not on the psyche-flow whitelist. Ask the admin to add you to the whitelist in openclaw.json, or remove the psyche-flow tools from your tool allowlist.';
@@ -126,6 +127,28 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
     EMOTION_IDS.map((id) => [id, { type: 'number', minimum: -1, maximum: 1 }]),
   );
 
+  const help: AnyTool = {
+    name: TOOL_NAMES.help,
+    description: TOOL_DESCRIPTIONS.help,
+    parameters: {
+      type: 'object',
+      properties: {
+        topic: { type: 'string', enum: ['overview', 'report', 'schedule', 'config', 'reset', 'boundaries', 'all'] },
+      },
+      additionalProperties: false,
+    },
+    async execute(_id, params) {
+      const agentId = authorizedAgentId();
+      if (!agentId) return fail(NOT_WHITELISTED);
+      const topic = typeof params.topic === 'string' ? params.topic : 'overview';
+      if (topic === 'all') {
+        return ok(Object.entries(PSYCHE_GUIDE).map(([key, text]) => `[${key}]\n${text}`).join('\n\n'));
+      }
+      if (!Object.hasOwn(PSYCHE_GUIDE, topic)) return fail('topic must be overview, report, schedule, config, reset, boundaries or all.');
+      return ok(PSYCHE_GUIDE[topic as keyof typeof PSYCHE_GUIDE]);
+    },
+  };
+
   /* ---------------------------- psyche_schedule */
   const scheduleSet: AnyTool = {
     name: TOOL_NAMES.schedule,
@@ -134,7 +157,7 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
       type: 'object',
       properties: {
         action: { type: 'string', enum: ['query', 'add', 'update', 'remove'] },
-        scope: { type: 'string', enum: ['agent', 'global'] },
+        scope: { type: 'string', enum: ['agent', 'global', 'merged'] },
         range: { type: 'string', enum: ['today', 'tomorrow', 'week', 'all'] },
         entries: {
           type: 'array',
@@ -347,9 +370,7 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
         `Injection mode: ${cfg.injectionMode} (${INJECTION_LIMITS[cfg.injectionMode]} chars)`,
       ];
       const g = getConfig();
-      const wl = g.allSessions ? 'all agents' : g.whitelist.length > 0 ? g.whitelist.join(', ') : 'none';
-      lines.push(`Plugin whitelist: ${wl} (explicit agent ids; editable only in openclaw.json)`);
-      lines.push(`Admission: allSessions=${g.allSessions ? 'on' : 'off'}, trustHostSender=${g.trustHostSender ? 'on' : 'off'}. With trustHostSender on, host-allowlisted senders are admitted automatically and do NOT appear in this list — absent here is expected, not a failure.`);
+      lines.push(`Plugin admission: current agent is admitted. allSessions=${g.allSessions ? 'on' : 'off'}, trustHostSender=${g.trustHostSender ? 'on' : 'off'}. The full whitelist is host-admin data and is not shown to the model.`);
       return ok(lines.join('\n'));
     } catch (error) {
       return fail(`Query failed: ${errText(error)}`);
@@ -687,5 +708,5 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
     },
   };
 
-  return [scheduleSet, eventSet, configSet, stateReset, report];
+  return [scheduleSet, eventSet, configSet, stateReset, report, help];
 }

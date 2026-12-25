@@ -1,10 +1,11 @@
 /**
  * Validation for `psyche_config` patches.
  *
- * Model fields use the core's names: personality / dynamics / affect / sleep /
- * friction. Direct state writes are not patch keys; mood changes go through
- * `psyche_report(kind=affect)` and cron events. Deep numeric validation is delegated to the
- * core's sanitizers at resolve time; here we enforce patch shape and ranges.
+ * The model-facing patch is intentionally limited to safe presentation and
+ * input settings. Scientific constants remain host/admin settings so a model
+ * cannot tune the experiment to fit the current conversation. Direct state
+ * writes are not patch keys. Mood changes go through `psyche_report(kind=affect)`
+ * and cron events.
  */
 import { asRecord, DEFAULT_AFFECT, DEFAULT_FRICTION, DEFAULT_SLEEP, EMOTION_IDS, normalizeBigFive } from './core/index.js';
 import type { AgentOverrides } from './types.js';
@@ -14,7 +15,6 @@ import { isValidTimezone } from './schedule.js';
 
 const ALLOWED_KEYS = [
   'personality', 'timezone', 'randomEventsEnabled', 'randomEvents',
-  'dynamics', 'affect', 'sleep', 'friction', 'initialSleepiness',
   'age', 'voiceOutput', 'stickersOutput',
 ] as const;
 

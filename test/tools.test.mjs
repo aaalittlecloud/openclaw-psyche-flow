@@ -65,10 +65,10 @@ function runTool(f, name, params) {
   return run(f.byName(name), params);
 }
 
-test('createTools exposes exactly the five tools with descriptions', () => {
+test('createTools exposes the model tools with descriptions', () => {
   const f = fixture();
   assert.deepEqual(f.tools.map((t) => t.name), [
-    'psyche_schedule', 'psyche_event', 'psyche_config', 'psyche_state_reset', 'psyche_report',
+    'psyche_schedule', 'psyche_event', 'psyche_config', 'psyche_state_reset', 'psyche_report', 'psyche_help',
   ]);
   for (const t of f.tools) assert.ok(t.description.length > 0, `${t.name} has a description`);
 });
@@ -102,6 +102,18 @@ test('tools fail closed for a non-whitelisted agent', async () => {
   }
 });
 
+test('psyche_help is a read-only on-demand guide with a closed topic set', async () => {
+  const f = fixture();
+  const help = f.byName('psyche_help');
+  const overview = await help.execute('c', { topic: 'overview' });
+  assert.equal(overview.details.ok, true);
+  assert.match(overview.content[0].text, /private style-and-state aid/i);
+  const all = await help.execute('c', { topic: 'all' });
+  assert.match(all.content[0].text, /\[boundaries\]/);
+  const proto = await help.execute('c', { topic: 'toString' });
+  assert.equal(proto.details.ok, false);
+});
+
 test('affect report applies mood deltas through the facade and auto-eases the opposite', async () => {
   const f = fixture();
   const before = await f.store.get('main');
@@ -131,18 +143,17 @@ test('psyche_config rejects direct state writes and applies personality override
   const f = fixture();
   // Direct state writes are not config fields: rejected as unknown keys.
   assert.equal((await runTool(f, 'psyche_config', { action: 'set', patch: { sleepiness: 42 } })).details.ok, false);
-  const ok = await runTool(f, 'psyche_config', { action: 'set', patch: { personality: 'reactive', affect: { coupling: 0.3 } } });
+  const ok = await runTool(f, 'psyche_config', { action: 'set', patch: { personality: 'reactive' } });
   assert.equal(ok.details.ok, true);
   const s = await f.store.get('main');
   assert.equal(s.overrides.personality, 'reactive');
-  assert.equal(s.overrides.affect.coupling, 0.3);
 });
 
 test('psyche_config rejects an unknown emotion id in dynamics', async () => {
   const f = fixture();
   const r = await runTool(f, 'psyche_config', { action: 'set', patch: { dynamics: { contempt: { halfLifeHours: 2 } } } });
   assert.equal(r.details.ok, false);
-  assert.match(r.content[0].text, /dynamics key/);
+  assert.match(r.content[0].text, /No modifiable fields|unknown keys/);
 });
 
 test('psyche_config reports the core model and resolved rates', async () => {
@@ -416,14 +427,12 @@ test('partial config updates keep siblings, derive changed presets, and reject u
   assert.deepEqual(f.config().outputRates, original.outputRates);
   assert.ok((await set('global', { personality: 'reactive' })).details.ok);
   assert.deepEqual(f.config().core, resolveConfig({ personality: 'reactive' }).core);
-  assert.ok((await set('agent', { dynamics: { fear: { baseline: 0.22 } }, affect: { gain: 2 } })).details.ok);
-  assert.ok((await set('agent', { dynamics: { fear: { halfLifeHours: 9 } }, affect: { coupling: 0.3 } })).details.ok);
-  for (const patch of [{ initialSleepiness: 35 }, { sleep: { tauWkae: 2 } }, { dynamics: { joy: { baseline: '0' } } }]) {
+  assert.ok((await set('agent', { age: 40 })).details.ok);
+  for (const patch of [{ initialSleepiness: 35 }, { sleep: { tauWkae: 2 } }, { dynamics: { joy: { baseline: '0' } } }, { affect: { gain: 2 } }]) {
     assert.equal((await set('agent', patch)).details.ok, false);
   }
   const state = await f.store.get('main');
-  assert.deepEqual(state.overrides.dynamics.fear, { baseline: 0.22, halfLifeHours: 9 });
-  assert.deepEqual(state.overrides.affect, { gain: 2, coupling: 0.3 });
+  assert.equal(state.overrides.age, 40);
 });
 
 test('friction is the canonical reset name and irritation remains an alias', async () => {

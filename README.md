@@ -12,6 +12,8 @@
 
 The plugin never initiates messages or builds a chat archive. Its simulated state describes the agent and cannot assess a person’s psychology.
 
+If the bundled skill is unavailable, the read-only `psyche_help` tool explains tool roles, minimal examples and hard boundaries. Scientific dynamics, sleep constants, friction constants and memory budgets remain host-admin settings.
+
 ## Quick start
 
 This example uses embedded OpenClaw 2026.12.17 and Node.js `>=24.16.0 <25 || >=26.1.0`. It limits access to the agent `main` and grants the plugin permission to read conversations and modify prompts and outgoing model requests. Substitute your agent ID and grant these permissions only to code you trust.

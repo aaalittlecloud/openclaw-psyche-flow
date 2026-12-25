@@ -9,7 +9,8 @@
       "psyche_event",
       "psyche_config",
       "psyche_state_reset",
-      "psyche_report"
+      "psyche_report",
+      "psyche_help"
     ]
   },
   "activation": {

@@ -74,11 +74,13 @@ test('config patch rejects an incomplete Big-Five vector with a named error', ()
   assert.match(r.error ?? '', /missing:.*extraversion/);
 });
 
-test('validateConfigPatch keeps new fields, reports ignored keys and rejects direct state writes', () => {
+test('validateConfigPatch keeps safe fields and rejects scientific tuning', () => {
   const r = validateConfigPatch({ personality: 'reactive', dynamics: { joy: { halfLifeHours: 9 } }, bogus: 1 });
   assert.equal(r.error, undefined);
-  assert.deepEqual(r.ignored, ['bogus']);
-  assert.equal(r.filtered.dynamics.joy.halfLifeHours, 9);
+  assert.deepEqual(r.ignored, ['dynamics', 'bogus']);
+  const safe = validateConfigPatch({ personality: 'reactive', timezone: 'UTC', age: 40 });
+  assert.equal(safe.error, undefined);
+  assert.equal(safe.filtered.personality, 'reactive');
   assert.match(validateConfigPatch({ personality: 'bogus' }).error ?? '', /persona id|vector/);
   assert.match(validateConfigPatch('nope').error ?? '', /object/);
   // Direct state writes are gone: not in the whitelist, so ignored.

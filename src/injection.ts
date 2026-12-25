@@ -228,7 +228,7 @@ function injectionParts([state, config, now, output]: RenderArgs, separateRules:
   }`;
 
   const effects = activeEvents(state, to);
-  const eventsText = effects.length > 0 ? `${LABELS.events} ${effects.map((e) => e.text).join('; ')}` : '';
+  const eventsText = effects.length > 0 ? `${LABELS.events} synthetic internal cues (not verified real-world facts): ${effects.map((e) => e.text).join('; ')}` : '';
   const upToday = upcoming(items, to, zone, 5, false).filter((u) => u.label === 'Today');
   // When there is no schedule at all, the Activity line already says so. A
   // second "nothing scheduled" line reads like a second, broken schedule system.

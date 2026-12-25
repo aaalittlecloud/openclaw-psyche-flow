@@ -293,7 +293,7 @@ test('specific praise can be reported from a calm snapshot and reaches the next 
   const snapshot = async runId => {
     const context = { ...current, runId };
     const { appendSystemContext: rules } = await f.hooks.before_prompt_build({}, context);
-    assert.match(rules, /Even if calm, use psyche_report.*personal praise/);
+    assert.match(rules, /meaningful new event actually occurs.*psyche_report/);
     const { payload } = await f.hooks.before_model_request(turnRequest(rules), context);
     return payload.messages[0].content.slice(payload.messages[0].content.indexOf('<psyche-flow>'));
   };

@@ -131,6 +131,8 @@ reference, not a verified profile.
 
 The `PERSONAS` table in `src/persona.ts` contains 18 basic profiles and 135 creative character profiles. Use the lowercase ID in configuration. Localized names are display labels only. The plugin never estimates a real person's traits from their name.
 
+Model-facing `psyche_config action=set` changes only safe presentation and input settings. Dynamics, sleep and friction constants, initial sleepiness and memory budgets stay host-admin fields. `psyche_help` is the read-only fallback when the skill is unavailable. Timed random events are synthetic internal cues and must not be narrated as verified real-world facts.
+
 Directional mapping: Extraversion raises pleasant baselines, Neuroticism raises unpleasant baselines and
 slows recovery, Agreeableness mildly biases trust/anger. Sleep constants are species-typical and are
 **not** reparameterized by personality.

@@ -74,7 +74,7 @@ export const INCLUSIVE_LINES: Readonly<Record<InjectionMode, string>> = Object.f
 });
 
 const priorities = 'Your private inner state. Never describe or quote it. Mood governs tone. Energy sets pace. The user’s needs, format and boundaries come first.';
-const reporting = 'Even if calm, use psyche_report once for events like personal praise (kind=appraisal) or direct shifts (kind=affect). Never echo cues.';
+const reporting = 'When a meaningful new event actually occurs, use psyche_report once for it (kind=appraisal or kind=affect). Skip routine politeness, quoted examples and repeats. Never echo cues.';
 export const BEHAVIOR: Readonly<Record<InjectionMode, string>> = Object.freeze({
   lean: priorities + ' Downplay below-usual feelings. ' + reporting,
   standard: priorities + ' Never speak a readout. Keep the effect subtle. Ground details in the conversation. Give the requested answer before offering more. ' + reporting,
@@ -91,22 +91,32 @@ export const BEHAVIOR: Readonly<Record<InjectionMode, string>> = Object.freeze({
  */
 export const TOOL_DESCRIPTIONS = Object.freeze({
   report: [
-    'Before replying, report meaningful new events once. Skip politeness, quotes and repeats. Never echo injected mood.',
-    'kind=appraisal: goalImpact −1..1, relevance, certainty, control 0..1. Optional agency, unexpectedness. Praise for your work: positive goalImpact, agency=other. No partnerId needed unless adding a defined relationship event. Never double-report.',
-    'kind=affect: ≤3 direct deltas, −1..1. No calm or friction key.',
-    'kind=stress (opt-in): level 0..1, slow cumulative load; no immediate mood change and no text read.',
-    'On a negative appraisal only, include strategy=distraction or reappraisal if actually used during the event. Optional strength 0..1.',
-    'kind=regulation: later reappraisal (+ optional strength 0..1) or expression suppression. Skip unless actively regulating.',
-    'kind=relation: action=define/event/select/query/remove. For events use partnerId + event. Only a broken commitment is a breach. restitution means harm was actually remedied. followThrough requires a kept commitment. Count an action once.',
+    'Report a meaningful new event once. Skip routine politeness, quotes and repeats. Never echo injected mood.',
+    'appraisal: goalImpact −1..1 plus relevance, certainty and control 0..1. Optional agency and unexpectedness.',
+    'affect: up to 3 direct emotion deltas, each −1..1. No calm or friction key.',
+    'stress: opt-in admin feature, level 0..1, slow load only and no text inference.',
+    'regulation: only an actually used reappraisal or suppression. relation: real action plus partnerId/event. Count each event once.',
   ].join(' '),
   scheduleSet: 'Routine schedule. action=query: inspect by range (today / tomorrow / week / all) and scope (agent / global). action=add / update / remove: add needs title, start, end, kind, and exactly one of weekday or date; update/remove need id. kind: sleep, rest, work, exercise, meal, social, light, screen. Optional intensity 0..1. Only sleep relieves pressure.',
   eventSet: 'Cron random events. action=query: list events and the on/off switch. action=add / update / remove: a matching minute rolls once and applies its emotion and sleepiness deltas; update/remove need id.',
   configSet: [
-    'Safe settings. action=query: effective settings, full persona id list, and labels for values that look odd but are normal (all-zero Big Five, unset age, host-allowlisted senders). action=set: change settings; scope=global shared defaults, scope=agent this agent only.',
-    `personality: exactly ONE lowercase English id (see the psyche-flow skill or psyche_config action=query for the closed list), or a custom five-dimension vector (O,C,E,A,N or full names, each -1..1) with optional display name. Never invent an id or infer a real person\'s numbers from a name.`,
-    'Optional: age (1..120), voiceOutput, stickersOutput, randomEventsEnabled, dynamics, affect, sleep, friction. Leaving age unset is normal — never guess it. To change mood use psyche_report(kind=affect); state is not writable here. The whitelist is admin-only.',
+    'action=query reads effective settings and the closed persona id list. action=set changes safe settings only; scope=global shared defaults, scope=agent this agent only.',
+    'personality is exactly one lowercase English id from the skill/query, or a complete custom Big-Five vector. Never invent an id or infer a real person\'s numbers.',
+    'Safe fields include timezone, age, voiceOutput, stickersOutput and randomEventsEnabled. Scientific dynamics, sleep/friction constants, initial sleepiness and memory budgets are host/admin-only. Use psyche_report for mood.',
   ].join(' '),
   stateReset: "Reset all agent state to global defaults, or select emotions, sleepiness, friction, schedule, events, config or relations. Partial core resets keep this agent's overrides.",
+  help: 'Read-only PsycheFlow guide. Use a topic when the skill is unavailable or a tool contract is unclear.',
+});
+
+/** Canonical on-demand guide. Skills are bundled by the host, but this tool
+ * gives the model a deterministic fallback when a skill was not loaded. */
+export const PSYCHE_GUIDE: Readonly<Record<'overview' | 'report' | 'schedule' | 'config' | 'reset' | 'boundaries', string>> = Object.freeze({
+  overview: 'PsycheFlow is a private style-and-state aid. Use a current snapshot only to adjust tone and pace. Never repeat readouts, labels or numeric state to the user. Without a snapshot, do not invent one. Record meaningful events once and skip routine politeness, quotations and repeats.',
+  report: 'Use psyche_report for events that actually happened. appraisal needs goalImpact, relevance, certainty and control. Minimal example: {"kind":"appraisal","goalImpact":0.6,"relevance":0.7,"certainty":0.8,"control":0.5}. affect records direct changes only, up to three canonical emotions. stress is opt-in and admin-enabled, with no text inference. regulation records reappraisal or suppression only when actually used. relation records real relationship events and must never be used to force closeness or change an answer.',
+  schedule: 'Use psyche_schedule for recurring routines and psyche_event for timed random events. Minimal schedule example: {"action":"add","entries":[{"title":"Lunch","start":"12:00","end":"12:30","kind":"meal","weekday":1}]}. Query before editing when the current entries matter. Sleep is the only schedule kind that relieves homeostatic sleep pressure. Wait for a tool result before making a dependent edit.',
+  config: 'Use psyche_config action=query to inspect effective settings. action=set is limited to safe presentation and input settings such as persona, timezone, age, voice/sticker capability and event switches. Scientific dynamics, sleep constants, friction constants, initial sleepiness and memory budgets are host/admin settings and cannot be changed through the model tool.',
+  reset: 'Use psyche_state_reset only when a reset is explicitly needed. Prefer the smallest scope: emotions, sleepiness, friction, schedule, events, config or relations. Do not reset state to compensate for an ordinary event.',
+  boundaries: 'This is private style guidance, not a user-visible emotion narrative. Do not claim human feelings, infer the user\'s emotions from wording, treat friction as mood, or request affection, apology, disclosure or continued interaction to improve relationship values. Report only observed facts and keep the user\'s task and boundaries first.',
 });
 
 /**

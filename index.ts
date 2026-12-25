@@ -31,7 +31,7 @@ const OWN_TOOLS = new Set<string>(Object.values(TOOL_NAMES));
 export default definePluginEntry({
   id: "psyche-flow",
   name: "PsycheFlow",
-  description: "Living inner state for OpenClaw agents: appraisal-driven Plutchik emotions, two-process sleepiness, friction, a schedule, cron events and evolving partner-specific relationships with repair, injected each turn and driven by five model tools.",
+  description: "Living inner state for OpenClaw agents: appraisal-driven Plutchik emotions, two-process sleepiness, friction, a schedule, cron events and evolving partner-specific relationships with repair, injected each turn and driven by six model tools.",
   register(api) {
     const log = createLog(api.logger);
     try {
@@ -265,7 +265,7 @@ export default definePluginEntry({
       api.registerCommand(createPsycheCommand({
         ...deps, stateDir: () => api.runtime.state.resolveStateDir(),
       }) as never);
-      log.info("registration complete: bridge facade with relational gate, five tools and /psyche ready");
+      log.info("registration complete: bridge facade with relational gate, six tools and /psyche ready");
     } catch (error) {
       log.error(`registration failed; plugin stays dormant: ${errText(error)}`);
     }

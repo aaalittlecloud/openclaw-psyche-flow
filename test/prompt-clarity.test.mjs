@@ -63,9 +63,9 @@ test('psyche_config query explains host sender inheritance', async () => {
   const tool = fixture({ whitelist: ['main', 'fatblue', 'shoyo_hinata'], trustHostSender: true });
   const result = await tool.execute('call-1', { action: 'query' });
   const text = result.content[0].text;
-  assert.match(text, /Plugin whitelist: main, fatblue, shoyo_hinata/);
+  assert.match(text, /current agent is admitted/);
   assert.match(text, /trustHostSender=on/);
-  assert.match(text, /do NOT appear in this list/i);
+  assert.match(text, /full whitelist is host-admin data/i);
   assert.match(text, /Age: unset \(optional — no action needed\)/);
 });
 
@@ -116,11 +116,11 @@ test('injection states no scheduled activity without naming an entity', () => {
 
 /* 4. Tool descriptions are terse call contracts; mechanism detail lives in the skill. */
 test('tool descriptions stay terse and defer mechanism detail to the skill', () => {
-  assert.match(TOOL_DESCRIPTIONS.configSet, /look odd but are normal/i);
-  assert.match(TOOL_DESCRIPTIONS.configSet, /leaving age unset is normal/i);
+  assert.match(TOOL_DESCRIPTIONS.configSet, /safe settings/i);
+  assert.match(TOOL_DESCRIPTIONS.configSet, /host\/admin-only/i);
   assert.doesNotMatch(TOOL_DESCRIPTIONS.configSet, /sex/i, 'no sex prior in the tool surface');
-  assert.match(TOOL_DESCRIPTIONS.configSet, /see the psyche-flow skill/i);
-  assert.match(TOOL_DESCRIPTIONS.report, /kind=regulation:.*Skip unless actively regulating/i);
+  assert.match(TOOL_DESCRIPTIONS.configSet, /lowercase English id/i);
+  assert.match(TOOL_DESCRIPTIONS.report, /regulation: only an actually used/i);
   for (const gone of ['psyche_feel', 'psyche_stress', 'psyche_relation', 'psyche_regulation']) {
     assert.doesNotMatch(JSON.stringify(TOOL_DESCRIPTIONS), new RegExp(gone), `no stale tool ${gone}`);
   }
@@ -250,7 +250,7 @@ test('bundled skill names only labels the renderer prints', () => {
 test('every valid persona id is visible in the skill, query result and validation error', async () => {
   for (const id of PERSONA_IDS) assert.ok(SKILL_TEXT.includes(id), `bundled skill lists ${id}`);
   assert.match(SKILL_TEXT, /exactly ONE lowercase English id/i);
-  assert.match(TOOL_DESCRIPTIONS.configSet, /see the psyche-flow skill/i);
+  assert.match(TOOL_DESCRIPTIONS.configSet, /skill\/query/i);
   assert.doesNotMatch(TOOL_DESCRIPTIONS.configSet, /moderate, balanced, resilient/i,
     'the 565-char id list is not duplicated in the always-resident tool description');
 
