@@ -44,41 +44,44 @@ const styleNames = {
   curious: ['Curious', '好奇'], diligent: ['Diligent', '勤勉'], sociable: ['Sociable', '社交'], withdrawn: ['Withdrawn', '内敛'],
   emotional: ['Emotional', '感受性'], fiery: ['Fiery', '热烈'], composed: ['Composed', '沉着'], adventurous: ['Adventurous', '冒险'],
 };
-const groupNames = {
-  basic: ['基础人格', 'Basic profiles'], character: ['角色人格', 'Character personas'],
-};
-const FEATURED_GROUPS = {
+const FEATURED_PERSONAS = {
   'zh-CN': [
-    ['basic', ['balanced', 'moderate'], '基础人格', '稳定起点'],
-    ['western', ['hamlet', 'sherlock'], '西方名著', '经典人物'],
-    ['chinese', ['cao_cao', 'wukong'], '中国名著', '熟悉的文学形象'],
-    ['screen', ['gao_qi_qiang', 'zhen_huan'], '现代影视', '影视角色'],
-    ['virtual', ['doraemon', 'pikachu'], '现代虚拟形象', '动画与虚拟角色'],
-    ['ai', ['chatgpt_long', 'deepseek_fish'], 'AI 与网络形象', '当代网络角色'],
+    'balanced', 'batman', 'cao_cao', 'chatgpt_long', 'data', 'deepseek_fish',
+    'doraemon', 'duolingo', 'garfield', 'gojo', 'hamlet', 'li_yun_long',
+    'luo_tianyi', 'mario', 'moderate', 'naruto', 'neo', 'pikachu', 'sherlock',
+    'spider_man', 'sponge_bob', 'superman', 'tony_stark', 'wukong', 'zhen_huan',
   ],
   en: [
-    ['basic', ['balanced', 'moderate'], 'Basic personalities', 'Stable starting points'],
-    ['western', ['hamlet', 'sherlock'], 'Western classics', 'Classic figures'],
-    ['chinese', ['cao_cao', 'wukong'], 'Chinese classics', 'Familiar literary figures'],
-    ['screen', ['spider_man', 'tony_stark'], 'Modern screen', 'Film and television'],
-    ['virtual', ['elsa', 'sponge_bob'], 'Modern virtual icons', 'Animation and virtual characters'],
-    ['popular', ['batman', 'pikachu'], 'Popular icons', 'Widely recognized figures'],
+    'balanced', 'batman', 'cao_cao', 'chatgpt_long', 'data', 'deepseek_fish',
+    'doraemon', 'elsa', 'garfield', 'gojo', 'hamlet', 'mario', 'moderate', 'naruto', 'neo',
+    'pikachu', 'sherlock', 'sponge_bob', 'spider_man', 'superman', 'tony_stark',
+    'walter_white', 'wednesday', 'wukong', 'zelda',
   ],
 };
+const FEATURED_NAMES = {
+  'zh-CN': {
+    balanced: '平衡', moderate: '适中', batman: '蝙蝠侠', cao_cao: '曹操', chatgpt_long: 'ChatGPT 龙娘',
+    data: 'Data', deepseek_fish: '蓝色大肥鱼', doraemon: '哆啦A梦', duolingo: '多邻国 Duo', garfield: '加菲猫',
+    gojo: '五条悟', hamlet: 'Hamlet', li_yun_long: '李云龙', luo_tianyi: '洛天依', mario: '马里奥',
+    naruto: '鸣人', neo: 'Neo', pikachu: '皮卡丘', sherlock: 'Sherlock Holmes', spider_man: '蜘蛛侠',
+    sponge_bob: '海绵宝宝', superman: '超人', tony_stark: '钢铁侠', wukong: '孙悟空', zelda: 'Zelda', zhen_huan: '甄嬛',
+  },
+  en: {
+    balanced: 'Balanced', moderate: 'Moderate', batman: 'Batman', cao_cao: 'Cao Cao', chatgpt_long: 'ChatGPT',
+    data: 'Data', deepseek_fish: 'DeepSeek', doraemon: 'Doraemon', elsa: 'Elsa', garfield: 'Garfield', gojo: 'Satoru Gojo',
+    hamlet: 'Hamlet', mario: 'Mario', naruto: 'Naruto Uzumaki', neo: 'Neo', pikachu: 'Pikachu',
+    sherlock: 'Sherlock Holmes', sponge_bob: 'SpongeBob', spider_man: 'Spider-Man', superman: 'Superman',
+    tony_stark: 'Tony Stark', walter_white: 'Walter White', wednesday: 'Wednesday Addams', wukong: 'Sun Wukong', zelda: 'Zelda',
+  },
+};
 function personaRows(en) {
-  const columns = 4;
-  let html = '';
-  for (const [kind, ids, title, note] of FEATURED_GROUPS[en ? 'en' : 'zh-CN']) {
-    const names = [...ids].sort().map(id => {
-      const entry = personas[id];
-      const fallback = kind === 'basic' ? (basicNames[id] || styleNames[id]) : null;
-      return entry?.label || (fallback ? fallback[en ? 0 : 1] : id);
-    }).sort((a, b) => a.localeCompare(b, en ? 'en' : 'zh-CN', { sensitivity: 'base' }));
-    const cells = [`<th scope="row"><strong>${escapeHtml(title)}</strong><small>${escapeHtml(note)}</small></th>`, ...names.map(name => `<td>${escapeHtml(name)}</td>`)];
-    while (cells.length < columns) cells.push('<td aria-hidden="true"></td>');
-    html += `<tr class="persona-category persona-${kind}">${cells.join('')}</tr>`;
-  }
-  return html;
+  const columns = 5;
+  const lang = en ? 'en' : 'zh-CN';
+  const names = FEATURED_PERSONAS[lang].map(id => FEATURED_NAMES[lang][id] ?? personas[id]?.label ?? id)
+    .sort((a, b) => a.localeCompare(b, lang, { sensitivity: 'base' }));
+  const rows = [];
+  for (let i = 0; i < names.length; i += columns) rows.push(`<tr>${names.slice(i, i + columns).map(name => `<td>${escapeHtml(name)}</td>`).join('')}</tr>`);
+  return rows.join('');
 }
 
 const theme = await read('website/theme.js');
