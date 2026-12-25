@@ -100,9 +100,9 @@ h2{font-size:clamp(34px,3.5vw,52px);line-height:1.2;letter-spacing:-.036em;margi
 .persona-legend span{display:inline-flex;align-items:center;gap:6px}
 .persona-legend .dot{width:8px;height:8px;border-radius:50%;background:#7396ff;box-shadow:none}
 .persona-legend .dot.low{opacity:.48}.persona-legend .dot.mid{opacity:.72}.persona-legend .dot.high{opacity:1}
-.persona-table-wrap{max-height:min(72svh,960px);overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.persona-table-wrap{max-height:none;overflow-x:auto;overflow-y:visible;overscroll-behavior:visible;scrollbar-gutter:auto}
 .persona-table{min-width:760px;border-collapse:separate;border-spacing:0;font-size:12px}
-.persona-table thead{position:sticky;top:0;z-index:2;background:color-mix(in srgb,var(--ground) 84%,transparent);backdrop-filter:blur(18px) saturate(150%)}
+.persona-table thead{background:color-mix(in srgb,var(--ground) 84%,transparent)}
 .persona-table thead th{padding:11px 10px;border-bottom:1px solid var(--edge);white-space:nowrap}
 .persona-table tbody th,.persona-table tbody td{padding:8px 10px;border-bottom:1px solid var(--edge);line-height:1.35;vertical-align:middle}
 .persona-table tbody .persona-group th{padding:12px 10px 7px;color:var(--accent);font-size:12px;letter-spacing:.03em;text-align:left;background:linear-gradient(90deg,#ffffff18,transparent)}
@@ -148,8 +148,8 @@ h1,:lang(en) h1{font-size:clamp(46px,9.5vw,70px);margin:18px 0 15px}
 .js [data-reveal].is-visible{opacity:1;transform:translate3d(0,0,0) scale(1)}
 .js .feature-card[data-reveal]{transition-delay:var(--reveal-delay,0ms)}
 .js .feature-card[data-reveal].is-visible:hover{transform:translate3d(0,-4px,0) scale(1)}
-.persona-directory{contain:layout paint;content-visibility:auto;contain-intrinsic-size:1100px;backdrop-filter:none}
-.persona-table-scroll{contain:strict;content-visibility:auto;contain-intrinsic-size:900px;overscroll-behavior:contain}
+.persona-directory{contain:layout paint;backdrop-filter:none}
+.persona-table-scroll{overflow-x:auto;overflow-y:visible;overscroll-behavior:visible}
 @media(prefers-reduced-motion:reduce){.js [data-reveal]{opacity:1;transform:none;transition:none}}
 #experience{position:relative;isolation:isolate;padding:50px 0 0;background:
   radial-gradient(ellipse 41% 44% at 0% 32%,var(--bloom),transparent),
@@ -239,6 +239,6 @@ figcaption{backdrop-filter:none;background:linear-gradient(140deg,#ffffffdf,#fff
  .tool-ribbon{justify-content:flex-start;padding-inline:14px}
  .boundary-note{justify-content:flex-start;gap:10px 16px}
  .personality-panel{padding:21px 15px;border-radius:24px}
- .persona-table-wrap{padding:14px 9px 11px;overflow-x:auto}
+ .persona-table-wrap{padding:14px 9px 11px;overflow-x:auto;overflow-y:visible;max-height:none}
  .persona-table{min-width:760px}
 }
