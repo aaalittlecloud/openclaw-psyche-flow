@@ -52,6 +52,55 @@ h2{font-size:clamp(34px,3.5vw,52px);line-height:1.2;letter-spacing:-.036em;margi
 .more:hover{text-decoration:underline}
 #start{text-align:center;border-top:1px solid var(--edge);padding:100px 0}
 
+/* Feature map and personality table keep the acrylic language while making the
+   product promise scannable for first-time visitors. */
+#capabilities{position:relative;isolation:isolate;padding:clamp(68px,9vw,126px) 0;background:
+  radial-gradient(ellipse 42% 38% at 4% 22%,var(--bloom),transparent),
+  radial-gradient(ellipse 48% 40% at 96% 18%,var(--haze),transparent),
+  radial-gradient(ellipse 40% 42% at 58% 90%,var(--blush),transparent)}
+#capabilities:before{content:"";position:absolute;inset:8% 3% 10%;z-index:-1;border-radius:52px;background:linear-gradient(135deg,#ffffff22,transparent 42%,#ffffff17);border:1px solid var(--edge);box-shadow:inset 0 1px 0 var(--highlight),0 24px 80px #2533640c;pointer-events:none}
+.section-heading{max-width:720px;margin:0 auto;text-align:center}
+.eyebrow{max-width:none;color:var(--accent);font-size:13px;line-height:1.4;font-weight:650;letter-spacing:.1em;text-transform:uppercase}
+.section-heading h2{margin-top:14px;margin-bottom:15px}
+.lede{margin:0 auto;max-width:47em}
+.feature-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-top:45px;text-align:left}
+.feature-card{min-height:198px;padding:22px 20px;border-radius:23px;transition:transform .22s,box-shadow .22s,background .22s}
+.feature-card:hover{transform:translateY(-4px);background:var(--control);box-shadow:inset 0 1px 0 var(--highlight),0 18px 40px #26386b18}
+.feature-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:12px;color:white;background:linear-gradient(140deg,#2b89ff,#6453e8);box-shadow:0 8px 18px #3d6ce040;font-size:19px;line-height:1}
+.feature-card h3{margin:17px 0 8px;font-size:18px;letter-spacing:-.02em}
+.feature-card p{font-size:14px;line-height:1.65;max-width:none}
+.tool-ribbon{display:flex;align-items:center;justify-content:center;gap:9px 12px;flex-wrap:wrap;margin:20px 0 14px;padding:14px 18px;border-radius:20px}
+.tool-ribbon span{color:var(--sub);font-size:13px;font-weight:600;margin-right:5px}
+.tool-ribbon code{padding:5px 9px;border:1px solid var(--edge);border-radius:9px;background:#ffffff30;color:var(--accent);font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+.boundary-note{display:flex;justify-content:center;gap:12px 24px;flex-wrap:wrap;margin:0 0 24px;color:var(--sub);font-size:13px}
+.boundary-note span{display:inline-flex;align-items:center;gap:7px}
+.boundary-note b{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;color:var(--accent);font-size:11px;background:var(--edge)}
+.boundary-note+ .personality-panel{margin-top:0}
+[data-theme=dark] .tool-ribbon code{background:#ffffff0a}
+.personality-panel{display:grid;grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr);gap:clamp(28px,5vw,66px);align-items:center;margin-top:22px;padding:clamp(25px,4vw,42px);border-radius:30px;text-align:left}
+.personality-copy h3{margin:13px 0 13px;font-size:clamp(23px,2.4vw,32px);line-height:1.25;letter-spacing:-.03em}
+.personality-copy p:not(.eyebrow){max-width:31em;font-size:15px;line-height:1.75}
+.personality-copy .more{margin-top:18px}
+.persona-table-wrap{min-width:0;padding:18px 16px 14px;border:1px solid var(--edge);border-radius:20px;background:#ffffff38;box-shadow:inset 0 1px 0 var(--highlight)}
+[data-theme=dark] .persona-table-wrap{background:#ffffff09}
+.persona-table{width:100%;border-collapse:separate;border-spacing:0 7px;font-size:13px;font-variant-numeric:tabular-nums}
+.persona-table caption{text-align:left;color:var(--sub);font-size:12px;margin:0 0 7px}
+.persona-table th{font-weight:600;text-align:left;white-space:nowrap}
+.persona-table thead th:not(:first-child){text-align:center;color:var(--sub);font-size:11px;letter-spacing:.04em}
+.persona-table tbody th{padding-right:14px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;font-weight:600}
+.persona-table td{width:13%;padding:6px 3px;border-top:1px solid var(--edge);border-bottom:1px solid var(--edge);background:#ffffff42}
+.persona-table td:first-of-type{border-left:1px solid var(--edge);border-radius:8px 0 0 8px}
+.persona-table td:last-of-type{border-right:1px solid var(--edge);border-radius:0 8px 8px 0}
+.persona-table td:before{content:"";display:block;height:7px;margin:auto;border-radius:99px;background:linear-gradient(90deg,#6cc7ff,#6a5be8);box-shadow:0 1px 4px #5267d43a}
+.persona-table td.low:before{width:27%;opacity:.48}
+.persona-table td.mid:before{width:50%;opacity:.72}
+.persona-table td.lowhigh:before{width:68%;opacity:.86}
+.persona-table td.high:before{width:88%}
+.persona-legend{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:12px;color:var(--sub);font-size:12px}
+.persona-legend span{display:inline-flex;align-items:center;gap:6px}
+.persona-legend .dot{width:8px;height:8px;border-radius:50%;background:#7396ff;box-shadow:none}
+.persona-legend .dot.low{opacity:.48}.persona-legend .dot.mid{opacity:.72}.persona-legend .dot.high{opacity:1}
+
 .terminal{margin:28px auto 0;position:relative;gap:12px;justify-content:space-between;text-align:left;border-radius:20px;padding:14px 16px 14px 25px;max-width:100%;width:fit-content}
 code{font:15px/1.6 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
 #copy{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;color:var(--accent);background:var(--edge);flex:none}
@@ -157,4 +206,19 @@ figcaption{backdrop-filter:none;background:linear-gradient(140deg,#ffffffdf,#fff
  .log{padding:14px;height:clamp(230px,40svh,340px)}
  .simulation{margin-top:36px}
  .plot{font-size:12px}
+}
+@media(max-width:980px){
+ .feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .personality-panel{grid-template-columns:1fr}
+ .personality-copy p:not(.eyebrow){max-width:48em}
+}
+@media(max-width:520px){
+ #capabilities:before{inset:3% 0 5%;border-radius:30px}
+ .feature-grid{grid-template-columns:1fr;gap:12px;margin-top:34px}
+ .feature-card{min-height:0;padding:19px}
+ .tool-ribbon{justify-content:flex-start;padding-inline:14px}
+ .boundary-note{justify-content:flex-start;gap:10px 16px}
+ .personality-panel{padding:21px 15px;border-radius:24px}
+ .persona-table-wrap{padding:14px 9px 11px;overflow-x:auto}
+ .persona-table{min-width:390px}
 }

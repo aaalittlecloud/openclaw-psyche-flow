@@ -16,6 +16,7 @@
 <header class="wrap">
   <a class="brand" href="#home"><!-- CLOUD -->PsycheFlow</a>
   <nav aria-label="{{导航|Navigation}}">
+    <a class="wide" href="#capabilities">{{特性|Features}}</a>
     <a class="wide" href="https://github.com/aaalittlecloud/openclaw-psyche-flow/blob/main/docs/REFERENCE{{.zh-CN.md|.md}}">{{文档|Docs}}</a>
     <a href="https://github.com/aaalittlecloud/openclaw-psyche-flow" class="github">GitHub ↗</a>
   </nav>
@@ -210,6 +211,57 @@
       <p class="note takeaway">{{道歉后，紧张缓和，信任仍停在失约后的水平。接下来的五次接触中，每兑现一次承诺，蓝线就上升一阶。|The apology eases tension, while trust stays at its post-breach level. Over the next five contacts, each kept promise lifts the blue line by one step.}}</p>
     </figure>
     <a data-lab class="more" href="{{lab-zh.html|lab.html}}">{{探索状态回放|Explore state replay}} ↗</a>
+  </div>
+</section>
+<section id="capabilities" class="capabilities">
+  <div class="wrap">
+    <div class="section-heading">
+      <p class="eyebrow">{{一套可解释的内在状态|An interpretable inner-state loop}}</p>
+      <h2>{{让陪伴有记忆，也有分寸。|Continuity with room to breathe.}}</h2>
+      <p class="lede">{{PsycheFlow 把短暂反应、长期基线和关系历史分开建模。每次变化都有来源，每项配置都有边界。|PsycheFlow separates immediate reactions, long-lived baselines and relationship history. Every change has a source, and every setting has a boundary.}}</p>
+    </div>
+    <div class="feature-grid">
+      <article class="feature-card glass"><span class="feature-icon">◒</span><h3>{{情绪随事件变化|Event-shaped emotion}}</h3><p>{{基于评价维度更新八种可并存情绪，并随时间自然衰减。|Eight coexisting emotions update from appraisal dimensions and fade over time.}}</p></article>
+      <article class="feature-card glass"><span class="feature-icon">◌</span><h3>{{精力与节奏|Energy and pacing}}</h3><p>{{双过程睡眠、日程活动和输出负荷共同影响回复节奏。|Two-process sleep, routines and output load shape response pacing.}}</p></article>
+      <article class="feature-card glass"><span class="feature-icon">↗</span><h3>{{关系可修复|Relationships that repair}}</h3><p>{{每位伙伴独立记录支持、冲突、失约、道歉和后续履约。|Each partner gets a separate history of support, conflict, breaches, apologies and follow-through.}}</p></article>
+      <article class="feature-card glass"><span class="feature-icon">⌁</span><h3>{{日程与定时事件|Schedules and timed events}}</h3><p>{{生活节律和内部提示都可查询、编辑和回放，事件文本只作为合成信号。|Routines and timed cues can be queried, edited and replayed. Event text remains a synthetic internal signal.}}</p></article>
+      <article class="feature-card glass"><span class="feature-icon">⌘</span><h3>{{可复核的轨迹|Reproducible traces}}</h3><p>{{导出校验后的轨迹，重放同一状态，比较某个事件究竟改变了什么。|Export verified traces, replay the same state and compare what one event changed.}}</p></article>
+      <article class="feature-card glass"><span class="feature-icon">◈</span><h3>{{按智能体隔离|Per-agent isolation}}</h3><p>{{状态、关系、配置和诊断按智能体分开保存，支持精确重置。|State, relationships, settings and diagnostics stay isolated per agent with scoped resets.}}</p></article>
+      <article class="feature-card glass"><span class="feature-icon">✦</span><h3>{{模型可自助了解|Model-readable guidance}}</h3><p>{{内置 skill 和只读 `psyche_help` 解释工具职责、最小示例和硬边界。|The bundled skill and read-only `psyche_help` explain tool roles, minimal examples and hard boundaries.}}</p></article>
+      <article class="feature-card glass"><span class="feature-icon">⌕</span><h3>{{隐私与管理员边界|Private by default}}</h3><p>{{不主动发消息，不建立聊天文本库。科学参数由宿主管理员控制，诊断只保留必要统计。|It never initiates messages or builds a chat archive. Hosts control scientific parameters, and diagnostics keep only necessary counts.}}</p></article>
+    </div>
+    <div class="tool-ribbon glass" aria-label="{{可用工具|Available tools}}">
+      <span>{{模型可用 · psyche_help 可自助了解|For the model · psyche_help explains itself}}</span>
+      <code>psyche_report</code><code>psyche_schedule</code><code>psyche_event</code><code>psyche_config</code><code>psyche_state_reset</code><code>psyche_help</code>
+    </div>
+    <div class="boundary-note" role="note">
+      <span><b>◉</b>{{本地优先|Local first}}</span>
+      <span><b>⌁</b>{{合成事件有标记|Synthetic cues are marked}}</span>
+      <span><b>⌘</b>{{科学参数由宿主管理|Scientific parameters stay host-managed}}</span>
+    </div>
+    <div class="personality-panel glass">
+      <div class="personality-copy">
+        <p class="eyebrow">{{人格不是角色扮演|Personality is a style prior}}</p>
+        <h3>{{一张人格表，足够看懂差异。|A small map of personality, at a glance.}}</h3>
+        <p>{{人格预设只改变表达倾向，不替模型编写角色台词，也不替现实人物做心理判断。数值是可解释的 Big Five 方向示意，不是测量结果。|Personality presets shift expression tendencies. They do not write character lines or assess real people. The values below show interpretable Big Five directions, not measurements.}}</p>
+        <a class="more" href="https://github.com/aaalittlecloud/openclaw-psyche-flow/blob/main/docs/REFERENCE{{.zh-CN.md#16-人格|.md#16-personality}}">{{查看完整人格列表|See the full persona list}} ↗</a>
+      </div>
+      <div class="persona-table-wrap">
+        <table class="persona-table">
+          <caption>{{示例预设 · 方向性示意|Example presets · directional only}}</caption>
+          <thead><tr><th>{{预设|Preset}}</th><th title="{{开放性|Openness}}">O</th><th title="{{尽责性|Conscientiousness}}">C</th><th title="{{外向性|Extraversion}}">E</th><th title="{{宜人性|Agreeableness}}">A</th><th title="{{神经质|Neuroticism}}">N</th></tr></thead>
+          <tbody>
+            <tr><th>balanced</th><td class="mid"></td><td class="mid"></td><td class="mid"></td><td class="mid"></td><td class="mid"></td></tr>
+            <tr><th>gentle</th><td class="mid"></td><td class="mid"></td><td class="mid"></td><td class="high"></td><td class="low"></td></tr>
+            <tr><th>curious</th><td class="high"></td><td class="mid"></td><td class="lowhigh"></td><td class="mid"></td><td class="mid"></td></tr>
+            <tr><th>diligent</th><td class="mid"></td><td class="high"></td><td class="mid"></td><td class="mid"></td><td class="mid"></td></tr>
+            <tr><th>composed</th><td class="mid"></td><td class="lowhigh"></td><td class="mid"></td><td class="mid"></td><td class="low"></td></tr>
+            <tr><th>adventurous</th><td class="high"></td><td class="lowhigh"></td><td class="high"></td><td class="mid"></td><td class="mid"></td></tr>
+          </tbody>
+        </table>
+        <div class="persona-legend"><span><i class="dot low"></i>{{偏低|Lower}}</span><span><i class="dot mid"></i>{{中性|Neutral}}</span><span><i class="dot high"></i>{{偏高|Higher}}</span></div>
+      </div>
+    </div>
   </div>
 </section>
 <section id="start" class="wrap">

@@ -1,6 +1,6 @@
 # PsycheFlow — 详细参考
 
-[快速开始](../README.zh-CN.md) · [评价与关系](APPRAISAL.zh-CN.md) · [持久化](#5-持久化) · [回放](#6-回放) · [English](REFERENCE.md)
+[主页功能地图](https://aaalittlecloud.github.io/openclaw-psyche-flow/zh.html#capabilities) · [快速开始](../README.zh-CN.md) · [评价与关系](APPRAISAL.zh-CN.md) · [持久化](#5-持久化) · [回放](#6-回放) · [English](REFERENCE.md)
 
 **按任务查找：** [设置权限](#11-注入模式与权限) · [排查状态堆积](#13-检查注入) · [选择人格](#16-人格) · [核对模型参数](#2-研究依据与参数)
 

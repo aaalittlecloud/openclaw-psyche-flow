@@ -1,6 +1,6 @@
 # PsycheFlow — reference
 
-[Quick start](../README.md) · [Appraisal and relationships](APPRAISAL.md) · [Persistence](#5-persistence) · [Replay](#6-replay) · [中文版](REFERENCE.zh-CN.md)
+[Feature map](https://aaalittlecloud.github.io/openclaw-psyche-flow/#capabilities) · [Quick start](../README.md) · [Appraisal and relationships](APPRAISAL.md) · [Persistence](#5-persistence) · [Replay](#6-replay) · [中文版](REFERENCE.zh-CN.md)
 
 **By task:** [Grant permissions](#11-injection-modes-and-permissions) · [Check for duplicate snapshots](#13-check-injection) · [Choose a personality](#16-personality) · [Review calibration](#2-research-and-calibration)
 
