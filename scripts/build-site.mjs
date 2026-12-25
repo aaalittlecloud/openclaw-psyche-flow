@@ -47,24 +47,32 @@ const styleNames = {
 const groupNames = {
   basic: ['基础人格', 'Basic profiles'], character: ['角色人格', 'Character personas'],
 };
-const signed = value => `${value >= 0 ? '+' : ''}${Number(value).toFixed(2)}`;
 function personaRows(en) {
+  const columns = 4;
   let group = '';
   let html = '';
-  for (const id of personaIds) {
-    const entry = personas[id];
-    const kind = profileIds.includes(id) || !entry?.label ? 'basic' : 'character';
-    if (kind !== group) {
-      group = kind;
-      html += `<tr class="persona-group"><th colspan="8">${escapeHtml(groupNames[kind][en ? 1 : 0])}</th></tr>`;
+  let names = [];
+  const flush = kind => {
+    for (let index = 0; index < names.length; index += columns) {
+      const cells = names.slice(index, index + columns).map(name => `<td>${escapeHtml(name)}</td>`);
+      while (cells.length < columns) cells.push('<td aria-hidden="true"></td>');
+      html += `<tr class="persona-row persona-${kind}">${cells.join('')}</tr>`;
     }
-    const fallback = kind === 'basic' ? basicNames[id] : styleNames[id];
-    const label = entry?.label || (fallback ? fallback[en ? 0 : 1] : id);
-    const vector = entry?.vector || {};
-    html += `<tr class="persona-row persona-${kind}"><td class="persona-kind">${escapeHtml(groupNames[kind][en ? 1 : 0])}</td><th>${escapeHtml(label)}</th><td><code>${escapeHtml(id)}</code></td>`;
-    for (const key of ['openness', 'conscientiousness', 'extraversion', 'agreeableness', 'neuroticism']) html += `<td>${signed(vector[key] ?? 0)}</td>`;
-    html += '</tr>';
+    names = [];
+  };
+  for (const id of [...personaIds, null]) {
+    const entry = id ? personas[id] : null;
+    const kind = id && (profileIds.includes(id) || !entry?.label) ? 'basic' : 'character';
+    if (kind !== group) {
+      if (group) flush(group);
+      group = kind;
+      if (id) html += `<tr class="persona-group"><th colspan="${columns}">${escapeHtml(groupNames[kind][en ? 1 : 0])}</th></tr>`;
+    }
+    if (!id) break;
+    const fallback = kind === 'basic' ? (basicNames[id] || styleNames[id]) : null;
+    names.push(entry?.label || (fallback ? fallback[en ? 0 : 1] : id));
   }
+  flush(group);
   return html;
 }
 
