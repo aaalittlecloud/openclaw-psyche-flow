@@ -63,6 +63,8 @@ export const DEFAULTS = deepFreeze({
   age: null as number | null,
   voiceOutput: false,
   stickersOutput: false,
+  /** Prompt-only guard for ordinary chat during an explicit sleep schedule slot. */
+  sleepChatGuard: false,
   /** Off by default: opt-in structural host-outcome signals (tool/delivery success/failure). */
   hostSignalsEnabled: false,
   traceEnabled: false,
@@ -104,6 +106,8 @@ export interface ResolvedConfig {
   /** Capability switches: whether the model MAY use voice / stickers. No frequency meaning. */
   voiceOutput: boolean;
   stickersOutput: boolean;
+  /** When true, the prompt asks for ordinary chat to wait during sleep slots. */
+  sleepChatGuard: boolean;
   /** Opt-in: translate host tool/delivery outcome facts into gentle affect signals. */
   hostSignalsEnabled: boolean;
   /** Keep bounded, in-memory transition traces. Admin only. */
@@ -178,6 +182,7 @@ export function resolveConfig(raw: unknown): ResolvedConfig {
     ageFromPersona,
     voiceOutput: typeof r.voiceOutput === 'boolean' ? r.voiceOutput : DEFAULTS.voiceOutput,
     stickersOutput: typeof r.stickersOutput === 'boolean' ? r.stickersOutput : DEFAULTS.stickersOutput,
+    sleepChatGuard: typeof r.sleepChatGuard === 'boolean' ? r.sleepChatGuard : DEFAULTS.sleepChatGuard,
     hostSignalsEnabled: typeof r.hostSignalsEnabled === 'boolean' ? r.hostSignalsEnabled : DEFAULTS.hostSignalsEnabled,
     traceEnabled: r.traceEnabled === true,
     loadEnabled: typeof r.loadEnabled === 'boolean' ? r.loadEnabled : DEFAULTS.loadEnabled,
@@ -262,6 +267,7 @@ export function resolveForAgent(global: ResolvedConfig, overrides: unknown): Res
     ageFromPersona,
     voiceOutput: typeof o.voiceOutput === 'boolean' ? o.voiceOutput : global.voiceOutput,
     stickersOutput: typeof o.stickersOutput === 'boolean' ? o.stickersOutput : global.stickersOutput,
+    sleepChatGuard: global.sleepChatGuard,
     scheduleItems: global.scheduleItems,
     // Resolve rate overrides on top of global rates so partial patches keep siblings.
     outputRates: o.sleep !== undefined || o.friction !== undefined

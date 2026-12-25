@@ -14,7 +14,7 @@ export type TemplateState = Record<string, unknown>;
 /** Fields persisted in the global template. Admin switches stay in openclaw.json. */
 export const TEMPLATE_FIELD_KEYS = [
   'personality', 'dynamics', 'affect', 'sleep', 'friction',
-  'timezone', 'initialSleepiness', 'age', 'voiceOutput', 'stickersOutput',
+  'timezone', 'initialSleepiness', 'age', 'voiceOutput', 'stickersOutput', 'sleepChatGuard',
   'randomEventsEnabled', 'randomEvents',
 ] as const;
 
@@ -37,6 +37,7 @@ export function templateFromConfig(cfg: ResolvedConfig): TemplateState {
     age: cfg.ageFromPersona ? null : cfg.age,
     voiceOutput: cfg.voiceOutput,
     stickersOutput: cfg.stickersOutput,
+    sleepChatGuard: cfg.sleepChatGuard,
     randomEventsEnabled: cfg.randomEventsEnabled,
     randomEvents: cfg.randomEvents,
   };

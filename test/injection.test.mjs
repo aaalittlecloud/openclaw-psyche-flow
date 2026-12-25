@@ -112,6 +112,18 @@ test('buildInjection fails closed when the skeleton cannot fit', () => {
   assert.equal(out, '');
 });
 
+test('sleepChatGuard adds a schedule-boundary prompt only during sleep', () => {
+  const now = Date.UTC(2026, 11, 21, 23, 30);
+  const sleep = { id: 'sleep', title: 'Sleep', start: '23:00', end: '06:00', weekday: 1, kind: 'sleep' };
+  const cfg = resolveConfig({ timezone: 'UTC', sleepChatGuard: true, scheduleItems: [sleep] });
+  const state = defaultAgentState('sleep-guard', cfg, now);
+  const view = applyTurn(state, cfg, now, []);
+  assert.match(renderInjection(view.state, view.cfg, now, view.output), /Sleep window: do not answer ordinary casual chat/);
+  const off = resolveConfig({ timezone: 'UTC', sleepChatGuard: false, scheduleItems: [sleep] });
+  const offView = applyTurn(defaultAgentState('sleep-guard-off', off, now), off, now, []);
+  assert.doesNotMatch(renderInjection(offView.state, offView.cfg, now, offView.output), /Sleep window/);
+});
+
 test('temperamentLine has three tiers and never names a persona', () => {
   const sensitive = { openness: 0.8, conscientiousness: -0.2, extraversion: -0.3, agreeableness: 0.7, neuroticism: 0.6 };
   const lean = temperamentLine(sensitive, 'lean');

@@ -18,9 +18,10 @@ test('negative valence favours direct words, not a cheerful sticker', () => {
   assert.doesNotMatch(t, /amplif/i, 'negative valence must not amplify with emoji');
 });
 
-test('positive valence allows a light emoji to amplify warmth', () => {
+test('positive valence gives a bounded light-emoji choice', () => {
   const t = modalityHint({ ...base, stickersEnabled: true, valence: 0.6 });
-  assert.match(t, /amplify/i);
+  assert.match(t, /prefer one light emoji or sticker/i);
+  assert.match(t, /host exposes that send action/i);
 });
 
 test('relational distance flips symbol guidance', () => {
@@ -42,12 +43,14 @@ test('age is a soft qualitative prior, not a quota', () => {
   const older = modalityHint({ ...base, stickersEnabled: true, age: 72 });
   assert.match(young, /playful/i);
   assert.match(older, /clear words/i);
-  assert.equal(modalityHint({ ...base, stickersEnabled: true, age: null }), '', 'unknown age adds nothing');
+  const unknown = modalityHint({ ...base, stickersEnabled: true, age: null });
+  assert.doesNotMatch(unknown, /fast, informal|clear words|playful/i, 'unknown age adds no age-specific prior');
 });
 
-test('voice is an affordance statement, never a frequency', () => {
+test('voice names tone-sensitive situations without becoming a quota', () => {
   const t = modalityHint({ ...base, voiceEnabled: true });
-  assert.match(t, /tone of voice/i);
+  assert.match(t, /tone, reassurance, humor, or nuance/i);
+  assert.match(t, /host exposes voice sending/i);
   assert.doesNotMatch(t, /\d/, 'no digits may appear in a qualitative hint');
 });
 

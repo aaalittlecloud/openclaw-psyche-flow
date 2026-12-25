@@ -15,7 +15,7 @@ import { isValidTimezone } from './schedule.js';
 
 const ALLOWED_KEYS = [
   'personality', 'timezone', 'randomEventsEnabled', 'randomEvents',
-  'age', 'voiceOutput', 'stickersOutput',
+  'age', 'voiceOutput', 'stickersOutput', 'sleepChatGuard',
 ] as const;
 
 export interface ConfigPatchValidation {
@@ -57,7 +57,7 @@ export function validateConfigPatch(raw: unknown, maxEntries = 50): ConfigPatchV
     const err = numberField(key, filtered[key], lo, hi);
     if (err) return { filtered, ignored, error: err };
   }
-  for (const key of ['randomEventsEnabled', 'voiceOutput', 'stickersOutput']) {
+  for (const key of ['randomEventsEnabled', 'voiceOutput', 'stickersOutput', 'sleepChatGuard']) {
     if (!(key in filtered)) continue;
     const err = boolField(key, filtered[key]);
     if (err) return { filtered, ignored, error: err };

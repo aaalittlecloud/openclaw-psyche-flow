@@ -56,11 +56,11 @@ test('event roll is opt-in: tools never consume an event opportunity', () => {
     'the fired event enters the same core step');
 });
 
-test('read-only snapshot does not advance persisted state', () => {
+test('read-only snapshot does not advance persisted state or assume quiet-rest drift', () => {
   const state = defaultAgentState('a', cfg);
   const snap = applyTurn(state, cfg, t0 + 3_600_000, []);
   assert.equal(state.core.drift, 0, 'caller state unchanged');
-  assert.ok(snap.output.core.state.drift < 0, 'projection shows elapsed time');
+  assert.equal(snap.output.core.state.drift, 0, 'unscheduled projection carries no quiet-rest drift');
 });
 
 test('turnContext honors per-agent overrides without touching global config', () => {

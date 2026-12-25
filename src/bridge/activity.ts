@@ -33,8 +33,13 @@ export interface ActivityPlan {
 
 /** Bound on tauWake modulation so a busy slot cannot compress it arbitrarily. 🔴 */
 export const ACTIVITY_TAU_BOUND = 0.6;
-/** Default drift slope when no slot is active: engaged, not quiet rest. 🔴 */
-export const DEFAULT_DRIFT_SLOPE_FACTOR = 0.25;
+/**
+ * No slot is evidence of neither quiet rest nor a particular activity. Keep
+ * the quiet-rest drift disabled until a schedule slot supplies its own law.
+ * Otherwise an unscheduled agent reaches the negative drift floor after a
+ * short idle period and appears emotionally frozen for the rest of the day.
+ */
+export const DEFAULT_DRIFT_SLOPE_FACTOR = 0;
 
 const PLAN: Readonly<Record<ActivityKind, ActivityPlan>> = Object.freeze({
   sleep:    { sleepMode: 'asleep', tauWakeFactor: 1,    stimulationFactor: 0,    zeitgeber: null },

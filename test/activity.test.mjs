@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  activityPlan, isCueOnset, ACTIVITY_KINDS,
+  activityPlan, isCueOnset, ACTIVITY_KINDS, DEFAULT_DRIFT_SLOPE_FACTOR,
 } from '../src/bridge/activity.ts';
 import { sanitizeScheduleItems } from '../src/schedule.ts';
 
@@ -30,6 +30,10 @@ test('stimulationFactor gates the quiet-rest drift slope by activity', () => {
   }
   assert.ok(activityPlan('work', 0).stimulationFactor > activityPlan('work', 1).stimulationFactor,
     'higher load reduces the quiet-rest slope further');
+});
+
+test('unscheduled time carries no quiet-rest drift assumption', () => {
+  assert.equal(DEFAULT_DRIFT_SLOPE_FACTOR, 0);
 });
 
 test('tauWake multiplier is bounded and intensity-scaled', () => {

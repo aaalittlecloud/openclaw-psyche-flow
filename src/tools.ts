@@ -366,7 +366,7 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
         `Output metering (host): fatigue text ${cfg.outputRates.sleep.textPerChar}/char, voice ${cfg.outputRates.sleep.voicePerChar}/char · friction text ${cfg.outputRates.friction.textPerChar}/char, voice ${cfg.outputRates.friction.voicePerChar}/char`,
         `Age: ${cfg.age === null ? 'unset (optional — no action needed)' : cfg.age + ' years'}${cfg.ageFromPersona ? ' (from persona)' : ''}`,
         `Random events: ${cfg.randomEventsEnabled ? 'on' : 'off'}, ${cfg.randomEvents.length} total`,
-        `Voice output: ${cfg.voiceOutput ? 'on' : 'off'}; sticker output: ${cfg.stickersOutput ? 'on' : 'off'}`,
+        `Voice output: ${cfg.voiceOutput ? 'on' : 'off'}; sticker output: ${cfg.stickersOutput ? 'on' : 'off'}; sleep chat guard: ${cfg.sleepChatGuard ? 'on' : 'off'}`,
         `Injection mode: ${cfg.injectionMode} (${INJECTION_LIMITS[cfg.injectionMode]} chars)`,
       ];
       const g = getConfig();
@@ -403,7 +403,7 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
         const scope = params.scope === 'global' ? 'global' : 'agent';
 
         if (scope === 'global') {
-          const agentOnly = ['age', 'voiceOutput', 'stickersOutput'];
+          const agentOnly = ['age', 'voiceOutput', 'stickersOutput', 'sleepChatGuard'];
           const skipped = agentOnly.filter((k) => { const has = k in filtered; if (has) delete filtered[k]; return has; });
           const updated = Object.keys(filtered);
           if (updated.length > 0) {
@@ -422,6 +422,9 @@ export function createTools(deps: ToolDeps, ctx: AgentContextLike): AnyTool[] {
 
         if ('initialSleepiness' in filtered) {
           return fail('initialSleepiness is a global default. Use scope="global" for this field.');
+        }
+        if ('sleepChatGuard' in filtered) {
+          return fail('sleepChatGuard is a global prompt switch. Use scope="global" to change it.');
         }
         return await store.mutate(agentId, (st) => {
           st.overrides = patchAgentOverrides(st.overrides, filtered);

@@ -280,7 +280,7 @@ both:   drift ← clamp(drift + moodRecovery·Σ g(uᵢ)·valenceᵢ, driftFloor
         intensityᵢ = sigmoid(lᵢ + driftGain·drift·valenceᵢ)
 ```
 
-`driftFactor` scales the awake slope in each interval. Unscheduled time uses 0.25.
+`driftFactor` scales the awake slope in each interval. Unscheduled time uses 0, because the absence of a schedule is not evidence of quiet rest.
 Rest and zero-intensity waking activities use 1. Other activities reduce the slope as intensity increases. `driftFloor` (default −0.35, an engineering bound) keeps a minutes-scale lab slope from
 extrapolating to an all-day −1 floor; only the bound is engineering, the linear form is the cited one.
 

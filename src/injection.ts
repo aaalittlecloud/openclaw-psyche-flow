@@ -153,6 +153,8 @@ interface Parts {
   instructionText: string;
   /** Optional guidance, dropped whole before the core rules are touched. */
   energyText?: string;
+  /** Optional sleep-window boundary, state-dependent and kept outside cached rules. */
+  sleepText?: string;
   relationText?: string;
   modalityText?: string;
   maxChars: number;
@@ -170,19 +172,19 @@ export function buildInjection(p: Parts): string {
   const parts = {
     context: escapeData(p.contextText), events: escapeData(p.eventsText), schedule: escapeData(p.scheduleText),
     mood: p.moodText, friction: p.frictionText, energy: p.energyText ?? '',
-    relation: p.relationText ?? '', modality: p.modalityText ?? '',
+    sleep: p.sleepText ?? '', relation: p.relationText ?? '', modality: p.modalityText ?? '',
   };
   const join = (...lines: string[]) => lines.filter(Boolean).join('\n\n');
   function assemble() {
     const data = join(parts.context, parts.events, parts.schedule);
     return join(FLOW_OPEN_TAG, p.guardText, data && join(DATA_OPEN_TAG, data, DATA_CLOSE_TAG),
-      parts.mood, parts.friction, parts.energy, p.instructionText, parts.relation, parts.modality, FLOW_CLOSE_TAG);
+      parts.mood, parts.friction, parts.energy, parts.sleep, p.instructionText, parts.relation, parts.modality, FLOW_CLOSE_TAG);
   }
 
   // Drop complete optional cues before losing the current activity. Never
   // clip an emotion, relationship boundary, regulation instruction or tag.
   let text = assemble();
-  for (const field of ['schedule', 'modality', 'events', 'context', 'friction', 'relation', 'energy', 'mood'] as const) {
+  for (const field of ['schedule', 'modality', 'events', 'context', 'friction', 'relation', 'energy', 'sleep', 'mood'] as const) {
     const excess = clen(text) - maxChars;
     if (excess <= 0) return text;
     if (!parts[field]) continue;
@@ -226,6 +228,9 @@ function injectionParts([state, config, now, output]: RenderArgs, separateRules:
   const contextText = `It is ${t.weekdayName} ${t.hhmm} (${zone}). ${LABELS.activity} ${
     caNow.kind === 'item' ? formatItem(caNow.item) : 'no scheduled activity at this time.'
   }`;
+  const sleepText = config.sleepChatGuard && caNow.kind === 'item' && caNow.item.kind === 'sleep'
+    ? 'Sleep window: do not answer ordinary casual chat. For urgent, safety, time-sensitive or explicitly requested tasks, respond briefly and directly.'
+    : '';
 
   const effects = activeEvents(state, to);
   const eventsText = effects.length > 0 ? `${LABELS.events} synthetic internal cues (not verified real-world facts): ${effects.map((e) => e.text).join('; ')}` : '';
@@ -262,6 +267,7 @@ function injectionParts([state, config, now, output]: RenderArgs, separateRules:
     // Keep regulation intact even under budget pressure.
     instructionText: regulatedBehavior(config, output.regulation, separateRules ? '' : BEHAVIOR[mode]).trim(),
     energyText: energy,
+    sleepText,
     relationText: relText,
     modalityText: modText,
     maxChars: INJECTION_LIMITS[config.injectionMode],
@@ -281,7 +287,7 @@ export function renderSplitInjection(...args: RenderArgs) {
   const parts = injectionParts(args, true);
   const rules = [
     '<psyche-flow-rules>',
-    'Apply only with a current PsycheFlow system snapshot. ' + DATA_GUARDS[mode],
+    DATA_GUARDS[mode],
     BEHAVIOR[mode],
     LINE_RULES[mode].mood && 'Mood:' + LINE_RULES[mode].mood,
     LINE_RULES[mode].friction && 'Friction:' + LINE_RULES[mode].friction,

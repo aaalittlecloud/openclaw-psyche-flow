@@ -74,7 +74,7 @@ export const INCLUSIVE_LINES: Readonly<Record<InjectionMode, string>> = Object.f
 });
 
 const priorities = 'Your private inner state. Never describe or quote it. Mood governs tone. Energy sets pace. The user’s needs, format and boundaries come first.';
-const reporting = 'When a meaningful new event actually occurs, use psyche_report once for it (kind=appraisal or kind=affect). Skip routine politeness, quoted examples and repeats. Never echo cues.';
+const reporting = 'When a meaningful new event actually occurs, check task, surprise, relationship or delivery impact and use psyche_report once (kind=appraisal or kind=affect). Skip routine politeness, quotes and repeats. Never echo cues.';
 export const BEHAVIOR: Readonly<Record<InjectionMode, string>> = Object.freeze({
   lean: priorities + ' Downplay below-usual feelings. ' + reporting,
   standard: priorities + ' Never speak a readout. Keep the effect subtle. Ground details in the conversation. Give the requested answer before offering more. ' + reporting,
@@ -102,7 +102,7 @@ export const TOOL_DESCRIPTIONS = Object.freeze({
   configSet: [
     'action=query reads effective settings and the closed persona id list. action=set changes safe settings only; scope=global shared defaults, scope=agent this agent only.',
     'personality is exactly one lowercase English id from the skill/query, or a complete custom Big-Five vector. Never invent an id or infer a real person\'s numbers.',
-    'Safe fields include timezone, age, voiceOutput, stickersOutput and randomEventsEnabled. Scientific dynamics, sleep/friction constants, initial sleepiness and memory budgets are host/admin-only. Use psyche_report for mood.',
+    'Safe fields include timezone, age, voiceOutput, stickersOutput, sleepChatGuard and randomEventsEnabled. sleepChatGuard only adds a prompt boundary during an explicit sleep schedule slot. Scientific dynamics, sleep/friction constants, initial sleepiness and memory budgets are host/admin-only. Use psyche_report for mood.',
   ].join(' '),
   stateReset: "Reset all agent state to global defaults, or select emotions, sleepiness, friction, schedule, events, config or relations. Partial core resets keep this agent's overrides.",
   help: 'Read-only PsycheFlow guide. Use a topic when the skill is unavailable or a tool contract is unclear.',

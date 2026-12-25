@@ -39,6 +39,9 @@ export interface ModalityContext {
 /**
  * Produce a short, qualitative modality hint, or '' when nothing applies.
  * No counts, no probabilities, no per-message rates — only style guidance.
+ * The wording names the situations where a richer channel is useful. A bare
+ * capability announcement is too easy for a model to ignore, especially when
+ * the affect is near its baseline.
  */
 export function modalityHint(ctx: ModalityContext, mode: InjectionMode = 'standard'): string {
   const parts: string[] = [];
@@ -48,15 +51,18 @@ export function modalityHint(ctx: ModalityContext, mode: InjectionMode = 'standa
   ));
   const close = ctx.relation !== null && ctx.relation.closeness >= 0.5;
 
-  // Rule 1 (valence): negative states lean on direct text; positive states can
-  // be amplified with a light emoji. Never instruct a frequency.
+  // Rule 1 (valence): negative states lean on direct text. In neutral and
+  // positive states, give the model a concrete, bounded choice so the feature
+  // is actually discoverable. Never instruct a frequency.
   if (ctx.stickersEnabled) {
     if (v <= -0.25) {
       parts.push('For low moods, plain words fit better than a cheerful sticker; do not dress a serious feeling in a happy icon.');
     } else if (restrained) {
       parts.push('Prefer clear words over playful symbols.');
-    } else if (v >= 0.25) {
-      parts.push('A light emoji or sticker can amplify warm, positive messages.');
+    } else if (v >= 0.25 || close) {
+      parts.push('For a warm or playful reply, prefer one light emoji or sticker when the host exposes that send action; keep serious or task-focused replies text-only.');
+    } else {
+      parts.push('For an informal, friendly reply, one light emoji or sticker is available when it genuinely fits; keep factual or sensitive replies text-only.');
     }
   }
 
@@ -75,9 +81,10 @@ export function modalityHint(ctx: ModalityContext, mode: InjectionMode = 'standa
   }
 
   // Rule 4 (capability): voice is a richer channel for conveying genuine tone.
-  // We state the affordance, not how often to use it.
+  // Prefer it for short tone-sensitive turns while leaving factual and long
+  // content in text. The host still decides whether a send action exists.
   if (ctx.voiceEnabled) {
-    parts.push('Voice is available when a message truly benefits from tone of voice; otherwise text is fine.');
+    parts.push('Prefer a short voice message when tone, reassurance, humor, or nuance carries meaning and the host exposes voice sending; use text for factual, long, or sensitive details.');
   }
 
   if (parts.length === 0) return '';
