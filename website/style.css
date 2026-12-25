@@ -79,7 +79,7 @@ h2{font-size:clamp(34px,3.5vw,52px);line-height:1.2;letter-spacing:-.036em;margi
 .boundary-note b{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;color:var(--accent);font-size:11px;background:var(--edge)}
 .boundary-note+ .personality-panel{margin-top:0}
 [data-theme=dark] .tool-ribbon code{background:#ffffff0a}
-.personality-panel{display:block;margin-top:22px;padding:clamp(25px,4vw,42px);border-radius:30px;text-align:left}
+.personality-panel{display:block;margin-top:22px;padding:clamp(25px,4vw,42px);border-radius:30px;text-align:left;min-height:0;overflow:visible}
 .personality-copy{max-width:780px;margin-bottom:24px}
 .personality-copy h3{margin:13px 0 13px;font-size:clamp(23px,2.4vw,32px);line-height:1.25;letter-spacing:-.03em}
 .personality-copy p:not(.eyebrow){max-width:52em;font-size:15px;line-height:1.75}
@@ -88,9 +88,11 @@ h2{font-size:clamp(34px,3.5vw,52px);line-height:1.2;letter-spacing:-.036em;margi
 [data-theme=dark] .persona-table-wrap{background:transparent}
 .persona-table{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
 .persona-table caption{text-align:left;color:var(--sub);font-size:12px;margin:0 0 7px}
-.persona-table-wrap{max-height:none;overflow-x:auto;overflow-y:visible;overscroll-behavior:visible;scrollbar-gutter:auto}
-.persona-table{min-width:760px;border-collapse:separate;border-spacing:9px;font-size:14px;table-layout:fixed}
-.persona-table td{width:20%;padding:14px 15px;color:var(--ink);font-weight:650;text-align:left;white-space:normal;line-height:1.35;border:1px solid var(--edge);border-radius:14px;background:#ffffff30;transition:background .2s,border-color .2s,transform .2s}
+.persona-table-wrap{max-height:none;overflow:visible;overscroll-behavior:visible;scrollbar-gutter:auto}
+.persona-table{width:100%;min-width:0;border-collapse:separate;border-spacing:0;font-size:14px;table-layout:fixed}
+.persona-table tbody{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+.persona-table tr{display:contents}
+.persona-table td{width:auto;min-width:0;padding:14px 15px;color:var(--ink);font-weight:650;text-align:left;white-space:normal;line-height:1.35;border:1px solid var(--edge);border-radius:14px;background:#ffffff30;transition:background .2s,border-color .2s,transform .2s}
 .persona-table td:hover{background:var(--control);border-color:var(--accent);transform:translateY(-2px)}
 [data-theme=dark] .persona-table td{background:#ffffff12}
 [data-theme=dark] .persona-table td:hover{background:var(--control)}
@@ -219,6 +221,6 @@ figcaption{backdrop-filter:none;background:linear-gradient(140deg,#ffffffdf,#fff
  .tool-ribbon{justify-content:flex-start;padding-inline:14px}
  .boundary-note{justify-content:flex-start;gap:10px 16px}
  .personality-panel{padding:21px 15px;border-radius:24px}
- .persona-table-wrap{padding:0;overflow-x:auto;overflow-y:visible;max-height:none}
- .persona-table{min-width:620px}
+ .persona-table-wrap{padding:0;overflow:visible;max-height:none}
+ .persona-table{min-width:0}.persona-table tbody{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.persona-table td{padding:12px 9px;font-size:12px}
 }
