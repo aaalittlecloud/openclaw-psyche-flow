@@ -204,7 +204,7 @@ export const PERSONAS: Readonly<Record<string, PersonaEntry>> = Object.freeze({
 });
 
 /** The complete closed list of ids, derived from the one table. */
-export const PERSONA_IDS: readonly string[] = Object.freeze(Object.keys(PERSONAS));
+export const PERSONA_IDS: readonly string[] = Object.freeze(Object.keys(PERSONAS).sort());
 
 /** Canonical id shape: lowercase English snake_case, with optional digits. */
 const PERSONA_ID_RE = /^[a-z][a-z0-9_]*$/;

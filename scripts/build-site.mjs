@@ -36,43 +36,48 @@ if (personaIds.length !== new Set(expectedPersonaIds).size || personaIds.some(id
 
 const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
 const basicNames = {
-  moderate: ['moderate', '中等'], balanced: ['balanced', '均衡'], resilient: ['resilient', '韧性'],
-  reactive: ['reactive', '敏感反应'], steady: ['steady', '稳定'], sensitive: ['sensitive', '细腻'],
+  moderate: ['Moderate', '中等'], balanced: ['Balanced', '均衡'], resilient: ['Resilient', '韧性'],
+  reactive: ['Reactive', '敏感反应'], steady: ['Steady', '稳定'], sensitive: ['Sensitive', '细腻'],
 };
 const styleNames = {
-  optimistic: ['optimistic', '乐观'], calm: ['calm', '平静'], bold: ['bold', '果敢'], gentle: ['gentle', '温和'],
-  curious: ['curious', '好奇'], diligent: ['diligent', '勤勉'], sociable: ['sociable', '社交'], withdrawn: ['withdrawn', '内敛'],
-  emotional: ['emotional', '感受性'], fiery: ['fiery', '热烈'], composed: ['composed', '沉着'], adventurous: ['adventurous', '冒险'],
+  optimistic: ['Optimistic', '乐观'], calm: ['Calm', '平静'], bold: ['Bold', '果敢'], gentle: ['Gentle', '温和'],
+  curious: ['Curious', '好奇'], diligent: ['Diligent', '勤勉'], sociable: ['Sociable', '社交'], withdrawn: ['Withdrawn', '内敛'],
+  emotional: ['Emotional', '感受性'], fiery: ['Fiery', '热烈'], composed: ['Composed', '沉着'], adventurous: ['Adventurous', '冒险'],
 };
 const groupNames = {
   basic: ['基础人格', 'Basic profiles'], character: ['角色人格', 'Character personas'],
 };
+const FEATURED_GROUPS = {
+  'zh-CN': [
+    ['basic', ['balanced', 'moderate'], '基础人格', '稳定起点'],
+    ['western', ['hamlet', 'sherlock'], '西方名著', '经典人物'],
+    ['chinese', ['cao_cao', 'wukong'], '中国名著', '熟悉的文学形象'],
+    ['screen', ['gao_qi_qiang', 'zhen_huan'], '现代影视', '影视角色'],
+    ['virtual', ['doraemon', 'pikachu'], '现代虚拟形象', '动画与虚拟角色'],
+    ['ai', ['chatgpt_long', 'deepseek_fish'], 'AI 与网络形象', '当代网络角色'],
+  ],
+  en: [
+    ['basic', ['balanced', 'moderate'], 'Basic personalities', 'Stable starting points'],
+    ['western', ['hamlet', 'sherlock'], 'Western classics', 'Classic figures'],
+    ['chinese', ['cao_cao', 'wukong'], 'Chinese classics', 'Familiar literary figures'],
+    ['screen', ['spider_man', 'tony_stark'], 'Modern screen', 'Film and television'],
+    ['virtual', ['elsa', 'sponge_bob'], 'Modern virtual icons', 'Animation and virtual characters'],
+    ['popular', ['batman', 'pikachu'], 'Popular icons', 'Widely recognized figures'],
+  ],
+};
 function personaRows(en) {
   const columns = 4;
-  let group = '';
   let html = '';
-  let names = [];
-  const flush = kind => {
-    for (let index = 0; index < names.length; index += columns) {
-      const cells = names.slice(index, index + columns).map(name => `<td>${escapeHtml(name)}</td>`);
-      while (cells.length < columns) cells.push('<td aria-hidden="true"></td>');
-      html += `<tr class="persona-row persona-${kind}">${cells.join('')}</tr>`;
-    }
-    names = [];
-  };
-  for (const id of [...personaIds, null]) {
-    const entry = id ? personas[id] : null;
-    const kind = id && (profileIds.includes(id) || !entry?.label) ? 'basic' : 'character';
-    if (kind !== group) {
-      if (group) flush(group);
-      group = kind;
-      if (id) html += `<tr class="persona-group"><th colspan="${columns}">${escapeHtml(groupNames[kind][en ? 1 : 0])}</th></tr>`;
-    }
-    if (!id) break;
-    const fallback = kind === 'basic' ? (basicNames[id] || styleNames[id]) : null;
-    names.push(entry?.label || (fallback ? fallback[en ? 0 : 1] : id));
+  for (const [kind, ids, title, note] of FEATURED_GROUPS[en ? 'en' : 'zh-CN']) {
+    const names = [...ids].sort().map(id => {
+      const entry = personas[id];
+      const fallback = kind === 'basic' ? (basicNames[id] || styleNames[id]) : null;
+      return entry?.label || (fallback ? fallback[en ? 0 : 1] : id);
+    }).sort((a, b) => a.localeCompare(b, en ? 'en' : 'zh-CN', { sensitivity: 'base' }));
+    const cells = [`<th scope="row"><strong>${escapeHtml(title)}</strong><small>${escapeHtml(note)}</small></th>`, ...names.map(name => `<td>${escapeHtml(name)}</td>`)];
+    while (cells.length < columns) cells.push('<td aria-hidden="true"></td>');
+    html += `<tr class="persona-category persona-${kind}">${cells.join('')}</tr>`;
   }
-  flush(group);
   return html;
 }
 
