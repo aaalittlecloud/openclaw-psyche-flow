@@ -56,7 +56,7 @@ test('config schema uses the current model fields only', () => {
   for (const id of ['optimistic', 'calm', 'bold', 'curious']) {
     assert.ok(profile.enum.includes(id), `basic persona ${id} present`);
   }
-  for (const id of ['sherlock', 'hermione', 'wukong', 'spiderman']) {
+  for (const id of ['sherlock', 'hermione', 'wukong', 'spider_man']) {
     assert.ok(profile.enum.includes(id), `character persona ${id} present`);
   }
   assert.equal(profile.default, 'moderate');

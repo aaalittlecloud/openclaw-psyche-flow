@@ -46,7 +46,7 @@ test('localized display labels remain distinct from machine-readable ids', () =>
     if (label !== id) assert.equal(isPersonaInput(label), false, id);
   }
   assert.match(PERSONAS.wukong.label, /孙悟空/);
-  assert.match(PERSONAS.zhenhuan.label, /甄嬛/);
+  assert.match(PERSONAS.zhen_huan.label, /甄嬛/);
 });
 
 test('unknown ids, Chinese names and multi-word spellings are rejected', () => {

@@ -22,7 +22,7 @@
 | Admin control | The host controls scientific parameters, permissions, allowlists and diagnostic scope | The model only changes safe presentation and input settings |
 | A model that knows the plugin | The bundled skill and read-only `psyche_help` explain tool roles and minimal examples | The model still has a discovery path when the skill is unavailable |
 
-Personality presets are directional Big Five style priors. They do not force character lines or assess real people. The complete preset list is in the [personality section of the configuration reference](docs/REFERENCE.md#16-personality).
+Personality presets are directional Big Five style priors. They do not provide persona prompts or character lines, and they do not assess real people. The complete basic and character list is in the [personality section of the configuration reference](docs/REFERENCE.md#16-personality).
 
 The plugin never initiates messages or builds a chat archive. Its simulated state describes the agent and cannot assess a person’s psychology.
 

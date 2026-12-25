@@ -156,7 +156,7 @@ test('product pages are standalone and link to the matching lab locale', () => {
       assert.ok(readFileSync(new URL('../dist/site/' + file, import.meta.url)).length > 0);
     assert.doesNotMatch(home, /id="sliders"|playerTemplate|id="plot"/);
     assert.match(read(lab), /id="sliders"/);
-    assert.match(home, /href="#experience"/);
+    assert.match(home, /href="#capabilities"/);
     assert.match(home, /id="copy"/);
     assert.ok(home.includes('href="' + lab + '.html"'));
     assert.ok(read(lab).includes('href="' + name + '.html"'));
