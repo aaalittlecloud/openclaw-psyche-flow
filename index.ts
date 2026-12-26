@@ -195,7 +195,9 @@ export default definePluginEntry({
             log.warn('skipped snapshot: missing run identity or insufficient prompt budget');
             return;
           }
-          const appendSystemContext = split?.rules ?? renderInjection(...args);
+          const appendSystemContext = split
+            ? (split.rules || split.snapshot)
+            : renderInjection(...args);
           const chars = [...appendSystemContext].length + (split ? 2 + [...split.snapshot].length : 0);
           const mode = view.cfg.injectionMode;
           if (chars) diagnostics.noteInjection(key, chars, mode, INJECTION_LIMITS[mode], now);

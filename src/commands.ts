@@ -110,7 +110,7 @@ function previewLengths(view: TurnResult, now: number, path: Diagnostics['inject
     const args = [view.state, cfg, now, view.output] as const;
     const split = path === 'split' ? renderSplitInjection(...args) : undefined;
     const text = split
-      ? (split.snapshot ? split.rules + '\n\n' + split.snapshot : '')
+      ? [split.rules, split.snapshot].filter(Boolean).join('\n\n')
       : renderInjection(...args);
     return `${injectionMode} ${[...text].length}`;
   });

@@ -118,7 +118,10 @@ test('sleepChatGuard adds a schedule-boundary prompt only during sleep', () => {
   const cfg = resolveConfig({ timezone: 'UTC', sleepChatGuard: true, scheduleItems: [sleep] });
   const state = defaultAgentState('sleep-guard', cfg, now);
   const view = applyTurn(state, cfg, now, []);
-  assert.match(renderInjection(view.state, view.cfg, now, view.output), /Sleep window: do not answer ordinary casual chat/);
+  assert.equal(renderInjection(view.state, view.cfg, now, view.output), 'Sleep window: answer only urgent, safety, time-sensitive, or explicitly requested tasks, and keep the reply brief.');
+  const split = renderSplitInjection(view.state, view.cfg, now, view.output);
+  assert.equal(split.rules, '');
+  assert.equal(split.snapshot, 'Sleep window: answer only urgent, safety, time-sensitive, or explicitly requested tasks, and keep the reply brief.');
   const off = resolveConfig({ timezone: 'UTC', sleepChatGuard: false, scheduleItems: [sleep] });
   const offView = applyTurn(defaultAgentState('sleep-guard-off', off, now), off, now, []);
   assert.doesNotMatch(renderInjection(offView.state, offView.cfg, now, offView.output), /Sleep window/);

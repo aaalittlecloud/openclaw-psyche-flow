@@ -92,13 +92,15 @@ function* systemFields(payload: Row): Generator<Field> {
 
 /** On retries, the snapshot and its rules can be in different system fields. */
 export function attachSnapshot(payload: unknown, { rules, snapshot }: Snapshot): Update {
-  if (!record(payload) || !rules || !snapshot) return { status: 'unmatched' };
+  const marker = rules || snapshot;
+  const addition = [rules, snapshot].filter(Boolean).join('\n\n');
+  if (!record(payload) || !marker || !addition) return { status: 'unmatched' };
   let target: Field | undefined;
   for (const field of systemFields(payload)) {
     if (field.text.includes(FLOW_OPEN_TAG)) return { status: 'present' };
-    if (!target && field.text.includes(rules)) target = field;
+    if (!target && field.text.includes(marker)) target = field;
   }
   if (!target) return { status: 'unmatched' };
-  const text = target.text.replace(rules, () => rules + '\n\n' + snapshot);
+  const text = target.text.replace(marker, () => addition);
   return { status: 'attached', payload: target.replace(text) };
 }

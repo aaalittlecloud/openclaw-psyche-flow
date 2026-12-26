@@ -59,6 +59,14 @@ test('a retry with the snapshot in another system field never adds a second copy
   }
 });
 
+test('a sleep-only split prompt can attach without a second snapshot block', () => {
+  const sleepSentence = 'Sleep window: answer only urgent, safety, time-sensitive, or explicitly requested tasks, and keep the reply brief.';
+  const body = { instructions: 'Host ' + sleepSentence + ' suffix' };
+  const result = attachSnapshot(body, { rules: '', snapshot: sleepSentence });
+  assert.equal(result.status, 'attached');
+  assert.equal(result.payload.instructions, body.instructions);
+});
+
 test('refreshing a run moves its expiry past older entries', t => {
   let now = 0;
   t.mock.method(Date, 'now', () => now);

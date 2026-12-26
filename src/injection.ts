@@ -27,6 +27,8 @@ export const FLOW_OPEN_TAG = '<psyche-flow>';
 export const FLOW_CLOSE_TAG = '</psyche-flow>';
 export const DATA_OPEN_TAG = '<data>';
 export const DATA_CLOSE_TAG = '</data>';
+/** Single prompt used during an explicit sleep slot when the guard is on. */
+export const SLEEP_CHAT_GUARD_TEXT = 'Sleep window: answer only urgent, safety, time-sensitive, or explicitly requested tasks, and keep the reply brief.';
 
 function escapeData(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -229,7 +231,7 @@ function injectionParts([state, config, now, output]: RenderArgs, separateRules:
     caNow.kind === 'item' ? formatItem(caNow.item) : 'no scheduled activity at this time.'
   }`;
   const sleepText = config.sleepChatGuard && caNow.kind === 'item' && caNow.item.kind === 'sleep'
-    ? 'Sleep window: do not answer ordinary casual chat. For urgent, safety, time-sensitive or explicitly requested tasks, respond briefly and directly.'
+    ? SLEEP_CHAT_GUARD_TEXT
     : '';
 
   const effects = activeEvents(state, to);
@@ -276,7 +278,8 @@ function injectionParts([state, config, now, output]: RenderArgs, separateRules:
 
 /** Combined format for hosts without request-scoped injection. */
 export function renderInjection(...args: RenderArgs): string {
-  return buildInjection(injectionParts(args, false));
+  const parts = injectionParts(args, false);
+  return parts.sleepText || buildInjection(parts);
 }
 
 /** Only mode-dependent rules enter the host's cached prompt. The request
@@ -285,6 +288,7 @@ export function renderSplitInjection(...args: RenderArgs) {
   const [, config] = args;
   const mode = config.injectionMode;
   const parts = injectionParts(args, true);
+  if (parts.sleepText) return { rules: '', snapshot: parts.sleepText };
   const rules = [
     '<psyche-flow-rules>',
     DATA_GUARDS[mode],
