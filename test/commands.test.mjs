@@ -155,9 +155,9 @@ test('status skips every ongoing activity before selecting the next one', async 
   t.mock.method(Date, 'now', () => Date.UTC(2026, 11, 23, 10));
   const f = fixture({ scheduleItems: [
     ...Array.from({ length: 6 }, (_, i) => ({
-      title: 'Ongoing' + i, start: '09:0' + i, end: '11:00', date: '2026-12-23',
+      title: 'Ongoing' + i, start: '09:0' + i, end: '11:00', date: '2026-12-23', kind: 'work',
     })),
-    { title: 'Lunch', start: '12:00', end: '13:00', date: '2026-12-23' },
+    { title: 'Lunch', start: '12:00', end: '13:00', date: '2026-12-23', kind: 'meal' },
   ] });
   const { text } = await invoke(f);
   assert.match(text, /next: "Lunch"/);
@@ -167,7 +167,7 @@ test('verbose compares rendered sizes on the same turn without touching storage 
   const now = Date.UTC(2026, 11, 23, 10);
   t.mock.method(Date, 'now', () => now);
   const f = fixture({ scheduleItems: [
-    { title: '🎨', start: '09:00', end: '11:00', date: '2026-12-23' },
+    { title: '🎨', start: '09:00', end: '11:00', date: '2026-12-23', kind: 'work' },
   ] });
   const state = await f.store.get('main');
   const before = structuredClone(state);

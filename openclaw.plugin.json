@@ -207,7 +207,7 @@
             "start": { "type": "string" },
             "end": { "type": "string" },
             "note": { "type": "string" },
-            "kind": { "type": "string", "enum": ["sleep", "rest", "work", "exercise", "meal", "social", "light", "screen"], "description": "Observable activity type; sleep selects Process-S recovery, awake kinds modulate tauWake, and meal/social/exercise/light act as entraining cues." },
+            "kind": { "type": "string", "enum": ["sleep", "rest", "work", "exercise", "meal", "social", "light", "screen"], "description": "Observable activity kind; sleep selects Process-S recovery, rest means quiet rest, work/exercise/screen are sustained activities, and meal/social/light act as entraining cues. No legacy type aliases are accepted." },
             "intensity": { "type": "number", "minimum": 0, "maximum": 1, "description": "Cue strength / mental load 0..1 (default 1)." }
           },
           "required": ["title", "start", "end", "kind"],

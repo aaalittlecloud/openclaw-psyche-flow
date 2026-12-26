@@ -23,6 +23,7 @@ test('validateEntry: add requires title/start/end/kind + weekday or date', () =>
   assert.equal(validateEntry({ ...base, date: '2026-02-30' }, false).ok, false);
   assert.equal(validateEntry({ ...base, kind: 'bogus' }, false).ok, false);
   assert.equal(validateEntry({ ...base, intensity: 2 }, false).ok, false);
+  assert.equal(validateEntry({ ...base, type: 'work' }, false).ok, false);
   assert.equal(validateEntry({ ...base, weekday: 1, date: '2026-01-05' }, false).ok, false, 'mutually exclusive');
 });
 
@@ -41,14 +42,14 @@ test('applySchedule add / update / remove with ids', () => {
   assert.equal(removed.items.length, 0);
 });
 
-test('sanitizeScheduleItems drops invalid and normalizes stored entries', () => {
+test('sanitizeScheduleItems drops invalid and requires canonical kind', () => {
   const items = sanitizeScheduleItems([
     { ...base, id: 'a' },
     { title: 'Sleep', start: '23:00', end: '07:00', weekday: 2, sleepinessRate: -0.5 },
     { bad: true },
   ]);
-  assert.equal(items.length, 2);
-  assert.equal(items[1].kind, 'sleep', 'sleep title maps to sleep kind');
+  assert.equal(items.length, 1);
+  assert.equal(items[0].kind, 'work');
 });
 
 test('timeInZone: weekday 1=Mon, invalid tz falls back', () => {

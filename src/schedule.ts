@@ -9,7 +9,7 @@
  */
 import crypto from 'node:crypto';
 import { sanitizeInlineText } from './utils.js';
-import { ACTIVITY_KINDS, isActivityKind, storedKindFor, type ActivityKind } from './bridge/activity.js';
+import { ACTIVITY_KINDS, isActivityKind, type ActivityKind } from './bridge/activity.js';
 
 export interface ScheduleItem {
   id: string;
@@ -19,7 +19,7 @@ export interface ScheduleItem {
   start: string;
   end: string;
   note: string;
-  /** Behaviourally observable activity type (sleep/rest/work/exercise/meal/social/light/screen). */
+  /** Behaviourally observable activity kind (sleep/rest/work/exercise/meal/social/light/screen). */
   kind: ActivityKind;
   /** Cue strength / mental load in 0..1 (default 1). Scales tau modulation and zeitgeber intensity. */
   intensity?: number;
@@ -128,19 +128,7 @@ function validatedItems(raw: unknown, limit: number): ScheduleItem[] {
   if (!Array.isArray(raw)) return [];
   const out: ScheduleItem[] = [];
   for (const entry of raw) {
-    // When `kind` is absent, derive it from the title / stored rate.
-    let candidate = entry;
-    if (entry && typeof entry === 'object' && !Array.isArray(entry)) {
-      const e = entry as Record<string, unknown>;
-      if (!isActivityKind(e.kind)) {
-        const rate = Number(e.sleepinessRate);
-        candidate = {
-          ...e,
-          kind: storedKindFor(e.title, Number.isFinite(rate) ? rate : 0),
-        };
-      }
-    }
-    const v = validateEntry(candidate, false);
+    const v = validateEntry(entry, false);
     if (v.ok) {
       out.push(v.entry);
       if (out.length >= limit) break;
@@ -213,6 +201,8 @@ export function validateEntry(entry: unknown, partial = false, opts: ValidateEnt
     if (typeof e.end !== 'string' || !HHMM_RE.test(e.end)) problems.push('end must be in HH:mm format');
     else result.end = e.end;
   } else if (!partial) problems.push('Missing end');
+
+  if (Object.hasOwn(e, 'type')) problems.push('type has been removed; use kind');
 
   if (has('note')) {
     const s = typeof e.note === 'string' ? sanitizeInlineText(e.note) : '';

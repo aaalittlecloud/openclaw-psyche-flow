@@ -61,13 +61,12 @@ test('cue onset is a narrow window at slot start', () => {
   assert.equal(isCueOnset('garbage', 12), false);
 });
 
-test('stored schedules without kind normalize to observable kinds', () => {
+test('stored schedules without canonical kind are rejected', () => {
   const items = sanitizeScheduleItems([
     { title: 'Night sleep', start: '23:00', end: '07:00', weekday: 1, sleepinessRate: -0.6 },
     { title: 'Deep work', start: '09:00', end: '11:00', weekday: 1, sleepinessRate: 0.8 },
     { title: 'Idle', start: '11:00', end: '12:00', weekday: 1, sleepinessRate: 0 },
   ]);
-  assert.equal(items[0].kind, 'sleep');
-  assert.equal(items[1].kind, 'work');
-  assert.equal(items[2].kind, 'rest');
+  assert.deepEqual(items, []);
+  assert.deepEqual(sanitizeScheduleItems([{ title: 'Old type', start: '09:00', end: '10:00', weekday: 1, type: 'work' }]), []);
 });

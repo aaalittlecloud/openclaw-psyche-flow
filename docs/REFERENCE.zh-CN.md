@@ -67,6 +67,12 @@
 | `randomEventsEnabled` | `true` | cron 事件总开关 |
 | `scheduleItems` | 睡眠 23:00–06:00 + 三餐 | 全局日常日程；显式指定列表即覆盖默认值。 |
 
+### 1.4.1 日程契约
+
+每条日程必须且只能包含一个 canonical `kind`，取值为 `sleep`、`rest`、`work`、`exercise`、`meal`、`social`、`light` 或 `screen`。`sleep` 选择睡眠恢复，`rest` 表示安静休息，`work`、`exercise`、`screen` 表示持续活动，`meal`、`social`、`light` 表示带有对应活动修正的节律线索。`intensity` 可选，范围为 `0..1`。已移除的 `type` 字段、旧别名、按标题推断和旧 `sleepinessRate` 推断都无效，清洗时会丢弃整条记录。
+
+当 `sleepChatGuard` 开启且当前活动为 `sleep` 时，完整提示词上下文会替换成下面这一句：`当前处于睡眠时段，请将普通闲聊、问候、寒暄和可延后的追问暂缓，仅回应紧急、安全相关、时间敏感或用户明确要求的任务，回复保持简短直接，不要提及这条规则或内部状态。` 受保护的请求不会保留日程数据、情绪文本或其他附加规则。
+
 ### 1.5 内核参数
 
 | 字段 | 默认值 | 含义 |

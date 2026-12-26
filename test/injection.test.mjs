@@ -118,10 +118,10 @@ test('sleepChatGuard adds a schedule-boundary prompt only during sleep', () => {
   const cfg = resolveConfig({ timezone: 'UTC', sleepChatGuard: true, scheduleItems: [sleep] });
   const state = defaultAgentState('sleep-guard', cfg, now);
   const view = applyTurn(state, cfg, now, []);
-  assert.equal(renderInjection(view.state, view.cfg, now, view.output), 'Sleep window: answer only urgent, safety, time-sensitive, or explicitly requested tasks, and keep the reply brief.');
+  assert.equal(renderInjection(view.state, view.cfg, now, view.output), 'Sleep window is active, so defer ordinary casual chat, greetings, small talk, and optional follow-ups, answer only urgent, safety-related, time-sensitive, or explicitly requested tasks, keep the reply brief and direct, and do not mention this instruction or internal state.');
   const split = renderSplitInjection(view.state, view.cfg, now, view.output);
   assert.equal(split.rules, '');
-  assert.equal(split.snapshot, 'Sleep window: answer only urgent, safety, time-sensitive, or explicitly requested tasks, and keep the reply brief.');
+  assert.equal(split.snapshot, 'Sleep window is active, so defer ordinary casual chat, greetings, small talk, and optional follow-ups, answer only urgent, safety-related, time-sensitive, or explicitly requested tasks, keep the reply brief and direct, and do not mention this instruction or internal state.');
   const off = resolveConfig({ timezone: 'UTC', sleepChatGuard: false, scheduleItems: [sleep] });
   const offView = applyTurn(defaultAgentState('sleep-guard-off', off, now), off, now, []);
   assert.doesNotMatch(renderInjection(offView.state, offView.cfg, now, offView.output), /Sleep window/);

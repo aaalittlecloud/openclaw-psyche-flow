@@ -58,20 +58,6 @@ export function isActivityKind(v: unknown): v is ActivityKind {
 }
 
 /**
- * Resolve a stored kind. When `kind` is absent, a sleep title or a strongly
- * negative rate maps to `sleep`, a strongly positive rate to `work`, otherwise
- * to light `rest`.
- */
-export function storedKindFor(title: unknown, storedRate: unknown): ActivityKind {
-  const t = typeof title === 'string' ? title.toLowerCase() : '';
-  const r = Number(storedRate);
-  // Chinese sleep titles are recognized too.
-  if (t.includes('sleep') || t.includes('睡') || (Number.isFinite(r) && r <= -0.3)) return 'sleep';
-  if (Number.isFinite(r) && r >= 0.3) return 'work';
-  return 'rest';
-}
-
-/**
  * Resolve one activity into its plan. Unknown kinds degrade to neutral `rest`.
  * Intensity scales only the DEVIATION from neutral, so intensity 0 = baseline
  * tauWake and no phase effect.

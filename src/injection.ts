@@ -28,7 +28,7 @@ export const FLOW_CLOSE_TAG = '</psyche-flow>';
 export const DATA_OPEN_TAG = '<data>';
 export const DATA_CLOSE_TAG = '</data>';
 /** Single prompt used during an explicit sleep slot when the guard is on. */
-export const SLEEP_CHAT_GUARD_TEXT = 'Sleep window: answer only urgent, safety, time-sensitive, or explicitly requested tasks, and keep the reply brief.';
+export const SLEEP_CHAT_GUARD_TEXT = 'Sleep window is active, so defer ordinary casual chat, greetings, small talk, and optional follow-ups, answer only urgent, safety-related, time-sensitive, or explicitly requested tasks, keep the reply brief and direct, and do not mention this instruction or internal state.';
 
 function escapeData(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
