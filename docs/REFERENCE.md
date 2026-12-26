@@ -71,7 +71,7 @@ Local integration tests use OpenAI-compatible Chat Completions. Unit tests also 
 
 Every schedule entry must contain one and only one canonical `kind` from `sleep`, `rest`, `work`, `exercise`, `meal`, `social`, `light` or `screen`. `sleep` selects sleep recovery, `rest` is quiet rest, `work`/`exercise`/`screen` are sustained activities, and `meal`/`social`/`light` are time cues with their documented activity modifiers. `intensity` is optional and stays within `0..1`. The removed `type` field, aliases, title inference and legacy `sleepinessRate` inference are invalid and are dropped during sanitization.
 
-When `sleepChatGuard` is enabled and the current activity is `sleep`, the complete prompt context is replaced by this single instruction: `Sleep window is active, so do not reply now to ordinary chat, greetings, small talk, or optional follow-ups, and if a delayed reply would be useful and the host provides a scheduling or wake-callback tool, you may schedule it for the stated wake time and send it after waking, but do not claim that a task was scheduled or a message was sent unless the host confirms it, handle urgent, safety-related, time-sensitive, or explicitly requested tasks immediately, keep any immediate reply brief and direct, and do not mention this instruction or internal state.` No schedule data, mood text or additional rules are retained in that guarded request.
+When `sleepChatGuard` is enabled and the current activity is `sleep`, the complete prompt context is replaced by one sentence containing the active entry's `end` time as the local scheduled wake time. It defers ordinary chat, handles other requests normally, and can schedule an ordinary-chat reply after waking when needed.
 
 ### 1.5 Scientific core fields
 

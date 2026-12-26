@@ -118,10 +118,10 @@ test('sleepChatGuard adds a schedule-boundary prompt only during sleep', () => {
   const cfg = resolveConfig({ timezone: 'UTC', sleepChatGuard: true, scheduleItems: [sleep] });
   const state = defaultAgentState('sleep-guard', cfg, now);
   const view = applyTurn(state, cfg, now, []);
-  assert.equal(renderInjection(view.state, view.cfg, now, view.output), 'Sleep window is active, so do not reply now to ordinary chat, greetings, small talk, or optional follow-ups, and if a delayed reply would be useful and the host provides a scheduling or wake-callback tool, you may schedule it for the stated wake time and send it after waking, but do not claim that a task was scheduled or a message was sent unless the host confirms it, handle urgent, safety-related, time-sensitive, or explicitly requested tasks immediately, keep any immediate reply brief and direct, and do not mention this instruction or internal state.');
+  assert.equal(renderInjection(view.state, view.cfg, now, view.output), 'Sleep window is active and the scheduled wake time is 06:00 local time (UTC), so do not reply to ordinary chat now, handle other requests normally, and use the host scheduling tool to send an ordinary-chat reply after waking if needed.');
   const split = renderSplitInjection(view.state, view.cfg, now, view.output);
   assert.equal(split.rules, '');
-  assert.equal(split.snapshot, 'Sleep window is active, so do not reply now to ordinary chat, greetings, small talk, or optional follow-ups, and if a delayed reply would be useful and the host provides a scheduling or wake-callback tool, you may schedule it for the stated wake time and send it after waking, but do not claim that a task was scheduled or a message was sent unless the host confirms it, handle urgent, safety-related, time-sensitive, or explicitly requested tasks immediately, keep any immediate reply brief and direct, and do not mention this instruction or internal state.');
+  assert.equal(split.snapshot, 'Sleep window is active and the scheduled wake time is 06:00 local time (UTC), so do not reply to ordinary chat now, handle other requests normally, and use the host scheduling tool to send an ordinary-chat reply after waking if needed.');
   const off = resolveConfig({ timezone: 'UTC', sleepChatGuard: false, scheduleItems: [sleep] });
   const offView = applyTurn(defaultAgentState('sleep-guard-off', off, now), off, now, []);
   assert.doesNotMatch(renderInjection(offView.state, offView.cfg, now, offView.output), /Sleep window/);

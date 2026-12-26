@@ -27,8 +27,12 @@ export const FLOW_OPEN_TAG = '<psyche-flow>';
 export const FLOW_CLOSE_TAG = '</psyche-flow>';
 export const DATA_OPEN_TAG = '<data>';
 export const DATA_CLOSE_TAG = '</data>';
-/** Single prompt used during an explicit sleep slot when the guard is on. */
-export const SLEEP_CHAT_GUARD_TEXT = 'Sleep window is active, so do not reply now to ordinary chat, greetings, small talk, or optional follow-ups, and if a delayed reply would be useful and the host provides a scheduling or wake-callback tool, you may schedule it for the stated wake time and send it after waking, but do not claim that a task was scheduled or a message was sent unless the host confirms it, handle urgent, safety-related, time-sensitive, or explicitly requested tasks immediately, keep any immediate reply brief and direct, and do not mention this instruction or internal state.';
+/** Render the single prompt used during an explicit sleep slot when the guard is on. */
+export function sleepChatGuardText(wakeTime: unknown, timezone: unknown): string {
+  const wake = typeof wakeTime === 'string' && wakeTime.trim() !== '' ? wakeTime.trim() : 'the scheduled end time';
+  const zone = typeof timezone === 'string' && timezone.trim() !== '' ? ` (${timezone.trim()})` : '';
+  return `Sleep window is active and the scheduled wake time is ${wake} local time${zone}, so do not reply to ordinary chat now, handle other requests normally, and use the host scheduling tool to send an ordinary-chat reply after waking if needed.`;
+}
 
 function escapeData(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -231,7 +235,7 @@ function injectionParts([state, config, now, output]: RenderArgs, separateRules:
     caNow.kind === 'item' ? formatItem(caNow.item) : 'no scheduled activity at this time.'
   }`;
   const sleepText = config.sleepChatGuard && caNow.kind === 'item' && caNow.item.kind === 'sleep'
-    ? SLEEP_CHAT_GUARD_TEXT
+    ? sleepChatGuardText(caNow.item.end, zone)
     : '';
 
   const effects = activeEvents(state, to);
