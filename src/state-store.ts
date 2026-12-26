@@ -69,7 +69,13 @@ export class AgentStateStore {
   async get(agentId: string): Promise<AgentState> {
     const key = agentKeyOf(agentId);
     const cached = this.cache.get(key);
-    if (cached) return structuredClone(cached);
+    if (cached) {
+      // Map iteration order is our approximate LRU order. Promote hot entries so
+      // a busy agent is not evicted just because many cold agents were read later.
+      this.cache.delete(key);
+      this.cache.set(key, cached);
+      return structuredClone(cached);
+    }
     let state: AgentState;
     try {
       const raw = await this.backend.lookup(key);

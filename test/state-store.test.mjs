@@ -53,6 +53,26 @@ test('get caches state and falls back to defaults on a missing record', async ()
   assert.equal(backend.writes.length, 0, 'default state is not persisted');
 });
 
+test('cache promotes hot agents before approximate LRU eviction', async () => {
+  const initial = new Map();
+  for (let i = 0; i < 64; i += 1) {
+    const state = defaultAgentState(`agent-${i}`);
+    state.core.S = 100 + i;
+    initial.set(`agent:agent-${i}`, state);
+  }
+  const backend = memoryBackend(initial);
+  let lookups = 0;
+  backend.lookup = async (key) => { lookups += 1; return initial.get(key); };
+  const store = new AgentStateStore(backend);
+  for (let i = 0; i < 64; i += 1) await store.get(`agent-${i}`);
+  assert.equal(lookups, 64);
+  // Touch the oldest entry. The cache evicts the oldest half on the next miss.
+  await store.get('agent-0');
+  await store.get('agent-64');
+  assert.equal((await store.get('agent-0')).core.S, 100);
+  assert.equal(lookups, 65, 'the hot entry stayed cached after eviction');
+});
+
 test('get uses template defaults supplied by the callback', async () => {
   const backend = memoryBackend();
   const store = new AgentStateStore(backend, () => resolveConfigWithSleepiness(37));
