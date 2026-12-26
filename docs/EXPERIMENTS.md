@@ -1,55 +1,39 @@
-# Verification and Experiment Report
+# Verification and deterministic simulation report
 
 [中文](EXPERIMENTS.zh-CN.md) · [Usage](../README.md) · [Experiment charts](https://aaalittlecloud.github.io/openclaw-psyche-flow/lab.html#research)
 
-## Abstract
+## Scope
 
-This report documents two independent lines of evidence: deterministic host-level checks of prompt injection, and offline model-behavior studies of reply preference and relationship forecasting. The host checks establish that, in split mode, exactly one state snapshot is attached to each model request and no additional copy is retained elsewhere in the conversation. The model studies do not establish an overall improvement in conversational naturalness; the plugin retains its original engineering parameters.
+This report covers deterministic checks and the relationship simulation shown on the Pages research panel. It does not claim that the plugin improves conversational naturalness or reproduces human psychology.
 
-## 1. Verification checks
+## Reproduce the page data
 
-### 1.1 Execution
+From a source checkout with dependencies installed, run
 
-Install the locked dependencies from a source checkout with `npm ci`. No model API key is required for the checks below.
+```bash
+npm run experiment
+```
+
+The command executes `scripts/reproduce-study.mjs`. The script calls `website/lab/demo.mjs` and the real relationship transition path. It writes `website/lab/simulation-results.json`, including the source module, schema, daily observations, and endpoint differences. `npm run build:site` then bundles that file into the bilingual research pages.
+
+The protocol keeps the same partner, clock, breach, apology, restitution, and day-180 conflict in both conditions. Days 12–16 contain either five follow-through events or five ordinary-presence events. The comparison therefore changes one planned input while holding the rest of the event sequence constant.
+
+## Reading the result
+
+The page reports day-180 trust, closeness, and strain for both conditions and the repaired-minus-ordinary difference. Trust is the primary contrast because the relation core explicitly updates it from breach and follow-through evidence. Closeness and strain are secondary state variables and may show smaller differences under this protocol.
+
+This is a deterministic state simulation. It does not call a model, collect ratings, fit parameters, or hand-tune values. The generated JSON is the audit artifact for the displayed numbers.
+
+## Verification checks
 
 | Command | Scope |
 | --- | --- |
-| `npm run verify` | Build the plugin and site, check TypeScript types, and run unit tests |
-| `node scripts/register-smoke.mjs` | Verify hook, tool and command registration against a mock host |
-| `npm run test:host` | Load the packed plugin in local OpenClaw and inspect three consecutive requests in one session |
+| `npm run verify` | Build the plugin and site, type-check, and run tests |
+| `npm run experiment` | Regenerate the deterministic research JSON |
+| `npm run test:host` | Exercise the packed plugin in the embedded OpenClaw host |
 
-### 1.2 Snapshot containment in a long conversation
+## Evidence boundaries
 
-The host test uses embedded OpenClaw 2026.12.17 in [split mode](REFERENCE.md#1-configuration) with a loopback endpoint accepting OpenAI-compatible Chat Completions. Switching the configured time zone on each turn makes each snapshot identifiable. Marked user turns confirm that the conversation history grows normally.
-
-| Turn | Visible user turns | Snapshot time zone | Rule blocks | Snapshots in system | Snapshots elsewhere |
-| --- | ---: | --- | ---: | ---: | ---: |
-| 1 | 1 | UTC | 1 | 1 | 0 |
-| 2 | 2 | Asia/Shanghai | 1 | 1 | 0 |
-| 3 | 3 | Europe/Paris | 1 | 1 | 0 |
-
-The script unpacks the `npm pack` archive with `tar` and writes an isolated configuration together with `block-counts.json` under `reports/local-host-*/`.
-
-**Scope limitation.** Coverage is restricted to the embedded runtime. The installation command, gateway deployment and remote providers are not evaluated.
-
-## 2. Model behavior evidence
-
-The figures below are aggregate results from previously executed studies. Blinded comparisons present anonymized A/B reply pairs with version labels hidden. The plugin collects no ratings, and the published charts contain only aggregate values.
-
-### 2.1 Reply preference
-
-Across 25 scenarios, the revised prompt obtained a net preference of +0.095 (scenario bootstrap 95% interval [−0.045, +0.230]). Because the interval includes zero, the result does not establish a reduction in stock replies.
-
-### 2.2 Relationship forecasting
-
-On held-out data, fitted parameters yielded a mean absolute error of 7.46 percentage points, compared with 6.16 percentage points for a constant baseline. As the fitted model did not outperform the constant baseline, the original engineering defaults remain in use.
-
-## 3. Evidence boundaries
-
-- The checks in Section 1 verify internal consistency and request-level containment only; they do not establish external validity.
-- The studies in Section 2 apply to the scripted scenarios, prompt variants and model versions used at collection time.
-- No claim is made regarding subjective experience, real-world attachment or human psychological validity.
-
-## 4. Archive and reproduction
-
-The [study archive and reproduction scripts](https://github.com/aaalittlecloud/openclaw-psyche-flow/tree/f478fca9099859faf1d4c0744465eca327e69961/experiments) and [full methods](https://github.com/aaalittlecloud/openclaw-psyche-flow/blob/f478fca9099859faf1d4c0744465eca327e69961/docs/EXPERIMENTS.md) are pinned to revision `f478fca`. Reproduce from that revision and consult each study's README for protocol details.
+- The simulation validates the implemented transition path under a scripted input sequence.
+- It does not establish external validity, model behavior, subjective experience, or real-world relationship outcomes.
+- Any change to the relation core or protocol requires regenerating the JSON and reviewing the resulting page.

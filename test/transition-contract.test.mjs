@@ -112,9 +112,8 @@ test('partial resets use the retained agent profile and its sleep limits', () =>
   assert.deepEqual(resetCore(state, global, 'core', now).core, expected.core);
 });
 
-test('both Pages locales embed their own labels and current version', () => {
+test('both Pages locales embed their own labels without a stale version badge', () => {
   const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
-  const version = JSON.parse(read('package.json')).version;
   for (const lang of ['en', 'zh-CN']) {
     const labels = messagesFor(lang);
     assert.notEqual(labels.trust, labels.learnedTrust);
@@ -122,9 +121,8 @@ test('both Pages locales embed their own labels and current version', () => {
     const html = read('dist/site/' + (lang === 'en' ? 'lab' : 'lab-zh') + '.html');
     assert.ok(!html.includes('{{') && !html.includes('raw.jsonl'));
     assert.ok(html.includes('id="research"') && html.includes("connect-src 'none'"));
-    assert.doesNotMatch(html, /id="(?:play|speed|seek|sample|prev|next)"|setInterval\(/);
+    assert.doesNotMatch(html, /(?:<small>\d+\.\d+\.\d+<\/small>|v\d+\.\d+\.\d+)/);
     assert.match(html, /id="plot" role="slider"/);
-    assert.ok(html.includes('<small>' + version + '</small>'));
     const script = html
       .split('<script>')
       .at(-1)
@@ -171,14 +169,18 @@ test('product pages are standalone and link to the matching lab locale', () => {
   }
 });
 
-test('published chart keeps the held-out counterexample and only numeric results', () => {
-  const data = JSON.parse(readFileSync(new URL('../website/lab/results.json', import.meta.url), 'utf8'));
-  assert.equal(data.behavior.length, 5);
-  assert.equal(data.breachBias.toFixed(2), '18.02');
-  assert.equal(data.heldOut.candidate.toFixed(2), '7.46');
-  assert.equal(data.heldOut.constant.toFixed(2), '6.16');
+test('published simulation is reproducible and contains a clear endpoint contrast', () => {
+  const data = JSON.parse(readFileSync(new URL('../website/lab/simulation-results.json', import.meta.url), 'utf8'));
+  assert.equal(data.schema, 1);
+  assert.deepEqual(data.profiles, ['balanced']);
+  const study = data.conditions.balanced;
+  assert.equal(study.repaired.length, 181);
+  assert.equal(study.routine.length, 181);
+  assert.ok(study.endpointDelta.trust > 0.2);
+  assert.ok(Number.isFinite(study.endpointDelta.closeness));
+  assert.ok(Number.isFinite(study.endpointDelta.strain));
   JSON.stringify(data, (_, value) => {
-    assert.ok(Number.isFinite(value) || (value && typeof value === 'object'));
+    assert.ok(value === null || typeof value === 'string' || Number.isFinite(value) || (value && typeof value === 'object'));
     return value;
   });
 });

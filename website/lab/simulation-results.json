@@ -1,0 +1,2194 @@
+{
+  "schema": 1,
+  "generatedBy": "scripts/reproduce-study.mjs",
+  "source": "website/lab/demo.mjs relationshipDemo",
+  "profiles": [
+    "balanced"
+  ],
+  "conditions": {
+    "balanced": {
+      "protocol": "same partner, breach, apology, restitution and final conflict; only days 12–16 differ",
+      "repaired": [
+        {
+          "day": 0,
+          "trust": 0.5,
+          "closeness": 0.25,
+          "strain": 0
+        },
+        {
+          "day": 1,
+          "trust": 0.5,
+          "closeness": 0.25,
+          "strain": 0
+        },
+        {
+          "day": 2,
+          "trust": 0.5,
+          "closeness": 0.25,
+          "strain": 0
+        },
+        {
+          "day": 3,
+          "trust": 0.5,
+          "closeness": 0.34,
+          "strain": 0
+        },
+        {
+          "day": 4,
+          "trust": 0.5,
+          "closeness": 0.34,
+          "strain": 0
+        },
+        {
+          "day": 5,
+          "trust": 0.5,
+          "closeness": 0.34,
+          "strain": 0
+        },
+        {
+          "day": 6,
+          "trust": 0.53,
+          "closeness": 0.3664,
+          "strain": 0
+        },
+        {
+          "day": 7,
+          "trust": 0.53,
+          "closeness": 0.3664,
+          "strain": 0
+        },
+        {
+          "day": 8,
+          "trust": 0.53,
+          "closeness": 0.3664,
+          "strain": 0
+        },
+        {
+          "day": 9,
+          "trust": 0.6005,
+          "closeness": 0.3664,
+          "strain": 0
+        },
+        {
+          "day": 10,
+          "trust": 0.6005,
+          "closeness": 0.3664,
+          "strain": 0
+        },
+        {
+          "day": 11,
+          "trust": 0.6005,
+          "closeness": 0.3664,
+          "strain": 0
+        },
+        {
+          "day": 12,
+          "trust": 0.6005,
+          "closeness": 0.442432,
+          "strain": 0
+        },
+        {
+          "day": 13,
+          "trust": 0.6005,
+          "closeness": 0.442432,
+          "strain": 0
+        },
+        {
+          "day": 14,
+          "trust": 0.6005,
+          "closeness": 0.442432,
+          "strain": 0
+        },
+        {
+          "day": 15,
+          "trust": 0.6005,
+          "closeness": 0.526067,
+          "strain": 0
+        },
+        {
+          "day": 16,
+          "trust": 0.6005,
+          "closeness": 0.526067,
+          "strain": 0
+        },
+        {
+          "day": 17,
+          "trust": 0.6005,
+          "closeness": 0.526067,
+          "strain": 0
+        },
+        {
+          "day": 18,
+          "trust": 0.660425,
+          "closeness": 0.526067,
+          "strain": 0
+        },
+        {
+          "day": 19,
+          "trust": 0.660425,
+          "closeness": 0.526067,
+          "strain": 0
+        },
+        {
+          "day": 20,
+          "trust": 0.660425,
+          "closeness": 0.526067,
+          "strain": 0
+        },
+        {
+          "day": 21,
+          "trust": 0.660425,
+          "closeness": 0.582939,
+          "strain": 0
+        },
+        {
+          "day": 22,
+          "trust": 0.660425,
+          "closeness": 0.582939,
+          "strain": 0
+        },
+        {
+          "day": 23,
+          "trust": 0.660425,
+          "closeness": 0.582939,
+          "strain": 0
+        },
+        {
+          "day": 24,
+          "trust": 0.660425,
+          "closeness": 0.645498,
+          "strain": 0
+        },
+        {
+          "day": 25,
+          "trust": 0.660425,
+          "closeness": 0.645498,
+          "strain": 0
+        },
+        {
+          "day": 26,
+          "trust": 0.660425,
+          "closeness": 0.645498,
+          "strain": 0
+        },
+        {
+          "day": 27,
+          "trust": 0.711361,
+          "closeness": 0.645498,
+          "strain": 0
+        },
+        {
+          "day": 28,
+          "trust": 0.711361,
+          "closeness": 0.645498,
+          "strain": 0
+        },
+        {
+          "day": 29,
+          "trust": 0.711361,
+          "closeness": 0.645498,
+          "strain": 0
+        },
+        {
+          "day": 30,
+          "trust": 0.339675,
+          "closeness": 0.522854,
+          "strain": 0.6175
+        },
+        {
+          "day": 31,
+          "trust": 0.339675,
+          "closeness": 0.522854,
+          "strain": 0.587672
+        },
+        {
+          "day": 32,
+          "trust": 0.339675,
+          "closeness": 0.522854,
+          "strain": 0.559284
+        },
+        {
+          "day": 33,
+          "trust": 0.339675,
+          "closeness": 0.522854,
+          "strain": 0.345974
+        },
+        {
+          "day": 34,
+          "trust": 0.339675,
+          "closeness": 0.522854,
+          "strain": 0.329262
+        },
+        {
+          "day": 35,
+          "trust": 0.339675,
+          "closeness": 0.522854,
+          "strain": 0.313357
+        },
+        {
+          "day": 36,
+          "trust": 0.438724,
+          "closeness": 0.522854,
+          "strain": 0.208754
+        },
+        {
+          "day": 37,
+          "trust": 0.438724,
+          "closeness": 0.522854,
+          "strain": 0.19867
+        },
+        {
+          "day": 38,
+          "trust": 0.438724,
+          "closeness": 0.522854,
+          "strain": 0.189074
+        },
+        {
+          "day": 39,
+          "trust": 0.522915,
+          "closeness": 0.522854,
+          "strain": 0.125958
+        },
+        {
+          "day": 40,
+          "trust": 0.522915,
+          "closeness": 0.522854,
+          "strain": 0.119874
+        },
+        {
+          "day": 41,
+          "trust": 0.522915,
+          "closeness": 0.522854,
+          "strain": 0.114083
+        },
+        {
+          "day": 42,
+          "trust": 0.594478,
+          "closeness": 0.522854,
+          "strain": 0.076001
+        },
+        {
+          "day": 43,
+          "trust": 0.594478,
+          "closeness": 0.522854,
+          "strain": 0.07233
+        },
+        {
+          "day": 44,
+          "trust": 0.594478,
+          "closeness": 0.522854,
+          "strain": 0.068836
+        },
+        {
+          "day": 45,
+          "trust": 0.655306,
+          "closeness": 0.522854,
+          "strain": 0.045857
+        },
+        {
+          "day": 46,
+          "trust": 0.655306,
+          "closeness": 0.522854,
+          "strain": 0.043642
+        },
+        {
+          "day": 47,
+          "trust": 0.655306,
+          "closeness": 0.522854,
+          "strain": 0.041534
+        },
+        {
+          "day": 48,
+          "trust": 0.70701,
+          "closeness": 0.522854,
+          "strain": 0.02767
+        },
+        {
+          "day": 49,
+          "trust": 0.70701,
+          "closeness": 0.522854,
+          "strain": 0.026333
+        },
+        {
+          "day": 50,
+          "trust": 0.70701,
+          "closeness": 0.522854,
+          "strain": 0.025061
+        },
+        {
+          "day": 51,
+          "trust": 0.70701,
+          "closeness": 0.522854,
+          "strain": 0.016512
+        },
+        {
+          "day": 52,
+          "trust": 0.70701,
+          "closeness": 0.522854,
+          "strain": 0.015714
+        },
+        {
+          "day": 53,
+          "trust": 0.70701,
+          "closeness": 0.522854,
+          "strain": 0.014955
+        },
+        {
+          "day": 54,
+          "trust": 0.72459,
+          "closeness": 0.541668,
+          "strain": 0.014233
+        },
+        {
+          "day": 55,
+          "trust": 0.72459,
+          "closeness": 0.541668,
+          "strain": 0.013545
+        },
+        {
+          "day": 56,
+          "trust": 0.72459,
+          "closeness": 0.541668,
+          "strain": 0.012891
+        },
+        {
+          "day": 57,
+          "trust": 0.72459,
+          "closeness": 0.595993,
+          "strain": 0.012268
+        },
+        {
+          "day": 58,
+          "trust": 0.72459,
+          "closeness": 0.595993,
+          "strain": 0.011676
+        },
+        {
+          "day": 59,
+          "trust": 0.72459,
+          "closeness": 0.595993,
+          "strain": 0.011112
+        },
+        {
+          "day": 60,
+          "trust": 0.72459,
+          "closeness": 0.595993,
+          "strain": 0.010575
+        },
+        {
+          "day": 61,
+          "trust": 0.72459,
+          "closeness": 0.595993,
+          "strain": 0.010064
+        },
+        {
+          "day": 62,
+          "trust": 0.72459,
+          "closeness": 0.595993,
+          "strain": 0.009578
+        },
+        {
+          "day": 63,
+          "trust": 0.72459,
+          "closeness": 0.595993,
+          "strain": 0.009115
+        },
+        {
+          "day": 64,
+          "trust": 0.72459,
+          "closeness": 0.595993,
+          "strain": 0.008675
+        },
+        {
+          "day": 65,
+          "trust": 0.72459,
+          "closeness": 0.595993,
+          "strain": 0.008256
+        },
+        {
+          "day": 66,
+          "trust": 0.72459,
+          "closeness": 0.595993,
+          "strain": 0.007857
+        },
+        {
+          "day": 67,
+          "trust": 0.72459,
+          "closeness": 0.595993,
+          "strain": 0.007478
+        },
+        {
+          "day": 68,
+          "trust": 0.72459,
+          "closeness": 0.595993,
+          "strain": 0.007116
+        },
+        {
+          "day": 69,
+          "trust": 0.72459,
+          "closeness": 0.595993,
+          "strain": 0.006773
+        },
+        {
+          "day": 70,
+          "trust": 0.72459,
+          "closeness": 0.595993,
+          "strain": 0.006445
+        },
+        {
+          "day": 71,
+          "trust": 0.72459,
+          "closeness": 0.595993,
+          "strain": 0.006134
+        },
+        {
+          "day": 72,
+          "trust": 0.72459,
+          "closeness": 0.594,
+          "strain": 0.005838
+        },
+        {
+          "day": 73,
+          "trust": 0.72459,
+          "closeness": 0.592019,
+          "strain": 0.005556
+        },
+        {
+          "day": 74,
+          "trust": 0.72459,
+          "closeness": 0.590049,
+          "strain": 0.005287
+        },
+        {
+          "day": 75,
+          "trust": 0.72459,
+          "closeness": 0.58809,
+          "strain": 0.005032
+        },
+        {
+          "day": 76,
+          "trust": 0.72459,
+          "closeness": 0.586143,
+          "strain": 0.004789
+        },
+        {
+          "day": 77,
+          "trust": 0.72459,
+          "closeness": 0.584207,
+          "strain": 0.004558
+        },
+        {
+          "day": 78,
+          "trust": 0.72459,
+          "closeness": 0.582282,
+          "strain": 0.004337
+        },
+        {
+          "day": 79,
+          "trust": 0.72459,
+          "closeness": 0.580368,
+          "strain": 0.004128
+        },
+        {
+          "day": 80,
+          "trust": 0.72459,
+          "closeness": 0.578466,
+          "strain": 0.003929
+        },
+        {
+          "day": 81,
+          "trust": 0.72459,
+          "closeness": 0.576574,
+          "strain": 0.003739
+        },
+        {
+          "day": 82,
+          "trust": 0.72459,
+          "closeness": 0.574693,
+          "strain": 0.003558
+        },
+        {
+          "day": 83,
+          "trust": 0.72459,
+          "closeness": 0.572823,
+          "strain": 0.003386
+        },
+        {
+          "day": 84,
+          "trust": 0.72459,
+          "closeness": 0.570963,
+          "strain": 0.003223
+        },
+        {
+          "day": 85,
+          "trust": 0.72459,
+          "closeness": 0.569115,
+          "strain": 0.003067
+        },
+        {
+          "day": 86,
+          "trust": 0.72459,
+          "closeness": 0.567277,
+          "strain": 0.002919
+        },
+        {
+          "day": 87,
+          "trust": 0.72459,
+          "closeness": 0.56545,
+          "strain": 0.002778
+        },
+        {
+          "day": 88,
+          "trust": 0.72459,
+          "closeness": 0.563633,
+          "strain": 0.002644
+        },
+        {
+          "day": 89,
+          "trust": 0.72459,
+          "closeness": 0.561826,
+          "strain": 0.002516
+        },
+        {
+          "day": 90,
+          "trust": 0.72459,
+          "closeness": 0.56003,
+          "strain": 0.002394
+        },
+        {
+          "day": 91,
+          "trust": 0.72459,
+          "closeness": 0.558245,
+          "strain": 0.002279
+        },
+        {
+          "day": 92,
+          "trust": 0.72459,
+          "closeness": 0.556469,
+          "strain": 0.002169
+        },
+        {
+          "day": 93,
+          "trust": 0.72459,
+          "closeness": 0.554704,
+          "strain": 0.002064
+        },
+        {
+          "day": 94,
+          "trust": 0.72459,
+          "closeness": 0.552949,
+          "strain": 0.001964
+        },
+        {
+          "day": 95,
+          "trust": 0.72459,
+          "closeness": 0.551204,
+          "strain": 0.001869
+        },
+        {
+          "day": 96,
+          "trust": 0.72459,
+          "closeness": 0.54947,
+          "strain": 0.001779
+        },
+        {
+          "day": 97,
+          "trust": 0.72459,
+          "closeness": 0.547745,
+          "strain": 0.001693
+        },
+        {
+          "day": 98,
+          "trust": 0.72459,
+          "closeness": 0.54603,
+          "strain": 0.001611
+        },
+        {
+          "day": 99,
+          "trust": 0.72459,
+          "closeness": 0.544325,
+          "strain": 0.001534
+        },
+        {
+          "day": 100,
+          "trust": 0.72459,
+          "closeness": 0.54263,
+          "strain": 0.001459
+        },
+        {
+          "day": 101,
+          "trust": 0.72459,
+          "closeness": 0.540944,
+          "strain": 0.001389
+        },
+        {
+          "day": 102,
+          "trust": 0.72459,
+          "closeness": 0.539268,
+          "strain": 0.001322
+        },
+        {
+          "day": 103,
+          "trust": 0.72459,
+          "closeness": 0.537602,
+          "strain": 0.001258
+        },
+        {
+          "day": 104,
+          "trust": 0.72459,
+          "closeness": 0.535946,
+          "strain": 0.001197
+        },
+        {
+          "day": 105,
+          "trust": 0.72459,
+          "closeness": 0.534299,
+          "strain": 0.001139
+        },
+        {
+          "day": 106,
+          "trust": 0.72459,
+          "closeness": 0.532662,
+          "strain": 0.001084
+        },
+        {
+          "day": 107,
+          "trust": 0.72459,
+          "closeness": 0.531034,
+          "strain": 0.001032
+        },
+        {
+          "day": 108,
+          "trust": 0.72459,
+          "closeness": 0.529415,
+          "strain": 0.000982
+        },
+        {
+          "day": 109,
+          "trust": 0.72459,
+          "closeness": 0.527806,
+          "strain": 0.000935
+        },
+        {
+          "day": 110,
+          "trust": 0.72459,
+          "closeness": 0.526206,
+          "strain": 0.00089
+        },
+        {
+          "day": 111,
+          "trust": 0.72459,
+          "closeness": 0.524615,
+          "strain": 0.000847
+        },
+        {
+          "day": 112,
+          "trust": 0.72459,
+          "closeness": 0.523033,
+          "strain": 0.000806
+        },
+        {
+          "day": 113,
+          "trust": 0.72459,
+          "closeness": 0.521461,
+          "strain": 0.000767
+        },
+        {
+          "day": 114,
+          "trust": 0.72459,
+          "closeness": 0.519897,
+          "strain": 0.00073
+        },
+        {
+          "day": 115,
+          "trust": 0.72459,
+          "closeness": 0.518343,
+          "strain": 0.000694
+        },
+        {
+          "day": 116,
+          "trust": 0.72459,
+          "closeness": 0.516797,
+          "strain": 0.000661
+        },
+        {
+          "day": 117,
+          "trust": 0.72459,
+          "closeness": 0.51526,
+          "strain": 0.000629
+        },
+        {
+          "day": 118,
+          "trust": 0.72459,
+          "closeness": 0.513733,
+          "strain": 0.000599
+        },
+        {
+          "day": 119,
+          "trust": 0.72459,
+          "closeness": 0.512214,
+          "strain": 0.00057
+        },
+        {
+          "day": 120,
+          "trust": 0.72459,
+          "closeness": 0.510703,
+          "strain": 0.000542
+        },
+        {
+          "day": 121,
+          "trust": 0.72459,
+          "closeness": 0.509202,
+          "strain": 0.000516
+        },
+        {
+          "day": 122,
+          "trust": 0.72459,
+          "closeness": 0.507709,
+          "strain": 0.000491
+        },
+        {
+          "day": 123,
+          "trust": 0.72459,
+          "closeness": 0.506225,
+          "strain": 0.000467
+        },
+        {
+          "day": 124,
+          "trust": 0.72459,
+          "closeness": 0.504749,
+          "strain": 0.000445
+        },
+        {
+          "day": 125,
+          "trust": 0.72459,
+          "closeness": 0.503282,
+          "strain": 0.000423
+        },
+        {
+          "day": 126,
+          "trust": 0.72459,
+          "closeness": 0.501823,
+          "strain": 0.000403
+        },
+        {
+          "day": 127,
+          "trust": 0.72459,
+          "closeness": 0.500372,
+          "strain": 0.000383
+        },
+        {
+          "day": 128,
+          "trust": 0.72459,
+          "closeness": 0.49893,
+          "strain": 0.000365
+        },
+        {
+          "day": 129,
+          "trust": 0.72459,
+          "closeness": 0.497497,
+          "strain": 0.000347
+        },
+        {
+          "day": 130,
+          "trust": 0.72459,
+          "closeness": 0.496071,
+          "strain": 0.00033
+        },
+        {
+          "day": 131,
+          "trust": 0.72459,
+          "closeness": 0.494654,
+          "strain": 0.000315
+        },
+        {
+          "day": 132,
+          "trust": 0.72459,
+          "closeness": 0.493245,
+          "strain": 0.000299
+        },
+        {
+          "day": 133,
+          "trust": 0.72459,
+          "closeness": 0.491844,
+          "strain": 0.000285
+        },
+        {
+          "day": 134,
+          "trust": 0.72459,
+          "closeness": 0.490451,
+          "strain": 0.000271
+        },
+        {
+          "day": 135,
+          "trust": 0.72459,
+          "closeness": 0.489066,
+          "strain": 0.000258
+        },
+        {
+          "day": 136,
+          "trust": 0.72459,
+          "closeness": 0.487689,
+          "strain": 0.000246
+        },
+        {
+          "day": 137,
+          "trust": 0.72459,
+          "closeness": 0.48632,
+          "strain": 0.000234
+        },
+        {
+          "day": 138,
+          "trust": 0.72459,
+          "closeness": 0.484959,
+          "strain": 0.000222
+        },
+        {
+          "day": 139,
+          "trust": 0.72459,
+          "closeness": 0.483606,
+          "strain": 0.000212
+        },
+        {
+          "day": 140,
+          "trust": 0.72459,
+          "closeness": 0.48226,
+          "strain": 0.000201
+        },
+        {
+          "day": 141,
+          "trust": 0.72459,
+          "closeness": 0.480923,
+          "strain": 0.000192
+        },
+        {
+          "day": 142,
+          "trust": 0.72459,
+          "closeness": 0.479593,
+          "strain": 0.000182
+        },
+        {
+          "day": 143,
+          "trust": 0.72459,
+          "closeness": 0.47827,
+          "strain": 0.000174
+        },
+        {
+          "day": 144,
+          "trust": 0.72459,
+          "closeness": 0.476955,
+          "strain": 0.000165
+        },
+        {
+          "day": 145,
+          "trust": 0.72459,
+          "closeness": 0.475648,
+          "strain": 0.000157
+        },
+        {
+          "day": 146,
+          "trust": 0.72459,
+          "closeness": 0.474349,
+          "strain": 0.00015
+        },
+        {
+          "day": 147,
+          "trust": 0.72459,
+          "closeness": 0.473056,
+          "strain": 0.000142
+        },
+        {
+          "day": 148,
+          "trust": 0.72459,
+          "closeness": 0.471772,
+          "strain": 0.000136
+        },
+        {
+          "day": 149,
+          "trust": 0.72459,
+          "closeness": 0.470494,
+          "strain": 0.000129
+        },
+        {
+          "day": 150,
+          "trust": 0.72459,
+          "closeness": 0.469225,
+          "strain": 0.000123
+        },
+        {
+          "day": 151,
+          "trust": 0.72459,
+          "closeness": 0.467962,
+          "strain": 0.000117
+        },
+        {
+          "day": 152,
+          "trust": 0.72459,
+          "closeness": 0.466707,
+          "strain": 0.000111
+        },
+        {
+          "day": 153,
+          "trust": 0.72459,
+          "closeness": 0.465458,
+          "strain": 0.000106
+        },
+        {
+          "day": 154,
+          "trust": 0.72459,
+          "closeness": 0.464217,
+          "strain": 0.000101
+        },
+        {
+          "day": 155,
+          "trust": 0.72459,
+          "closeness": 0.462984,
+          "strain": 0.000096
+        },
+        {
+          "day": 156,
+          "trust": 0.72459,
+          "closeness": 0.461757,
+          "strain": 0.000091
+        },
+        {
+          "day": 157,
+          "trust": 0.72459,
+          "closeness": 0.460537,
+          "strain": 0.000087
+        },
+        {
+          "day": 158,
+          "trust": 0.72459,
+          "closeness": 0.459325,
+          "strain": 0.000083
+        },
+        {
+          "day": 159,
+          "trust": 0.72459,
+          "closeness": 0.458119,
+          "strain": 0.000079
+        },
+        {
+          "day": 160,
+          "trust": 0.72459,
+          "closeness": 0.45692,
+          "strain": 0.000075
+        },
+        {
+          "day": 161,
+          "trust": 0.72459,
+          "closeness": 0.455729,
+          "strain": 0.000071
+        },
+        {
+          "day": 162,
+          "trust": 0.72459,
+          "closeness": 0.454544,
+          "strain": 0.000068
+        },
+        {
+          "day": 163,
+          "trust": 0.72459,
+          "closeness": 0.453366,
+          "strain": 0.000064
+        },
+        {
+          "day": 164,
+          "trust": 0.72459,
+          "closeness": 0.452194,
+          "strain": 0.000061
+        },
+        {
+          "day": 165,
+          "trust": 0.72459,
+          "closeness": 0.45103,
+          "strain": 0.000058
+        },
+        {
+          "day": 166,
+          "trust": 0.72459,
+          "closeness": 0.449872,
+          "strain": 0.000056
+        },
+        {
+          "day": 167,
+          "trust": 0.72459,
+          "closeness": 0.448721,
+          "strain": 0.000053
+        },
+        {
+          "day": 168,
+          "trust": 0.72459,
+          "closeness": 0.447576,
+          "strain": 0.00005
+        },
+        {
+          "day": 169,
+          "trust": 0.72459,
+          "closeness": 0.446438,
+          "strain": 0.000048
+        },
+        {
+          "day": 170,
+          "trust": 0.72459,
+          "closeness": 0.445307,
+          "strain": 0.000046
+        },
+        {
+          "day": 171,
+          "trust": 0.72459,
+          "closeness": 0.444182,
+          "strain": 0.000043
+        },
+        {
+          "day": 172,
+          "trust": 0.72459,
+          "closeness": 0.443064,
+          "strain": 0.000041
+        },
+        {
+          "day": 173,
+          "trust": 0.72459,
+          "closeness": 0.441952,
+          "strain": 0.000039
+        },
+        {
+          "day": 174,
+          "trust": 0.72459,
+          "closeness": 0.440846,
+          "strain": 0.000037
+        },
+        {
+          "day": 175,
+          "trust": 0.72459,
+          "closeness": 0.439747,
+          "strain": 0.000036
+        },
+        {
+          "day": 176,
+          "trust": 0.72459,
+          "closeness": 0.438654,
+          "strain": 0.000034
+        },
+        {
+          "day": 177,
+          "trust": 0.72459,
+          "closeness": 0.437567,
+          "strain": 0.000032
+        },
+        {
+          "day": 178,
+          "trust": 0.72459,
+          "closeness": 0.436487,
+          "strain": 0.000031
+        },
+        {
+          "day": 179,
+          "trust": 0.72459,
+          "closeness": 0.435413,
+          "strain": 0.000029
+        },
+        {
+          "day": 180,
+          "trust": 0.72459,
+          "closeness": 0.41481,
+          "strain": 0.112462
+        }
+      ],
+      "routine": [
+        {
+          "day": 0,
+          "trust": 0.5,
+          "closeness": 0.25,
+          "strain": 0
+        },
+        {
+          "day": 1,
+          "trust": 0.5,
+          "closeness": 0.25,
+          "strain": 0
+        },
+        {
+          "day": 2,
+          "trust": 0.5,
+          "closeness": 0.25,
+          "strain": 0
+        },
+        {
+          "day": 3,
+          "trust": 0.5,
+          "closeness": 0.34,
+          "strain": 0
+        },
+        {
+          "day": 4,
+          "trust": 0.5,
+          "closeness": 0.34,
+          "strain": 0
+        },
+        {
+          "day": 5,
+          "trust": 0.5,
+          "closeness": 0.34,
+          "strain": 0
+        },
+        {
+          "day": 6,
+          "trust": 0.53,
+          "closeness": 0.3664,
+          "strain": 0
+        },
+        {
+          "day": 7,
+          "trust": 0.53,
+          "closeness": 0.3664,
+          "strain": 0
+        },
+        {
+          "day": 8,
+          "trust": 0.53,
+          "closeness": 0.3664,
+          "strain": 0
+        },
+        {
+          "day": 9,
+          "trust": 0.6005,
+          "closeness": 0.3664,
+          "strain": 0
+        },
+        {
+          "day": 10,
+          "trust": 0.6005,
+          "closeness": 0.3664,
+          "strain": 0
+        },
+        {
+          "day": 11,
+          "trust": 0.6005,
+          "closeness": 0.3664,
+          "strain": 0
+        },
+        {
+          "day": 12,
+          "trust": 0.6005,
+          "closeness": 0.442432,
+          "strain": 0
+        },
+        {
+          "day": 13,
+          "trust": 0.6005,
+          "closeness": 0.442432,
+          "strain": 0
+        },
+        {
+          "day": 14,
+          "trust": 0.6005,
+          "closeness": 0.442432,
+          "strain": 0
+        },
+        {
+          "day": 15,
+          "trust": 0.6005,
+          "closeness": 0.526067,
+          "strain": 0
+        },
+        {
+          "day": 16,
+          "trust": 0.6005,
+          "closeness": 0.526067,
+          "strain": 0
+        },
+        {
+          "day": 17,
+          "trust": 0.6005,
+          "closeness": 0.526067,
+          "strain": 0
+        },
+        {
+          "day": 18,
+          "trust": 0.660425,
+          "closeness": 0.526067,
+          "strain": 0
+        },
+        {
+          "day": 19,
+          "trust": 0.660425,
+          "closeness": 0.526067,
+          "strain": 0
+        },
+        {
+          "day": 20,
+          "trust": 0.660425,
+          "closeness": 0.526067,
+          "strain": 0
+        },
+        {
+          "day": 21,
+          "trust": 0.660425,
+          "closeness": 0.582939,
+          "strain": 0
+        },
+        {
+          "day": 22,
+          "trust": 0.660425,
+          "closeness": 0.582939,
+          "strain": 0
+        },
+        {
+          "day": 23,
+          "trust": 0.660425,
+          "closeness": 0.582939,
+          "strain": 0
+        },
+        {
+          "day": 24,
+          "trust": 0.660425,
+          "closeness": 0.645498,
+          "strain": 0
+        },
+        {
+          "day": 25,
+          "trust": 0.660425,
+          "closeness": 0.645498,
+          "strain": 0
+        },
+        {
+          "day": 26,
+          "trust": 0.660425,
+          "closeness": 0.645498,
+          "strain": 0
+        },
+        {
+          "day": 27,
+          "trust": 0.711361,
+          "closeness": 0.645498,
+          "strain": 0
+        },
+        {
+          "day": 28,
+          "trust": 0.711361,
+          "closeness": 0.645498,
+          "strain": 0
+        },
+        {
+          "day": 29,
+          "trust": 0.711361,
+          "closeness": 0.645498,
+          "strain": 0
+        },
+        {
+          "day": 30,
+          "trust": 0.339675,
+          "closeness": 0.522854,
+          "strain": 0.6175
+        },
+        {
+          "day": 31,
+          "trust": 0.339675,
+          "closeness": 0.522854,
+          "strain": 0.587672
+        },
+        {
+          "day": 32,
+          "trust": 0.339675,
+          "closeness": 0.522854,
+          "strain": 0.559284
+        },
+        {
+          "day": 33,
+          "trust": 0.339675,
+          "closeness": 0.522854,
+          "strain": 0.345974
+        },
+        {
+          "day": 34,
+          "trust": 0.339675,
+          "closeness": 0.522854,
+          "strain": 0.329262
+        },
+        {
+          "day": 35,
+          "trust": 0.339675,
+          "closeness": 0.522854,
+          "strain": 0.313357
+        },
+        {
+          "day": 36,
+          "trust": 0.339675,
+          "closeness": 0.522854,
+          "strain": 0.29822
+        },
+        {
+          "day": 37,
+          "trust": 0.339675,
+          "closeness": 0.522854,
+          "strain": 0.283815
+        },
+        {
+          "day": 38,
+          "trust": 0.339675,
+          "closeness": 0.522854,
+          "strain": 0.270105
+        },
+        {
+          "day": 39,
+          "trust": 0.339675,
+          "closeness": 0.522854,
+          "strain": 0.257058
+        },
+        {
+          "day": 40,
+          "trust": 0.339675,
+          "closeness": 0.522854,
+          "strain": 0.244641
+        },
+        {
+          "day": 41,
+          "trust": 0.339675,
+          "closeness": 0.522854,
+          "strain": 0.232823
+        },
+        {
+          "day": 42,
+          "trust": 0.339675,
+          "closeness": 0.522854,
+          "strain": 0.221577
+        },
+        {
+          "day": 43,
+          "trust": 0.339675,
+          "closeness": 0.522854,
+          "strain": 0.210874
+        },
+        {
+          "day": 44,
+          "trust": 0.339675,
+          "closeness": 0.522854,
+          "strain": 0.200687
+        },
+        {
+          "day": 45,
+          "trust": 0.339675,
+          "closeness": 0.522854,
+          "strain": 0.190993
+        },
+        {
+          "day": 46,
+          "trust": 0.339675,
+          "closeness": 0.522854,
+          "strain": 0.181767
+        },
+        {
+          "day": 47,
+          "trust": 0.339675,
+          "closeness": 0.522854,
+          "strain": 0.172987
+        },
+        {
+          "day": 48,
+          "trust": 0.339675,
+          "closeness": 0.522854,
+          "strain": 0.164631
+        },
+        {
+          "day": 49,
+          "trust": 0.339675,
+          "closeness": 0.522854,
+          "strain": 0.156679
+        },
+        {
+          "day": 50,
+          "trust": 0.339675,
+          "closeness": 0.522854,
+          "strain": 0.14911
+        },
+        {
+          "day": 51,
+          "trust": 0.339675,
+          "closeness": 0.522854,
+          "strain": 0.098244
+        },
+        {
+          "day": 52,
+          "trust": 0.339675,
+          "closeness": 0.522854,
+          "strain": 0.093498
+        },
+        {
+          "day": 53,
+          "trust": 0.339675,
+          "closeness": 0.522854,
+          "strain": 0.088982
+        },
+        {
+          "day": 54,
+          "trust": 0.379294,
+          "closeness": 0.537522,
+          "strain": 0.084683
+        },
+        {
+          "day": 55,
+          "trust": 0.379294,
+          "closeness": 0.537522,
+          "strain": 0.080593
+        },
+        {
+          "day": 56,
+          "trust": 0.379294,
+          "closeness": 0.537522,
+          "strain": 0.0767
+        },
+        {
+          "day": 57,
+          "trust": 0.379294,
+          "closeness": 0.582759,
+          "strain": 0.072995
+        },
+        {
+          "day": 58,
+          "trust": 0.379294,
+          "closeness": 0.582759,
+          "strain": 0.069469
+        },
+        {
+          "day": 59,
+          "trust": 0.379294,
+          "closeness": 0.582759,
+          "strain": 0.066113
+        },
+        {
+          "day": 60,
+          "trust": 0.379294,
+          "closeness": 0.582759,
+          "strain": 0.062919
+        },
+        {
+          "day": 61,
+          "trust": 0.379294,
+          "closeness": 0.582759,
+          "strain": 0.05988
+        },
+        {
+          "day": 62,
+          "trust": 0.379294,
+          "closeness": 0.582759,
+          "strain": 0.056988
+        },
+        {
+          "day": 63,
+          "trust": 0.379294,
+          "closeness": 0.582759,
+          "strain": 0.054235
+        },
+        {
+          "day": 64,
+          "trust": 0.379294,
+          "closeness": 0.582759,
+          "strain": 0.051615
+        },
+        {
+          "day": 65,
+          "trust": 0.379294,
+          "closeness": 0.582759,
+          "strain": 0.049122
+        },
+        {
+          "day": 66,
+          "trust": 0.379294,
+          "closeness": 0.582759,
+          "strain": 0.046749
+        },
+        {
+          "day": 67,
+          "trust": 0.379294,
+          "closeness": 0.582759,
+          "strain": 0.044491
+        },
+        {
+          "day": 68,
+          "trust": 0.379294,
+          "closeness": 0.582759,
+          "strain": 0.042342
+        },
+        {
+          "day": 69,
+          "trust": 0.379294,
+          "closeness": 0.582759,
+          "strain": 0.040296
+        },
+        {
+          "day": 70,
+          "trust": 0.379294,
+          "closeness": 0.582759,
+          "strain": 0.03835
+        },
+        {
+          "day": 71,
+          "trust": 0.379294,
+          "closeness": 0.582759,
+          "strain": 0.036497
+        },
+        {
+          "day": 72,
+          "trust": 0.379294,
+          "closeness": 0.580842,
+          "strain": 0.034734
+        },
+        {
+          "day": 73,
+          "trust": 0.379294,
+          "closeness": 0.578937,
+          "strain": 0.033057
+        },
+        {
+          "day": 74,
+          "trust": 0.379294,
+          "closeness": 0.577042,
+          "strain": 0.03146
+        },
+        {
+          "day": 75,
+          "trust": 0.379294,
+          "closeness": 0.575159,
+          "strain": 0.02994
+        },
+        {
+          "day": 76,
+          "trust": 0.379294,
+          "closeness": 0.573286,
+          "strain": 0.028494
+        },
+        {
+          "day": 77,
+          "trust": 0.379294,
+          "closeness": 0.571424,
+          "strain": 0.027117
+        },
+        {
+          "day": 78,
+          "trust": 0.379294,
+          "closeness": 0.569573,
+          "strain": 0.025808
+        },
+        {
+          "day": 79,
+          "trust": 0.379294,
+          "closeness": 0.567732,
+          "strain": 0.024561
+        },
+        {
+          "day": 80,
+          "trust": 0.379294,
+          "closeness": 0.565902,
+          "strain": 0.023375
+        },
+        {
+          "day": 81,
+          "trust": 0.379294,
+          "closeness": 0.564083,
+          "strain": 0.022245
+        },
+        {
+          "day": 82,
+          "trust": 0.379294,
+          "closeness": 0.562274,
+          "strain": 0.021171
+        },
+        {
+          "day": 83,
+          "trust": 0.379294,
+          "closeness": 0.560475,
+          "strain": 0.020148
+        },
+        {
+          "day": 84,
+          "trust": 0.379294,
+          "closeness": 0.558687,
+          "strain": 0.019175
+        },
+        {
+          "day": 85,
+          "trust": 0.379294,
+          "closeness": 0.556909,
+          "strain": 0.018249
+        },
+        {
+          "day": 86,
+          "trust": 0.379294,
+          "closeness": 0.555141,
+          "strain": 0.017367
+        },
+        {
+          "day": 87,
+          "trust": 0.379294,
+          "closeness": 0.553384,
+          "strain": 0.016528
+        },
+        {
+          "day": 88,
+          "trust": 0.379294,
+          "closeness": 0.551636,
+          "strain": 0.01573
+        },
+        {
+          "day": 89,
+          "trust": 0.379294,
+          "closeness": 0.549899,
+          "strain": 0.01497
+        },
+        {
+          "day": 90,
+          "trust": 0.379294,
+          "closeness": 0.548172,
+          "strain": 0.014247
+        },
+        {
+          "day": 91,
+          "trust": 0.379294,
+          "closeness": 0.546454,
+          "strain": 0.013559
+        },
+        {
+          "day": 92,
+          "trust": 0.379294,
+          "closeness": 0.544747,
+          "strain": 0.012904
+        },
+        {
+          "day": 93,
+          "trust": 0.379294,
+          "closeness": 0.543049,
+          "strain": 0.01228
+        },
+        {
+          "day": 94,
+          "trust": 0.379294,
+          "closeness": 0.541362,
+          "strain": 0.011687
+        },
+        {
+          "day": 95,
+          "trust": 0.379294,
+          "closeness": 0.539683,
+          "strain": 0.011123
+        },
+        {
+          "day": 96,
+          "trust": 0.379294,
+          "closeness": 0.538015,
+          "strain": 0.010585
+        },
+        {
+          "day": 97,
+          "trust": 0.379294,
+          "closeness": 0.536356,
+          "strain": 0.010074
+        },
+        {
+          "day": 98,
+          "trust": 0.379294,
+          "closeness": 0.534707,
+          "strain": 0.009587
+        },
+        {
+          "day": 99,
+          "trust": 0.379294,
+          "closeness": 0.533067,
+          "strain": 0.009124
+        },
+        {
+          "day": 100,
+          "trust": 0.379294,
+          "closeness": 0.531437,
+          "strain": 0.008684
+        },
+        {
+          "day": 101,
+          "trust": 0.379294,
+          "closeness": 0.529816,
+          "strain": 0.008264
+        },
+        {
+          "day": 102,
+          "trust": 0.379294,
+          "closeness": 0.528204,
+          "strain": 0.007865
+        },
+        {
+          "day": 103,
+          "trust": 0.379294,
+          "closeness": 0.526602,
+          "strain": 0.007485
+        },
+        {
+          "day": 104,
+          "trust": 0.379294,
+          "closeness": 0.525009,
+          "strain": 0.007123
+        },
+        {
+          "day": 105,
+          "trust": 0.379294,
+          "closeness": 0.523425,
+          "strain": 0.006779
+        },
+        {
+          "day": 106,
+          "trust": 0.379294,
+          "closeness": 0.52185,
+          "strain": 0.006452
+        },
+        {
+          "day": 107,
+          "trust": 0.379294,
+          "closeness": 0.520284,
+          "strain": 0.00614
+        },
+        {
+          "day": 108,
+          "trust": 0.379294,
+          "closeness": 0.518727,
+          "strain": 0.005844
+        },
+        {
+          "day": 109,
+          "trust": 0.379294,
+          "closeness": 0.51718,
+          "strain": 0.005561
+        },
+        {
+          "day": 110,
+          "trust": 0.379294,
+          "closeness": 0.515641,
+          "strain": 0.005293
+        },
+        {
+          "day": 111,
+          "trust": 0.379294,
+          "closeness": 0.514111,
+          "strain": 0.005037
+        },
+        {
+          "day": 112,
+          "trust": 0.379294,
+          "closeness": 0.51259,
+          "strain": 0.004794
+        },
+        {
+          "day": 113,
+          "trust": 0.379294,
+          "closeness": 0.511077,
+          "strain": 0.004562
+        },
+        {
+          "day": 114,
+          "trust": 0.379294,
+          "closeness": 0.509574,
+          "strain": 0.004342
+        },
+        {
+          "day": 115,
+          "trust": 0.379294,
+          "closeness": 0.508079,
+          "strain": 0.004132
+        },
+        {
+          "day": 116,
+          "trust": 0.379294,
+          "closeness": 0.506592,
+          "strain": 0.003932
+        },
+        {
+          "day": 117,
+          "trust": 0.379294,
+          "closeness": 0.505114,
+          "strain": 0.003743
+        },
+        {
+          "day": 118,
+          "trust": 0.379294,
+          "closeness": 0.503645,
+          "strain": 0.003562
+        },
+        {
+          "day": 119,
+          "trust": 0.379294,
+          "closeness": 0.502184,
+          "strain": 0.00339
+        },
+        {
+          "day": 120,
+          "trust": 0.379294,
+          "closeness": 0.500732,
+          "strain": 0.003226
+        },
+        {
+          "day": 121,
+          "trust": 0.379294,
+          "closeness": 0.499287,
+          "strain": 0.00307
+        },
+        {
+          "day": 122,
+          "trust": 0.379294,
+          "closeness": 0.497852,
+          "strain": 0.002922
+        },
+        {
+          "day": 123,
+          "trust": 0.379294,
+          "closeness": 0.496424,
+          "strain": 0.002781
+        },
+        {
+          "day": 124,
+          "trust": 0.379294,
+          "closeness": 0.495005,
+          "strain": 0.002646
+        },
+        {
+          "day": 125,
+          "trust": 0.379294,
+          "closeness": 0.493594,
+          "strain": 0.002519
+        },
+        {
+          "day": 126,
+          "trust": 0.379294,
+          "closeness": 0.492191,
+          "strain": 0.002397
+        },
+        {
+          "day": 127,
+          "trust": 0.379294,
+          "closeness": 0.490796,
+          "strain": 0.002281
+        },
+        {
+          "day": 128,
+          "trust": 0.379294,
+          "closeness": 0.489409,
+          "strain": 0.002171
+        },
+        {
+          "day": 129,
+          "trust": 0.379294,
+          "closeness": 0.48803,
+          "strain": 0.002066
+        },
+        {
+          "day": 130,
+          "trust": 0.379294,
+          "closeness": 0.486659,
+          "strain": 0.001966
+        },
+        {
+          "day": 131,
+          "trust": 0.379294,
+          "closeness": 0.485296,
+          "strain": 0.001871
+        },
+        {
+          "day": 132,
+          "trust": 0.379294,
+          "closeness": 0.483941,
+          "strain": 0.001781
+        },
+        {
+          "day": 133,
+          "trust": 0.379294,
+          "closeness": 0.482593,
+          "strain": 0.001695
+        },
+        {
+          "day": 134,
+          "trust": 0.379294,
+          "closeness": 0.481254,
+          "strain": 0.001613
+        },
+        {
+          "day": 135,
+          "trust": 0.379294,
+          "closeness": 0.479922,
+          "strain": 0.001535
+        },
+        {
+          "day": 136,
+          "trust": 0.379294,
+          "closeness": 0.478598,
+          "strain": 0.001461
+        },
+        {
+          "day": 137,
+          "trust": 0.379294,
+          "closeness": 0.477281,
+          "strain": 0.00139
+        },
+        {
+          "day": 138,
+          "trust": 0.379294,
+          "closeness": 0.475972,
+          "strain": 0.001323
+        },
+        {
+          "day": 139,
+          "trust": 0.379294,
+          "closeness": 0.47467,
+          "strain": 0.001259
+        },
+        {
+          "day": 140,
+          "trust": 0.379294,
+          "closeness": 0.473376,
+          "strain": 0.001198
+        },
+        {
+          "day": 141,
+          "trust": 0.379294,
+          "closeness": 0.47209,
+          "strain": 0.001141
+        },
+        {
+          "day": 142,
+          "trust": 0.379294,
+          "closeness": 0.470811,
+          "strain": 0.001085
+        },
+        {
+          "day": 143,
+          "trust": 0.379294,
+          "closeness": 0.469539,
+          "strain": 0.001033
+        },
+        {
+          "day": 144,
+          "trust": 0.379294,
+          "closeness": 0.468275,
+          "strain": 0.000983
+        },
+        {
+          "day": 145,
+          "trust": 0.379294,
+          "closeness": 0.467017,
+          "strain": 0.000936
+        },
+        {
+          "day": 146,
+          "trust": 0.379294,
+          "closeness": 0.465767,
+          "strain": 0.00089
+        },
+        {
+          "day": 147,
+          "trust": 0.379294,
+          "closeness": 0.464525,
+          "strain": 0.000847
+        },
+        {
+          "day": 148,
+          "trust": 0.379294,
+          "closeness": 0.463289,
+          "strain": 0.000806
+        },
+        {
+          "day": 149,
+          "trust": 0.379294,
+          "closeness": 0.462061,
+          "strain": 0.000768
+        },
+        {
+          "day": 150,
+          "trust": 0.379294,
+          "closeness": 0.460839,
+          "strain": 0.00073
+        },
+        {
+          "day": 151,
+          "trust": 0.379294,
+          "closeness": 0.459625,
+          "strain": 0.000695
+        },
+        {
+          "day": 152,
+          "trust": 0.379294,
+          "closeness": 0.458418,
+          "strain": 0.000662
+        },
+        {
+          "day": 153,
+          "trust": 0.379294,
+          "closeness": 0.457217,
+          "strain": 0.00063
+        },
+        {
+          "day": 154,
+          "trust": 0.379294,
+          "closeness": 0.456024,
+          "strain": 0.000599
+        },
+        {
+          "day": 155,
+          "trust": 0.379294,
+          "closeness": 0.454837,
+          "strain": 0.00057
+        },
+        {
+          "day": 156,
+          "trust": 0.379294,
+          "closeness": 0.453657,
+          "strain": 0.000543
+        },
+        {
+          "day": 157,
+          "trust": 0.379294,
+          "closeness": 0.452484,
+          "strain": 0.000517
+        },
+        {
+          "day": 158,
+          "trust": 0.379294,
+          "closeness": 0.451318,
+          "strain": 0.000492
+        },
+        {
+          "day": 159,
+          "trust": 0.379294,
+          "closeness": 0.450159,
+          "strain": 0.000468
+        },
+        {
+          "day": 160,
+          "trust": 0.379294,
+          "closeness": 0.449006,
+          "strain": 0.000445
+        },
+        {
+          "day": 161,
+          "trust": 0.379294,
+          "closeness": 0.44786,
+          "strain": 0.000424
+        },
+        {
+          "day": 162,
+          "trust": 0.379294,
+          "closeness": 0.44672,
+          "strain": 0.000403
+        },
+        {
+          "day": 163,
+          "trust": 0.379294,
+          "closeness": 0.445587,
+          "strain": 0.000384
+        },
+        {
+          "day": 164,
+          "trust": 0.379294,
+          "closeness": 0.44446,
+          "strain": 0.000365
+        },
+        {
+          "day": 165,
+          "trust": 0.379294,
+          "closeness": 0.44334,
+          "strain": 0.000348
+        },
+        {
+          "day": 166,
+          "trust": 0.379294,
+          "closeness": 0.442227,
+          "strain": 0.000331
+        },
+        {
+          "day": 167,
+          "trust": 0.379294,
+          "closeness": 0.44112,
+          "strain": 0.000315
+        },
+        {
+          "day": 168,
+          "trust": 0.379294,
+          "closeness": 0.440019,
+          "strain": 0.0003
+        },
+        {
+          "day": 169,
+          "trust": 0.379294,
+          "closeness": 0.438925,
+          "strain": 0.000285
+        },
+        {
+          "day": 170,
+          "trust": 0.379294,
+          "closeness": 0.437836,
+          "strain": 0.000271
+        },
+        {
+          "day": 171,
+          "trust": 0.379294,
+          "closeness": 0.436755,
+          "strain": 0.000258
+        },
+        {
+          "day": 172,
+          "trust": 0.379294,
+          "closeness": 0.435679,
+          "strain": 0.000246
+        },
+        {
+          "day": 173,
+          "trust": 0.379294,
+          "closeness": 0.43461,
+          "strain": 0.000234
+        },
+        {
+          "day": 174,
+          "trust": 0.379294,
+          "closeness": 0.433546,
+          "strain": 0.000223
+        },
+        {
+          "day": 175,
+          "trust": 0.379294,
+          "closeness": 0.432489,
+          "strain": 0.000212
+        },
+        {
+          "day": 176,
+          "trust": 0.379294,
+          "closeness": 0.431438,
+          "strain": 0.000202
+        },
+        {
+          "day": 177,
+          "trust": 0.379294,
+          "closeness": 0.430393,
+          "strain": 0.000192
+        },
+        {
+          "day": 178,
+          "trust": 0.379294,
+          "closeness": 0.429354,
+          "strain": 0.000183
+        },
+        {
+          "day": 179,
+          "trust": 0.379294,
+          "closeness": 0.428321,
+          "strain": 0.000174
+        },
+        {
+          "day": 180,
+          "trust": 0.379294,
+          "closeness": 0.408076,
+          "strain": 0.112584
+        }
+      ],
+      "endpointDelta": {
+        "trust": 0.345296,
+        "closeness": 0.006734,
+        "strain": -0.000122
+      }
+    }
+  }
+}

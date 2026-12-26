@@ -6,7 +6,6 @@ import { messagesFor } from '../website/lab/i18n.mjs';
 import { trustChart } from '../website/trust-chart.mjs';
 
 const read = path => readFile(path, 'utf8');
-const { version } = JSON.parse(await read('package.json'));
 
 // Keep the public directory generated from the same source tables as the runtime.
 // Parsing the small literal tables avoids loading the TypeScript runtime during a
@@ -112,8 +111,8 @@ for (const lab of [false,true]) {
       bundle:true, write:false, platform:'browser', target:'es2022', minify:true, legalComments:'none',
     });
     const page = template.replace('<!-- PERSONAS -->', () => personaRows(en))
-      .replace('/* SWITCH */',toggle).replace('{{lang}}',lang)
-      .replace('{{version}}',version).replace(/\{\{([^|{}]+)\|([^{}]+)\}\}/g,(_,zh,english)=>en ? english : zh);
+      .replace('/* SWITCH */', toggle).replace('{{lang}}', lang)
+      .replace(/\{\{([^|{}]+)\|([^{}]+)\}\}/g, (_, zh, english) => en ? english : zh);
     if (page.includes('{{')) throw new Error('Incomplete translation');
     const html = page.replace('/* CSS */',()=>style+'\n'+common)
       .replace('/* THEME */',()=>theme)
